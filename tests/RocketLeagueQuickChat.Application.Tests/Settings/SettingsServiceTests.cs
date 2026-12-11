@@ -1,0 +1,194 @@
+using RocketLeagueQuickChat.Application.Configuration;
+using RocketLeagueQuickChat.Application.Settings;
+using RocketLeagueQuickChat.Application.Tests.Fakes;
+using RocketLeagueQuickChat.Application.Tests.TestSupport;
+using RocketLeagueQuickChat.Domain.Chats;
+using RocketLeagueQuickChat.Domain.Common;
+using RocketLeagueQuickChat.Domain.Keys;
+using RocketLeagueQuickChat.Domain.Settings;
+using RocketLeagueQuickChat.Domain.Typing;
+
+namespace RocketLeagueQuickChat.Application.Tests.Settings;
+
+public sealed class SettingsServiceTests : IDisposable
+{
+    private readonly FakeSettingsRepository settings = new() { Stored = TestChats.Settings };
+    private readonly ActiveConfiguration configuration = new();
+    private readonly ListLogger<SettingsService> logger = new();
+    private readonly SettingsService service;
+
+    public SettingsServiceTests() => service = new SettingsService(settings, configuration, logger);
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private AppSettings Current => configuration.Current.Settings;
+
+    public void Dispose() => configuration.Dispose();
+
+    [Fact]
+    public async Task Turning_quick_chats_off_persists_and_publishes()
+    {
+        await Use(TestChats.Snapshot());
+        var raised = 0;
+        configuration.Changed += (_, _) => raised++;
+
+        var changed = await service.SetEnabledAsync(false, Token);
+
+        Assert.False(changed.IsEnabled);
+        Assert.Same(changed, Current);
+        Assert.Same(changed, settings.Stored);
+        Assert.Equal(1, settings.SaveCount);
+        Assert.Equal(1, raised);
+        var logged = Assert.Single(logger.Entries);
+        Assert.Equal("Changed setting IsEnabled", logged.Message);
+    }
+
+    [Fact]
+    public async Task An_unchanged_setting_writes_nothing()
+    {
+        var before = await Use(TestChats.Snapshot());
+        var raised = 0;
+        configuration.Changed += (_, _) => raised++;
+
+        var unchanged = await service.SetEnabledAsync(true, Token);
+        _ = await service.SetTypingAsync(TypingSettings.Default.ChatOpenWaitMs, TypingSettings.Default.BatchPauseMs, true, Token);
+        _ = await service.ResetGameDetectionAsync(Token);
+
+        Assert.Same(before.Settings, unchanged);
+        Assert.Same(before, configuration.Current);
+        Assert.Equal(0, settings.SaveCount);
+        Assert.Equal(0, raised);
+        Assert.Empty(logger.Entries);
+    }
+
+    [Fact]
+    public async Task Chat_keys_are_checked_by_the_domain()
+    {
+        var before = await Use(TestChats.Snapshot());
+
+        var exception = await Assert.ThrowsAsync<UserFacingException>(
+            () => service.SetChannelKeysAsync(VirtualKeys.T, VirtualKeys.T, null, Token));
+
+        Assert.Equal([new Problem(ChannelKeyBindings.TeamField, "All chat and Team chat can't use the same key.")], exception.Problems);
+        Assert.Same(before, configuration.Current);
+        Assert.Equal(0, settings.SaveCount);
+
+        var changed = await service.SetChannelKeysAsync(VirtualKeys.T, VirtualKeys.Y, VirtualKeys.U, Token);
+
+        Assert.Equal(VirtualKeys.U, changed.ChannelKeys.Party);
+        Assert.Same(changed, Current);
+    }
+
+    [Fact]
+    public async Task A_chat_key_a_quick_chat_uses_as_its_trigger_is_refused_naming_the_chat()
+    {
+        var before = await Use(TestChats.Snapshot(TestChats.Chat("GG", TestChats.F13)));
+
+        var exception = await Assert.ThrowsAsync<UserFacingException>(
+            () => service.SetChannelKeysAsync(VirtualKeys.T, VirtualKeys.Y, VirtualKeys.F13, Token));
+
+        Assert.Equal(
+            [new Problem(ChannelKeyBindings.PartyField, "The quick chat \"GG\" uses F13. Give it a different key first.")],
+            exception.Problems);
+        Assert.Same(before, configuration.Current);
+        Assert.Equal(0, settings.SaveCount);
+    }
+
+    [Fact]
+    public async Task Typing_waits_outside_0_to_1000_ms_are_refused_on_their_field()
+    {
+        var before = await Use(TestChats.Snapshot());
+
+        var exception = await Assert.ThrowsAsync<UserFacingException>(() => service.SetTypingAsync(-1, 1001, true, Token));
+
+        Assert.Equal([TypingSettings.ChatOpenWaitField, TypingSettings.BatchPauseField], exception.Problems.Select(p => p.Field));
+        Assert.Same(before, configuration.Current);
+        Assert.Equal(0, settings.SaveCount);
+    }
+
+    [Fact]
+    public async Task Fast_typing_can_be_turned_off()
+    {
+        await Use(TestChats.Snapshot());
+
+        var changed = await service.SetTypingAsync(40, 0, fastTyping: false, Token);
+
+        Assert.Equal((40, 0, false), (changed.Typing.ChatOpenWaitMs, changed.Typing.BatchPauseMs, changed.Typing.PressesOnly));
+        Assert.Same(changed, Current);
+        Assert.Equal("Changed setting Typing", Assert.Single(logger.Entries).Message);
+    }
+
+    [Fact]
+    public async Task Resetting_typing_restores_the_defaults()
+    {
+        var custom = TypingSettings.Create(100, 50, pressesOnly: false).Value;
+        await Use(TestChats.Snapshot(TestChats.Settings with { Typing = custom }));
+
+        var changed = await service.ResetTypingAsync(Token);
+
+        Assert.Same(TypingSettings.Default, changed.Typing);
+        Assert.Same(TypingSettings.Default, settings.Stored.Typing);
+    }
+
+    [Fact]
+    public async Task Game_detection_is_trimmed_and_checked()
+    {
+        await Use(TestChats.Snapshot());
+
+        var changed = await service.SetGameDetectionAsync("  Game.exe  ", "  Game  ", Token);
+
+        Assert.Equal(("Game.exe", "Game"), (changed.GameDetection.ProcessName, changed.GameDetection.TitlePrefix));
+
+        var exception = await Assert.ThrowsAsync<UserFacingException>(() => service.SetGameDetectionAsync("Game", "", Token));
+
+        Assert.Equal(GameDetection.ProcessNameField, Assert.Single(exception.Problems).Field);
+        Assert.Equal("Game.exe", Current.GameDetection.ProcessName);
+    }
+
+    [Fact]
+    public async Task Resetting_game_detection_restores_the_defaults()
+    {
+        var custom = GameDetection.Create("Game.exe", "Game").Value;
+        await Use(TestChats.Snapshot(TestChats.Settings with { GameDetection = custom }));
+
+        var changed = await service.ResetGameDetectionAsync(Token);
+
+        Assert.Same(GameDetection.Default, changed.GameDetection);
+        Assert.Equal("Changed setting GameDetection", Assert.Single(logger.Entries).Message);
+    }
+
+    [Fact]
+    public async Task Accepting_the_disclosure_stores_the_current_version()
+    {
+        await Use(new ConfigurationSnapshot(AppSettings.Default, QuickChatSet.Empty));
+
+        var changed = await service.AcceptDisclosureAsync(Token);
+
+        Assert.Equal(Disclosure.CurrentVersion, changed.DisclosureAcceptedVersion);
+        Assert.True(changed.IsDisclosureAccepted);
+        Assert.True(Current.IsDisclosureAccepted);
+        Assert.Equal(Disclosure.CurrentVersion, settings.Stored.DisclosureAcceptedVersion);
+    }
+
+    [Fact]
+    public async Task A_failed_save_leaves_the_snapshot_unchanged()
+    {
+        var before = await Use(TestChats.Snapshot());
+        settings.FailNext(new UserFacingException("Your disk is full."));
+
+        await Assert.ThrowsAsync<UserFacingException>(() => service.SetThemeAsync(Theme.Dark, Token));
+
+        Assert.Same(before, configuration.Current);
+        Assert.Empty(logger.Entries);
+
+        // The gate was released: the next change goes through.
+        var changed = await service.SetThemeAsync(Theme.Dark, Token);
+        Assert.Equal(Theme.Dark, changed.Theme);
+    }
+
+    private async Task<ConfigurationSnapshot> Use(ConfigurationSnapshot snapshot)
+    {
+        await TestConfiguration.Publish(configuration, snapshot);
+        return snapshot;
+    }
+}

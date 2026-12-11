@@ -7,7 +7,8 @@ namespace RocketLeagueQuickChat.Application.Tests.Fakes;
 /// Records what the app asks of the hotkeys and raises their events on demand. <see cref="SuspendColliding"/> answers
 /// <see cref="SuspendResult"/>; probes answer from <see cref="ProbeResults"/>, <see cref="ProbeResult.Free"/> by
 /// default. "SuspendColliding" and "ResumeSuspended" go to the call log. Given a clock, each
-/// <see cref="ResumeSuspended"/> is stamped in <see cref="ResumeTimestamps"/>.
+/// <see cref="ResumeSuspended"/> is stamped in <see cref="ResumeTimestamps"/>. <see cref="RegistrationFailedSubscribed"/>
+/// and <see cref="BindingsSet"/> let a test act at those two moments.
 /// </summary>
 internal sealed class FakeHotkeySource(CallLog? log = null, TimeProvider? time = null) : IHotkeySource
 {
@@ -16,13 +17,33 @@ internal sealed class FakeHotkeySource(CallLog? log = null, TimeProvider? time =
     private readonly List<IReadOnlySet<ushort>> suspendedSets = [];
     private readonly List<long> resumeTimestamps = [];
     private ArmingInputs? armingInputs;
+    private EventHandler<RegistrationFailure>? registrationFailed;
     private int resumeCount;
     private int suspendForCaptureCount;
     private int resumeAfterCaptureCount;
 
     public event EventHandler<HotkeyPress>? Pressed;
 
-    public event EventHandler<RegistrationFailure>? RegistrationFailed;
+    public event EventHandler<RegistrationFailure>? RegistrationFailed
+    {
+        add
+        {
+            lock (gate)
+            {
+                registrationFailed += value;
+            }
+
+            RegistrationFailedSubscribed?.Invoke();
+        }
+
+        remove
+        {
+            lock (gate)
+            {
+                registrationFailed -= value;
+            }
+        }
+    }
 
     public event EventHandler<HotkeyStatus>? StatusChanged;
 
@@ -103,6 +124,12 @@ internal sealed class FakeHotkeySource(CallLog? log = null, TimeProvider? time =
 
     public Dictionary<KeyChord, ProbeResult> ProbeResults { get; } = [];
 
+    /// <summary>Runs on the subscribing thread, outside the lock, after each subscription to <see cref="RegistrationFailed"/>.</summary>
+    public Action? RegistrationFailedSubscribed { get; set; }
+
+    /// <summary>Runs on the calling thread, outside the lock, after each <see cref="SetBindings"/> is recorded.</summary>
+    public Action<IReadOnlyList<HotkeyBinding>>? BindingsSet { get; set; }
+
     public void SetBindings(IReadOnlyList<HotkeyBinding> bindings)
     {
         ArgumentNullException.ThrowIfNull(bindings);
@@ -111,6 +138,8 @@ internal sealed class FakeHotkeySource(CallLog? log = null, TimeProvider? time =
         {
             bindingPushes.Add([.. bindings]);
         }
+
+        BindingsSet?.Invoke(bindings);
     }
 
     public void SetArmingInputs(ArmingInputs inputs)
@@ -176,7 +205,16 @@ internal sealed class FakeHotkeySource(CallLog? log = null, TimeProvider? time =
     /// <summary>Raises <see cref="Pressed"/> on the calling thread, as the input thread would.</summary>
     public void Press(HotkeyPress press) => Pressed?.Invoke(this, press);
 
-    public void Fail(RegistrationFailure failure) => RegistrationFailed?.Invoke(this, failure);
+    public void Fail(RegistrationFailure failure)
+    {
+        EventHandler<RegistrationFailure>? handlers;
+        lock (gate)
+        {
+            handlers = registrationFailed;
+        }
+
+        handlers?.Invoke(this, failure);
+    }
 
     public void RaiseStatus(HotkeyStatus status)
     {
