@@ -68,6 +68,22 @@ public class QuickChatTests
     public void Emoji_are_rejected() =>
         Assert.Equal(QuickChat.MessageField, Assert.Single(QuickChat.Create(Id, "GG \U0001F600", Channel.All, null, true, 0).Problems).Field);
 
+    // Built here, not passed as theory data: test data is serialized as UTF-8, which replaces a lone surrogate.
+    [Fact]
+    public void A_surrogate_with_no_partner_is_rejected_rather_than_crashing()
+    {
+        foreach (var message in new[] { "GG " + '\uD83D', '\uDE00' + " GG" })
+        {
+            Assert.True(char.IsSurrogate(message, message.Length - 1) || char.IsSurrogate(message, 0));
+            Assert.Equal("Emoji and similar symbols can't be typed into chat.", Assert.Single(QuickChat.CheckMessage(message)).Message);
+            Assert.Equal(QuickChat.MessageField, Assert.Single(QuickChat.Create(Id, message, Channel.All, null, true, 0).Problems).Field);
+        }
+    }
+
+    [Fact]
+    public void Accents_typed_as_two_characters_are_stored_as_one() =>
+        Assert.Equal("Olé", QuickChat.Create(Id, "Olé", Channel.All, null, true, 0).Value.Message);
+
     [Theory]
     [InlineData("What a save!")]
     [InlineData("¡Olé! Ça va? 100% <3")]

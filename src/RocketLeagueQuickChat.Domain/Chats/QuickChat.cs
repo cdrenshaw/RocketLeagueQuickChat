@@ -57,7 +57,7 @@ public sealed record QuickChat
         ArgumentOutOfRangeException.ThrowIfNegative(sortOrder);
         ArgumentNullException.ThrowIfNull(message);
 
-        var text = message.Trim().Normalize(NormalizationForm.FormC);
+        var text = Tidy(message);
         List<Problem> problems = [.. CheckMessage(text)];
         if (!Enum.IsDefined(channel))
         {
@@ -77,7 +77,7 @@ public sealed record QuickChat
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        var text = message.Trim().Normalize(NormalizationForm.FormC);
+        var text = Tidy(message);
         if (text.Length == 0)
         {
             return [new Problem(MessageField, "Type a message.")];
@@ -100,6 +100,16 @@ public sealed record QuickChat
         }
 
         return problems;
+    }
+
+    /// <summary>
+    /// Trimmed and in composed form, so "é" typed either way is one character. Normalizing throws on a surrogate with no
+    /// partner, so text with any surrogate is left as it is: <see cref="CheckMessage"/> rejects it either way.
+    /// </summary>
+    private static string Tidy(string message)
+    {
+        var text = message.Trim();
+        return text.Any(char.IsSurrogate) ? text : text.Normalize(NormalizationForm.FormC);
     }
 
     public QuickChat WithEnabled(bool isEnabled) => new(Id, Message, Channel, Trigger, isEnabled, SortOrder);

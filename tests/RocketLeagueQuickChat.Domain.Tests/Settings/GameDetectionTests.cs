@@ -47,13 +47,35 @@ public class GameDetectionTests
         Assert.Equal(GameDetection.ProcessNameField, Assert.Single(GameDetection.Create(processName, "Rocket League").Problems).Field);
 
     [Fact]
-    public void A_program_name_longer_than_Windows_allows_is_rejected() =>
-        Assert.False(GameDetection.Create(new string('a', GameDetection.MaxProcessNameLength) + ".exe", "").IsValid);
+    public void A_program_name_longer_than_Windows_allows_is_rejected_for_its_length()
+    {
+        var problem = Assert.Single(GameDetection.Create(new string('a', GameDetection.MaxProcessNameLength) + ".exe", "").Problems);
+
+        Assert.Equal(GameDetection.ProcessNameField, problem.Field);
+        Assert.Equal("A program name can be up to 260 characters.", problem.Message);
+    }
 
     [Fact]
-    public void A_title_prefix_is_bounded_and_has_no_control_characters()
+    public void A_program_name_without_exe_is_told_so() =>
+        Assert.Equal("A program name ends in .exe, such as RocketLeague.exe.", Assert.Single(GameDetection.Create("RocketLeague", "").Problems).Message);
+
+    [Fact]
+    public void A_title_prefix_that_is_too_long_is_told_its_limit()
     {
-        Assert.Equal(GameDetection.TitlePrefixField, Assert.Single(GameDetection.Create("Game.exe", new string('a', GameDetection.MaxTitlePrefixLength + 1)).Problems).Field);
-        Assert.Equal(GameDetection.TitlePrefixField, Assert.Single(GameDetection.Create("Game.exe", "Rocket\nLeague").Problems).Field);
+        var problem = Assert.Single(GameDetection.Create("Game.exe", new string('a', GameDetection.MaxTitlePrefixLength + 1)).Problems);
+
+        Assert.Equal(GameDetection.TitlePrefixField, problem.Field);
+        Assert.Equal("Use up to 256 characters of the window's title.", problem.Message);
+    }
+
+    [Theory]
+    [InlineData("Rocket\nLeague")]
+    [InlineData("Rocket\tLeague")]
+    public void A_title_prefix_with_a_control_character_is_told_so(string prefix)
+    {
+        var problem = Assert.Single(GameDetection.Create("Game.exe", prefix).Problems);
+
+        Assert.Equal(GameDetection.TitlePrefixField, problem.Field);
+        Assert.Equal("A window title can't contain line breaks, tabs or other control characters.", problem.Message);
     }
 }

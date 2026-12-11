@@ -53,9 +53,11 @@ public class ChannelKeyBindingsTests
     [InlineData(VirtualKeys.LeftControl)]
     [InlineData(VirtualKeys.RightWindows)]
     [InlineData(VirtualKeys.CapsLock)]
+    [InlineData(VirtualKeys.PrintScreen)]
+    [InlineData(VirtualKeys.Pause)]
     [InlineData(VirtualKeys.Enter)]
     [InlineData(VirtualKeys.Escape)]
-    public void A_chat_key_cannot_be_a_modifier_a_lock_key_Enter_or_Esc(ushort key)
+    public void A_chat_key_cannot_be_a_modifier_a_lock_key_a_key_Windows_handles_Enter_or_Esc(ushort key)
     {
         Assert.Equal(ChannelKeyBindings.AllField, Assert.Single(ChannelKeyBindings.Create(key, VirtualKeys.Y, null).Problems).Field);
         Assert.Equal(ChannelKeyBindings.TeamField, Assert.Single(ChannelKeyBindings.Create(VirtualKeys.T, key, null).Problems).Field);

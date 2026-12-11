@@ -50,12 +50,20 @@ public sealed record GameDetection
         {
             problems.Add(new Problem(ProcessNameField, "Type only the program's file name, without a folder."));
         }
-        else if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || name.Length > MaxProcessNameLength)
+        else if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
         {
             problems.Add(new Problem(ProcessNameField, "A program name ends in .exe, such as RocketLeague.exe."));
         }
+        else if (name.Length > MaxProcessNameLength)
+        {
+            problems.Add(new Problem(ProcessNameField, $"A program name can be up to {MaxProcessNameLength} characters."));
+        }
 
-        if (prefix.Length > MaxTitlePrefixLength || prefix.Any(char.IsControl))
+        if (prefix.Any(char.IsControl))
+        {
+            problems.Add(new Problem(TitlePrefixField, "A window title can't contain line breaks, tabs or other control characters."));
+        }
+        else if (prefix.Length > MaxTitlePrefixLength)
         {
             problems.Add(new Problem(TitlePrefixField, $"Use up to {MaxTitlePrefixLength} characters of the window's title."));
         }

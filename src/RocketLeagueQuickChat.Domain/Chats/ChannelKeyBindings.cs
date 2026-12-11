@@ -85,6 +85,7 @@ public sealed record ChannelKeyBindings
             _ when !VirtualKeys.IsUsableKey(key) => "This key can't be used.",
             _ when VirtualKeys.IsModifier(key) => "A chat key can't be Shift, Ctrl, Alt or Windows.",
             VirtualKeys.CapsLock or VirtualKeys.NumLock or VirtualKeys.ScrollLock => "A chat key can't be a lock key.",
+            VirtualKeys.PrintScreen or VirtualKeys.Pause => "Windows handles this key itself, so it can't open chat.",
             VirtualKeys.Enter => "RL Quick Chat presses Enter to send each message, so Enter can't open chat.",
             VirtualKeys.Escape => "RL Quick Chat presses Esc to close chat if typing stops, so Esc can't open chat.",
             _ => null,
