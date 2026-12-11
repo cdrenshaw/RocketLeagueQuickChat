@@ -31,7 +31,7 @@ The first plan typed with human-like random timing, about 70–130 ms per key ho
 4. **A pause between batches.** With no pause, two calls merge and the start of the second is lost. This pause doesn't depend on the frame rate.
 5. **Enter in the last batch.**
 
-No call ever ends with a key down. Shift is pressed once for a run of shifted characters.
+No call ever ends with a key down. Shift is pressed once for a run of shifted characters. End appears only at the start of a later text batch, so End can't be a chat key, just as Enter and Esc can't.
 
 ### Fast typing (on by default)
 

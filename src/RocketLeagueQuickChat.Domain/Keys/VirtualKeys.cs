@@ -19,6 +19,7 @@ public static class VirtualKeys
     public const ushort CapsLock = 0x14;
     public const ushort Escape = 0x1B;
     public const ushort Space = 0x20;
+    public const ushort End = 0x23;
     public const ushort PrintScreen = 0x2C;
     public const ushort Delete = 0x2E;
     public const ushort LeftWindows = 0x5B;

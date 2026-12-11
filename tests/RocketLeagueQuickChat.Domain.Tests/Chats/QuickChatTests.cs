@@ -27,7 +27,16 @@ public class QuickChatTests
     {
         var chat = QuickChat.Create(Id, "  Cafe\u0301 ole\u0301! \t", Channel.All, null, true, 0).Value;
 
-        Assert.Equal("Café olé!", chat.Message);
+        Assert.Equal("Caf\u00E9 ol\u00E9!", chat.Message);
+    }
+
+    [Fact]
+    public void TidyMessage_trims_and_composes_accents_like_a_saved_chat()
+    {
+        const string typed = "  Cafe\u0301 ole\u0301! \t";
+
+        Assert.Equal("Caf\u00E9 ol\u00E9!", QuickChat.TidyMessage(typed));
+        Assert.Equal(QuickChat.Create(Id, typed, Channel.All, null, true, 0).Value.Message, QuickChat.TidyMessage(typed));
     }
 
     [Theory]

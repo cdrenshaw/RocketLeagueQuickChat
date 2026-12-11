@@ -88,6 +88,7 @@ public sealed record ChannelKeyBindings
             VirtualKeys.PrintScreen or VirtualKeys.Pause => "Windows handles this key itself, so it can't open chat.",
             VirtualKeys.Enter => "RL Quick Chat presses Enter to send each message, so Enter can't open chat.",
             VirtualKeys.Escape => "RL Quick Chat presses Esc to close chat if typing stops, so Esc can't open chat.",
+            VirtualKeys.End => "RL Quick Chat presses End to keep long messages in order, so End can't open chat.",
             _ => null,
         };
 
