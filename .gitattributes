@@ -1,0 +1,17 @@
+# Normalize text files to LF in the repository; check out with the platform's line endings.
+* text=auto
+
+*.cs      text diff=csharp
+*.xaml    text
+*.csproj  text
+*.props   text
+*.targets text
+*.slnx    text
+*.json    text
+*.yml     text
+*.md      text
+*.ps1     text eol=crlf
+
+*.ico     binary
+*.png     binary
+*.db      binary
