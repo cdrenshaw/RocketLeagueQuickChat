@@ -27,6 +27,8 @@ public sealed class UpdateCoordinator(
     private readonly Lock gate = new();
     private readonly CancellationTokenSource lifetime = new();
     private bool loaded;
+    private bool supported;
+    private string currentVersion = string.Empty;
     private UpdateStatus status;
     private string? readyVersion;
     private bool restartRequested;
@@ -50,6 +52,19 @@ public sealed class UpdateCoordinator(
         }
     }
 
+    /// <summary>Whether this build can update itself, as the update service said on the first read.</summary>
+    private bool Supported
+    {
+        get
+        {
+            lock (gate)
+            {
+                LoadLocked();
+                return supported;
+            }
+        }
+    }
+
     /// <summary>
     /// Follows typing, so <see cref="UpdateState.CanRestartToUpdate"/> stays current, and starts the automatic checks.
     /// Does nothing in a build that can't update itself. Idempotent.
@@ -62,7 +77,9 @@ public sealed class UpdateCoordinator(
             return;
         }
 
-        if (!updates.IsSupported)
+        // Takes the update service's values now, if nothing has yet, before typing is followed: Changed fires on the
+        // input thread for every press, so it must never be the one that calls into the update service.
+        if (!Supported)
         {
             UpdateLog.Unsupported(logger);
             return;
@@ -89,7 +106,7 @@ public sealed class UpdateCoordinator(
     /// </summary>
     public async Task<UpdateState> CheckNowAsync(CancellationToken cancellationToken)
     {
-        if (!updates.IsSupported)
+        if (!Supported)
         {
             return State;
         }
@@ -270,7 +287,7 @@ public sealed class UpdateCoordinator(
 
         UpdateLog.Checking(logger, manual);
         RaiseStateChanged(checking);
-        _ = RunCheckAsync(completion, previous, stopping);
+        _ = RunCheckAsync(completion, previous, manual, stopping);
         return completion.Task;
     }
 
@@ -278,8 +295,19 @@ public sealed class UpdateCoordinator(
     /// Checks, then publishes Up to date or Ready. On a failure the previous status comes back and the failure goes to
     /// whoever awaits the check. The check is unregistered under the gate in either case.
     /// </summary>
-    private async Task RunCheckAsync(TaskCompletionSource<UpdateState> completion, UpdateStatus previous, CancellationToken cancellationToken)
+    private async Task RunCheckAsync(
+        TaskCompletionSource<UpdateState> completion,
+        UpdateStatus previous,
+        bool manual,
+        CancellationToken cancellationToken)
     {
+        // A manual check comes from the UI thread, so it moves to the thread pool before the update service runs. An
+        // automatic one is already there, in the timer's callback (or inside Advance under a fake clock).
+        if (manual)
+        {
+            await ThreadPoolHop.Yield();
+        }
+
         string? version;
         UpdateState state;
         try
@@ -322,7 +350,10 @@ public sealed class UpdateCoordinator(
         completion.SetResult(state);
     }
 
-    /// <summary>The input or typing thread: whether the app may restart has changed.</summary>
+    /// <summary>
+    /// The input or typing thread: whether the app may restart has changed. Never calls into the update service, whose
+    /// values <see cref="Start"/> took before subscribing.
+    /// </summary>
     private void OnTypingChanged(object? sender, TypingRun? run)
     {
         UpdateState state;
@@ -335,29 +366,39 @@ public sealed class UpdateCoordinator(
     }
 
     /// <summary>
-    /// Under the gate. The first read takes the starting status from the update service: Unsupported, Ready with an update
-    /// an earlier run downloaded, or Idle.
+    /// Under the gate. The first call reads the update service's three values, once, and keeps them: whether it can
+    /// update, the current version, and the starting status (Unsupported, Ready with an update an earlier run downloaded,
+    /// or Idle). Nothing reads them from the port again, so no thread that reads the state calls into the update service.
     /// </summary>
-    private UpdateStatus CurrentStatusLocked()
+    private void LoadLocked()
     {
-        if (!loaded)
+        if (loaded)
         {
-            loaded = true;
-            if (!updates.IsSupported)
-            {
-                status = UpdateStatus.Unsupported;
-            }
-            else if (updates.ReadyVersion is { } version)
-            {
-                status = UpdateStatus.Ready;
-                readyVersion = version;
-            }
-            else
-            {
-                status = UpdateStatus.Idle;
-            }
+            return;
         }
 
+        loaded = true;
+        supported = updates.IsSupported;
+        currentVersion = updates.CurrentVersion;
+        if (!supported)
+        {
+            status = UpdateStatus.Unsupported;
+        }
+        else if (updates.ReadyVersion is { } version)
+        {
+            status = UpdateStatus.Ready;
+            readyVersion = version;
+        }
+        else
+        {
+            status = UpdateStatus.Idle;
+        }
+    }
+
+    /// <summary>Under the gate.</summary>
+    private UpdateStatus CurrentStatusLocked()
+    {
+        LoadLocked();
         return status;
     }
 
@@ -365,7 +406,7 @@ public sealed class UpdateCoordinator(
     private UpdateState StateLocked()
     {
         var current = CurrentStatusLocked();
-        return new UpdateState(current, updates.CurrentVersion, readyVersion, current == UpdateStatus.Ready && !typing.IsTyping);
+        return new UpdateState(current, currentVersion, readyVersion, current == UpdateStatus.Ready && !typing.IsTyping);
     }
 
     private void RaiseStateChanged(UpdateState state) => EventRaiser.Raise(StateChanged, this, state, OnStateHandlerFailed);

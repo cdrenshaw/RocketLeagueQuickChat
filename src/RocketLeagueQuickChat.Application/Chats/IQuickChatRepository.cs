@@ -3,8 +3,9 @@ using RocketLeagueQuickChat.Domain.Chats;
 namespace RocketLeagueQuickChat.Application.Chats;
 
 /// <summary>
-/// The stored quick chats. Called on the thread pool, never on the input or typing thread. A read-only or full disk is a
-/// <see cref="UserFacingException"/>; anything else propagates.
+/// The stored quick chats. Called on the thread pool, never on the input, typing or UI thread: the services and the loader
+/// move there before their first call, so an implementation may complete synchronously (SQLite's async methods do). A
+/// read-only or full disk is a <see cref="UserFacingException"/>; anything else propagates.
 /// </summary>
 public interface IQuickChatRepository
 {

@@ -3,13 +3,18 @@ using RocketLeagueQuickChat.Domain.Settings;
 
 namespace RocketLeagueQuickChat.Application.Tests.Fakes;
 
-/// <summary>The stored settings, in memory. <see cref="FailNext"/> makes the next call throw before it changes anything.</summary>
+/// <summary>
+/// The stored settings, in memory. <see cref="FailNext"/> makes the next call throw before it changes anything.
+/// <see cref="CallsOffThreadPool"/> counts calls made on a thread that isn't a thread pool thread.
+/// </summary>
 internal sealed class FakeSettingsRepository : ISettingsRepository
 {
     private readonly Lock sync = new();
     private AppSettings stored = AppSettings.Default;
     private Exception? failNext;
     private int saveCount;
+    private int getCount;
+    private int callsOffThreadPool;
 
     public AppSettings Stored
     {
@@ -32,6 +37,11 @@ internal sealed class FakeSettingsRepository : ISettingsRepository
 
     public int SaveCount => Volatile.Read(ref saveCount);
 
+    public int GetCount => Volatile.Read(ref getCount);
+
+    /// <summary>Calls made on a thread that isn't a thread pool thread: in the app, the UI thread.</summary>
+    public int CallsOffThreadPool => Volatile.Read(ref callsOffThreadPool);
+
     public void FailNext(Exception exception)
     {
         lock (sync)
@@ -42,6 +52,8 @@ internal sealed class FakeSettingsRepository : ISettingsRepository
 
     public Task<AppSettings> GetAsync(CancellationToken cancellationToken)
     {
+        NoteThread();
+        Interlocked.Increment(ref getCount);
         cancellationToken.ThrowIfCancellationRequested();
         ThrowIfFailing();
         return Task.FromResult(Stored);
@@ -50,11 +62,20 @@ internal sealed class FakeSettingsRepository : ISettingsRepository
     public Task SaveAsync(AppSettings settings, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        NoteThread();
         cancellationToken.ThrowIfCancellationRequested();
         ThrowIfFailing();
         Stored = settings;
         Interlocked.Increment(ref saveCount);
         return Task.CompletedTask;
+    }
+
+    private void NoteThread()
+    {
+        if (!Thread.CurrentThread.IsThreadPoolThread)
+        {
+            Interlocked.Increment(ref callsOffThreadPool);
+        }
     }
 
     private void ThrowIfFailing()

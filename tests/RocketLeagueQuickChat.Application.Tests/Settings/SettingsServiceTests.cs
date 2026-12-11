@@ -186,6 +186,18 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal(Theme.Dark, changed.Theme);
     }
 
+    [Fact]
+    public async Task A_change_called_from_the_UI_thread_reaches_the_repository_on_the_thread_pool()
+    {
+        await Use(TestChats.Snapshot());
+
+        // The gate is free, so without a move to the thread pool the repository would run on the calling thread.
+        await CallerThread.Start(() => service.SetThemeAsync(Theme.Dark, Token)).WaitAsync(TimeSpan.FromSeconds(10), Token);
+
+        Assert.Equal(1, settings.SaveCount);
+        Assert.Equal(0, settings.CallsOffThreadPool);
+    }
+
     private async Task<ConfigurationSnapshot> Use(ConfigurationSnapshot snapshot)
     {
         await TestConfiguration.Publish(configuration, snapshot);

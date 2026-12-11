@@ -10,7 +10,8 @@ namespace RocketLeagueQuickChat.Application.Settings;
 /// <summary>
 /// Changes the player's settings. Each change holds the update gate from read to publish, is checked by the Domain, is
 /// stored, and only then is published; if storing fails, nothing is published. A change that leaves the settings as they
-/// were writes nothing. Each method returns the settings now in use.
+/// were writes nothing. Each change moves to the thread pool before it takes the gate, so a caller on the UI thread never
+/// runs the database work itself. Each method returns the settings now in use.
 /// </summary>
 public sealed class SettingsService(ISettingsRepository settings, ActiveConfiguration configuration, ILogger<SettingsService> logger)
 {
@@ -81,6 +82,7 @@ public sealed class SettingsService(ISettingsRepository settings, ActiveConfigur
         string settingName,
         CancellationToken cancellationToken)
     {
+        await ThreadPoolHop.Yield();
         using var update = await configuration.BeginUpdateAsync(cancellationToken).ConfigureAwait(false);
         var current = update.Current;
         var changed = change(current);

@@ -1,6 +1,9 @@
 namespace RocketLeagueQuickChat.Application.Configuration;
 
-/// <summary>Prepares the database once at startup, before the configuration loads.</summary>
+/// <summary>
+/// Prepares the database once at startup, before the configuration loads. The UI's startup sequence calls it on the
+/// thread pool; nothing in Application calls it.
+/// </summary>
 public interface IDatabaseInitializer
 {
     /// <summary>

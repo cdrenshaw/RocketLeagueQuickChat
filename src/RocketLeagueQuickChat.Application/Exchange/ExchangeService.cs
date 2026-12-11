@@ -6,7 +6,8 @@ namespace RocketLeagueQuickChat.Application.Exchange;
 
 /// <summary>
 /// Exports the quick chats to a file and imports them from one. A preview writes nothing; an import plans again under
-/// the update gate, against the latest quick chats, then stores and publishes the result.
+/// the update gate, against the latest quick chats, then stores and publishes the result. Each method moves to the
+/// thread pool before it touches a file or the database, so a caller on the UI thread never does that work itself.
 /// </summary>
 public sealed class ExchangeService(
     IQuickChatExchange exchange,
@@ -25,6 +26,7 @@ public sealed class ExchangeService(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
+        await ThreadPoolHop.Yield();
         var current = configuration.Current;
         List<ExchangeItem> items = [.. current.Chats.Chats.Select(ExchangeFormat.ToItem)];
         var document = new ExchangeDocument(ExchangeFormat.CurrentSchemaVersion, time.GetUtcNow(), items);
@@ -42,6 +44,7 @@ public sealed class ExchangeService(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
+        await ThreadPoolHop.Yield();
         var document = await exchange.ReadAsync(path, cancellationToken).ConfigureAwait(false);
         var items = document.QuickChats.Count;
         var schemaVersion = document.SchemaVersion;
@@ -62,6 +65,7 @@ public sealed class ExchangeService(
     {
         ArgumentNullException.ThrowIfNull(document);
 
+        await ThreadPoolHop.Yield();
         using var update = await configuration.BeginUpdateAsync(cancellationToken).ConfigureAwait(false);
         var current = update.Current;
         var plan = ImportPlanner.Plan(document, current, mode, Guid.NewGuid);

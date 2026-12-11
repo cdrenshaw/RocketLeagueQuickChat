@@ -41,6 +41,20 @@ public sealed class ConfigurationLoaderTests : IDisposable
     }
 
     [Fact]
+    public async Task Loading_called_from_the_UI_thread_reads_the_repositories_on_the_thread_pool()
+    {
+        chats.Seed(TestChats.Chat("GG", TestChats.F13));
+
+        // The gate is free, so without a move to the thread pool the repositories would run on the calling thread.
+        await CallerThread.Start(() => loader.LoadAsync(Token)).WaitAsync(TimeSpan.FromSeconds(10), Token);
+
+        Assert.Equal(1, settings.GetCount);
+        Assert.Equal(["ListAsync"], chats.Calls);
+        Assert.Equal(0, settings.CallsOffThreadPool);
+        Assert.Equal(0, chats.CallsOffThreadPool);
+    }
+
+    [Fact]
     public async Task Loading_raises_Changed_once()
     {
         chats.Seed(TestChats.Chat("GG", TestChats.F13));

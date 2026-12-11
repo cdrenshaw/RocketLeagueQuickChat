@@ -7,13 +7,14 @@ namespace RocketLeagueQuickChat.Application.Tests.Fakes;
 /// The stored quick chats, in memory. Each call is recorded in <see cref="Calls"/> ("ListAsync", "SaveAsync",
 /// "SaveManyAsync(2)", "DeleteAsync", "ReplaceAllAsync(3)"). <see cref="FailNext"/> makes the next call throw before it
 /// changes anything, and <see cref="FailOn"/> the next call of one kind; <see cref="Gate"/>, when set, holds every call
-/// until it completes.
+/// until it completes. <see cref="CallsOffThreadPool"/> counts calls made on a thread that isn't a thread pool thread.
 /// </summary>
 internal sealed class FakeQuickChatRepository : IQuickChatRepository
 {
     private readonly Lock sync = new();
     private readonly Dictionary<Guid, QuickChat> store = [];
     private readonly List<string> calls = [];
+    private int callsOffThreadPool;
     private Exception? failNext;
     private (string Call, Exception Exception)? failOn;
     private IReadOnlyList<QuickChat>? lastSaveMany;
@@ -27,6 +28,9 @@ internal sealed class FakeQuickChatRepository : IQuickChatRepository
 
     /// <summary>When set, every call waits for it before doing anything else.</summary>
     public TaskCompletionSource? Gate { get; set; }
+
+    /// <summary>Calls made on a thread that isn't a thread pool thread: in the app, the UI thread.</summary>
+    public int CallsOffThreadPool => Volatile.Read(ref callsOffThreadPool);
 
     public IReadOnlyList<string> Calls
     {
@@ -161,6 +165,11 @@ internal sealed class FakeQuickChatRepository : IQuickChatRepository
 
     private async Task EnterAsync(string call, CancellationToken cancellationToken)
     {
+        if (!Thread.CurrentThread.IsThreadPoolThread)
+        {
+            Interlocked.Increment(ref callsOffThreadPool);
+        }
+
         Exception? failure;
         TaskCompletionSource? gate;
         lock (sync)

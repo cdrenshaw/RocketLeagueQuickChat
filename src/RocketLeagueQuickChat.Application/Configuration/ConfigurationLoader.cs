@@ -19,11 +19,12 @@ public sealed class ConfigurationLoader(
     ILogger<ConfigurationLoader> logger)
 {
     /// <summary>
-    /// Reads, repairs if needed, and publishes one snapshot, under the update gate. Repository exceptions propagate, and
-    /// then nothing is published.
+    /// Reads, repairs if needed, and publishes one snapshot, under the update gate, on the thread pool whatever thread
+    /// calls it. Repository exceptions propagate, and then nothing is published.
     /// </summary>
     public async Task LoadAsync(CancellationToken cancellationToken)
     {
+        await ThreadPoolHop.Yield();
         using var update = await configuration.BeginUpdateAsync(cancellationToken).ConfigureAwait(false);
         var stored = await settings.GetAsync(cancellationToken).ConfigureAwait(false);
         var loaded = await chats.ListAsync(cancellationToken).ConfigureAwait(false);

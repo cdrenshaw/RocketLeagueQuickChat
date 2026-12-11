@@ -200,6 +200,22 @@ public class TypingScriptExecutorTests
     }
 
     [Fact]
+    public void The_press_age_is_checked_before_the_wait_for_held_keys()
+    {
+        using var h = new ExecutorHarness();
+        var press = h.Press();
+        h.Time.Advance(TimeSpan.FromMilliseconds(400));
+        h.Keyboard.HoldUntil(VirtualKeys.LeftShift, TimeSpan.FromMilliseconds(300));
+
+        var result = h.Execute(h.Script(Probe), press);
+
+        // ADR 0005: the press was young enough when the app could start on it, so the wait for Shift doesn't count.
+        Assert.Equal(TypingStop.Completed, result.Stop);
+        Assert.True(h.Since(press.Timestamp, h.Injector.Calls[0]) > TypingLimits.MaxStartDelay);
+        Assert.DoesNotContain(1109, h.Logger.EventIds);
+    }
+
+    [Fact]
     public void A_run_cancelled_before_it_starts_sends_nothing()
     {
         using var h = new ExecutorHarness();

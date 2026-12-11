@@ -154,6 +154,33 @@ public sealed class ExchangeServiceTests : IDisposable
         Assert.Equal(1, raised);
     }
 
+    [Theory]
+    [InlineData("Export")]
+    [InlineData("Preview")]
+    [InlineData("ImportAdd")]
+    [InlineData("ImportReplace")]
+    public async Task A_call_from_the_UI_thread_reaches_the_file_and_the_database_on_the_thread_pool(string operation)
+    {
+        await Use(TestChats.Chat("GG", TestChats.F13, sortOrder: 0));
+        var document = Document(new ExchangeItem("Nice shot!", "team", "F14", true));
+        exchange.Document = document;
+        Func<Task> call = operation switch
+        {
+            "Export" => () => service.ExportAsync(ExportPath, Token),
+            "Preview" => () => service.PreviewImportAsync(ExportPath, Token),
+            "ImportAdd" => () => service.ImportAsync(document, ImportMode.Add, Token),
+            "ImportReplace" => () => service.ImportAsync(document, ImportMode.Replace, Token),
+            _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, null),
+        };
+
+        // Nothing here waits, so without a move to the thread pool every port would run on the calling thread.
+        await CallerThread.Start(call).WaitAsync(TimeSpan.FromSeconds(10), Token);
+
+        Assert.Equal(1, exchange.Written.Count + exchange.ReadCount + chats.Calls.Count);
+        Assert.Equal(0, exchange.CallsOffThreadPool);
+        Assert.Equal(0, chats.CallsOffThreadPool);
+    }
+
     [Fact]
     public async Task Import_replans_against_the_latest_chats()
     {

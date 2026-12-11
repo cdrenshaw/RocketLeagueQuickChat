@@ -1,6 +1,9 @@
 namespace RocketLeagueQuickChat.Application.Exchange;
 
-/// <summary>Reads and writes export files. Called on the thread pool.</summary>
+/// <summary>
+/// Reads and writes export files. Called on the thread pool, never on the UI thread: the exchange service moves there
+/// before its first call, so an implementation may complete synchronously.
+/// </summary>
 public interface IQuickChatExchange
 {
     /// <summary>

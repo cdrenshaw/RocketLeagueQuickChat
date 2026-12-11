@@ -23,7 +23,10 @@ public static class TypingLimits
 
     public static readonly TimeSpan SuspendConfirmTimeout = TimeSpan.FromMilliseconds(200);
 
-    /// <summary>The oldest a press may be when typing starts: <see cref="SuspendConfirmTimeout"/> + <see cref="StallLimit"/>.</summary>
+    /// <summary>
+    /// The oldest a press may be when phase A starts, before the wait for held keys (which may take up to
+    /// <see cref="ModifierReleaseTimeout"/> more): <see cref="SuspendConfirmTimeout"/> + <see cref="StallLimit"/>.
+    /// </summary>
     public static readonly TimeSpan MaxStartDelay = SuspendConfirmTimeout + StallLimit;
 
     public static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(150);

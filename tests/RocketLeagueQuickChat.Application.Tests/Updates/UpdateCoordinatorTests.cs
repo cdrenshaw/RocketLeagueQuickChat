@@ -221,6 +221,19 @@ public sealed class UpdateCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public async Task A_manual_check_called_from_the_UI_thread_runs_the_update_service_on_the_thread_pool()
+    {
+        var coordinator = Coordinator;
+
+        // Nothing here waits, so without a move to the thread pool the check would run on the calling thread.
+        await CallerThread.Start(() => coordinator.CheckNowAsync(Token)).WaitAsync(Bound, Token);
+
+        Assert.Equal(1, updates.CheckCount);
+        Assert.Equal(0, updates.ChecksOffThreadPool);
+        Assert.Equal(UpdateStatus.UpToDate, coordinator.State.Status);
+    }
+
+    [Fact]
     public async Task A_build_without_updates_never_checks_and_says_so()
     {
         updates.IsSupported = false;
@@ -272,6 +285,26 @@ public sealed class UpdateCoordinatorTests : IDisposable
 
         Assert.Equal([false, true], canRestart);
         Coordinator.RequestRestartToUpdate();
+    }
+
+    [Fact]
+    public void Following_typing_never_calls_into_the_update_service()
+    {
+        updates.ReadyVersion = "1.1.0";
+        Coordinator.Start();
+        var reads = updates.PropertyReads;
+        List<UpdateState> seen = [];
+        Coordinator.StateChanged += (_, state) => seen.Add(state);
+
+        // Typing's Changed fires on the input thread for every press, before the run reaches the typing thread.
+        typing.Begin(Run);
+        typing.End();
+        _ = Coordinator.State;
+
+        Assert.Equal(reads, updates.PropertyReads);
+        Assert.Equal(
+            [new UpdateState(UpdateStatus.Ready, "1.0.0", "1.1.0", false), new UpdateState(UpdateStatus.Ready, "1.0.0", "1.1.0", true)],
+            seen);
     }
 
     [Fact]

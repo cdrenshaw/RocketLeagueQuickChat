@@ -9,8 +9,9 @@ namespace RocketLeagueQuickChat.Application.Chats;
 
 /// <summary>
 /// Adds, edits, removes and restores quick chats. Every change holds the update gate from read to publish, is checked by
-/// the Domain, is stored, and only then is published; if storing fails, nothing is published. Probes for keys another
-/// app holds run after the gate is released.
+/// the Domain, is stored, and only then is published; if storing fails, nothing is published. Every change moves to the
+/// thread pool before it takes the gate, so a caller on the UI thread never runs the database work itself. Probes for
+/// keys another app holds run after the gate is released.
 /// </summary>
 public sealed class QuickChatService(
     IQuickChatRepository chats,
@@ -29,6 +30,7 @@ public sealed class QuickChatService(
     {
         ArgumentNullException.ThrowIfNull(draft);
 
+        await ThreadPoolHop.Yield();
         QuickChat chat;
         using (var update = await configuration.BeginUpdateAsync(cancellationToken).ConfigureAwait(false))
         {
@@ -62,6 +64,7 @@ public sealed class QuickChatService(
     /// <summary>Removes a quick chat and returns it, for Undo. An unknown id returns null and writes nothing.</summary>
     public async Task<QuickChat?> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
+        await ThreadPoolHop.Yield();
         using var update = await configuration.BeginUpdateAsync(cancellationToken).ConfigureAwait(false);
         var current = update.Current;
         if (current.Chats.Find(id) is not { } chat)
@@ -83,6 +86,7 @@ public sealed class QuickChatService(
     {
         ArgumentNullException.ThrowIfNull(chat);
 
+        await ThreadPoolHop.Yield();
         using var update = await configuration.BeginUpdateAsync(cancellationToken).ConfigureAwait(false);
         var current = update.Current;
         var keys = current.Settings.ChannelKeys;
@@ -106,6 +110,7 @@ public sealed class QuickChatService(
     /// <summary>Turns a quick chat on or off. An unknown id is a <see cref="UserFacingException"/>.</summary>
     public async Task<QuickChat> SetEnabledAsync(Guid id, bool isEnabled, CancellationToken cancellationToken)
     {
+        await ThreadPoolHop.Yield();
         using var update = await configuration.BeginUpdateAsync(cancellationToken).ConfigureAwait(false);
         var current = update.Current;
         var chat = (current.Chats.Find(id) ?? throw new UserFacingException(ChatGoneMessage)).WithEnabled(isEnabled);
@@ -122,6 +127,7 @@ public sealed class QuickChatService(
     /// </summary>
     public async Task<QuickChat> DuplicateAsync(Guid id, CancellationToken cancellationToken)
     {
+        await ThreadPoolHop.Yield();
         using var update = await configuration.BeginUpdateAsync(cancellationToken).ConfigureAwait(false);
         var current = update.Current;
         var source = current.Chats.Find(id) ?? throw new UserFacingException(ChatGoneMessage);
@@ -140,6 +146,7 @@ public sealed class QuickChatService(
     /// </summary>
     public async Task<IReadOnlyList<QuickChat>> AddExamplesAsync(CancellationToken cancellationToken)
     {
+        await ThreadPoolHop.Yield();
         using var update = await configuration.BeginUpdateAsync(cancellationToken).ConfigureAwait(false);
         var current = update.Current;
         var keys = current.Settings.ChannelKeys;

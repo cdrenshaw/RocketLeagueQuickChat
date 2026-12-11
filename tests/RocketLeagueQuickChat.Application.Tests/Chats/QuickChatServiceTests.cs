@@ -385,6 +385,35 @@ public sealed class QuickChatServiceTests : IDisposable
         Assert.Equal(2, Current.Select(c => c.SortOrder).Distinct().Count());
     }
 
+    [Theory]
+    [InlineData("Save")]
+    [InlineData("Delete")]
+    [InlineData("Restore")]
+    [InlineData("SetEnabled")]
+    [InlineData("Duplicate")]
+    [InlineData("AddExamples")]
+    public async Task A_change_called_from_the_UI_thread_reaches_the_repository_on_the_thread_pool(string operation)
+    {
+        var gg = TestChats.Chat("GG", TestChats.F13, sortOrder: 0);
+        await Use(gg);
+        Func<Task> change = operation switch
+        {
+            "Save" => () => service.SaveAsync(Draft("Nice shot!", TestChats.F14), Token),
+            "Delete" => () => service.DeleteAsync(gg.Id, Token),
+            "Restore" => () => service.RestoreAsync(TestChats.Chat("Nice shot!", TestChats.F14, sortOrder: 1), Token),
+            "SetEnabled" => () => service.SetEnabledAsync(gg.Id, false, Token),
+            "Duplicate" => () => service.DuplicateAsync(gg.Id, Token),
+            "AddExamples" => () => service.AddExamplesAsync(Token),
+            _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, null),
+        };
+
+        // The gate is free, so without a move to the thread pool the repository would run on the calling thread.
+        await CallerThread.Start(change).WaitAsync(Bound, Token);
+
+        Assert.Single(chats.Calls);
+        Assert.Equal(0, chats.CallsOffThreadPool);
+    }
+
     [Fact]
     public async Task Finding_keys_in_use_returns_the_chats_another_app_blocks()
     {
