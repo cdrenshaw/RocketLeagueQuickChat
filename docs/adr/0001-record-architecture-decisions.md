@@ -25,4 +25,4 @@ From that release on, an accepted ADR isn't edited. A new ADR replaces it, the o
 
 - The reasoning lives next to the code and is reviewed in the same pull requests.
 - An ADR takes a few minutes to write, which is cheaper than rediscovering the reasoning later.
-- The first release's ADRs describe the app as released, not every turn the design took before it. Those turns are in git history.
+- The first stable release's ADRs describe the app as released, not every turn the design took before it. Those turns are in git history.

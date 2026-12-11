@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-    <!-- The only project that calls Win32 (ADR 0005), so the only one that needs a Windows TFM and unsafe code. -->
+    <!-- The only project that calls Win32 (ADR 0005), so the only one that needs unsafe code. The UI project needs the Windows TFM for WPF (ADR 0007). -->
     <PropertyGroup>
         <TargetFramework>net11.0-windows</TargetFramework>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
