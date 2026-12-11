@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Each ADR records one significant decision: its context, the decision itself, and the consequences. ADRs are immutable once accepted. To change course, write a new ADR that supersedes the old one.
+Each ADR records one significant decision: its context, the decision itself, and the consequences. Until the first stable release, ADRs are edited in place while the design settles. After it, an accepted ADR isn't edited: a new ADR replaces it, and the old one's status becomes "Superseded by ADR NNNN", linking to its replacement (ADR 0001).
 
 | # | Title | Status |
 |---|---|---|

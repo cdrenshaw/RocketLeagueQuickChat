@@ -45,7 +45,7 @@ Six projects, innermost first (ADR 0002):
 - **Tests:** xUnit v3 on Microsoft.Testing.Platform, plain `Assert`, hand-written fakes, `FakeTimeProvider` for time. Name tests `What_happens_when_something`.
 - **Logging:** `[LoggerMessage]` source-generated methods.
 - **Errors the user can act on:** throw `UserFacingException`.
-- **Decisions:** record significant ones as ADRs in `docs/adr/`. An accepted ADR is superseded, never edited.
+- **Decisions:** record significant ones as ADRs in `docs/adr/`. Until the first stable release, edit them in place as the design settles. After it, never edit an accepted ADR: write a new one, and mark the old one "Superseded by ADR NNNN" with a link (ADR 0001).
 - **Runtime async stays off** (ADR 0007).
 
 ## Transparency principles (never break these)
