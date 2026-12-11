@@ -15,6 +15,8 @@ The first plan typed with human-like random timing, about 70–130 ms per key ho
 
 - Triggers are `RegisterHotKey` hotkeys with `MOD_NOREPEAT`. They fire while the game is in front. The trigger presses the probe observed arrived as hardware input, not injected input.
 - Typing starts on the trigger's key-down, once no modifier (Shift, Ctrl, Alt, Win) is held. There is no settle wait.
+  - When the message itself types the trigger's key, typing also waits for that key to come up. Otherwise a held trigger repeats into the chat box. The app already warns against triggers on typing keys.
+  - A press that waited longer than 450 ms to start types nothing, because the player has moved on by then.
 - The app installs **no keyboard hook**. Every app's low-level keyboard hook runs inside `SendInput`, so a hook would make every injected key slower.
 
 ### What the game accepts

@@ -1,0 +1,186 @@
+using RocketLeagueQuickChat.Application.Input;
+using RocketLeagueQuickChat.Domain.Keys;
+
+namespace RocketLeagueQuickChat.Application.Tests.Fakes;
+
+/// <summary>
+/// Records what the app asks of the hotkeys and raises their events on demand. <see cref="SuspendColliding"/> answers
+/// <see cref="SuspendResult"/>; probes answer from <see cref="ProbeResults"/>, <see cref="ProbeResult.Free"/> by
+/// default. "SuspendColliding" and "ResumeSuspended" go to the call log. Given a clock, each
+/// <see cref="ResumeSuspended"/> is stamped in <see cref="ResumeTimestamps"/>.
+/// </summary>
+internal sealed class FakeHotkeySource(CallLog? log = null, TimeProvider? time = null) : IHotkeySource
+{
+    private readonly Lock gate = new();
+    private readonly List<IReadOnlyList<HotkeyBinding>> bindingPushes = [];
+    private readonly List<IReadOnlySet<ushort>> suspendedSets = [];
+    private readonly List<long> resumeTimestamps = [];
+    private ArmingInputs? armingInputs;
+    private int resumeCount;
+    private int suspendForCaptureCount;
+    private int resumeAfterCaptureCount;
+
+    public event EventHandler<HotkeyPress>? Pressed;
+
+    public event EventHandler<RegistrationFailure>? RegistrationFailed;
+
+    public event EventHandler<HotkeyStatus>? StatusChanged;
+
+    public HotkeyStatus Status { get; set; } = HotkeyStatus.Initial;
+
+    /// <summary>The last bindings pushed, or none.</summary>
+    public IReadOnlyList<HotkeyBinding> Bindings
+    {
+        get
+        {
+            lock (gate)
+            {
+                return bindingPushes.Count > 0 ? bindingPushes[^1] : [];
+            }
+        }
+    }
+
+    public IReadOnlyList<IReadOnlyList<HotkeyBinding>> BindingPushes
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. bindingPushes];
+            }
+        }
+    }
+
+    public ArmingInputs? ArmingInputs
+    {
+        get
+        {
+            lock (gate)
+            {
+                return armingInputs;
+            }
+        }
+    }
+
+    /// <summary>What <see cref="SuspendColliding"/> answers.</summary>
+    public bool SuspendResult { get; set; } = true;
+
+    /// <summary>The key set of each <see cref="SuspendColliding"/> call, in order.</summary>
+    public IReadOnlyList<IReadOnlySet<ushort>> SuspendedSets
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. suspendedSets];
+            }
+        }
+    }
+
+    public int ResumeCount => Volatile.Read(ref resumeCount);
+
+    /// <summary>The clock's timestamp at each <see cref="ResumeSuspended"/>, in order; empty without a clock.</summary>
+    public IReadOnlyList<long> ResumeTimestamps
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. resumeTimestamps];
+            }
+        }
+    }
+
+    /// <summary>
+    /// Runs at the end of each <see cref="ResumeSuspended"/>, once the hotkeys are back: the first moment a real press
+    /// could arrive.
+    /// </summary>
+    public Action? AfterResume { get; set; }
+
+    public int SuspendForCaptureCount => Volatile.Read(ref suspendForCaptureCount);
+
+    public int ResumeAfterCaptureCount => Volatile.Read(ref resumeAfterCaptureCount);
+
+    public Dictionary<KeyChord, ProbeResult> ProbeResults { get; } = [];
+
+    public void SetBindings(IReadOnlyList<HotkeyBinding> bindings)
+    {
+        ArgumentNullException.ThrowIfNull(bindings);
+        log?.Add("SetBindings");
+        lock (gate)
+        {
+            bindingPushes.Add([.. bindings]);
+        }
+    }
+
+    public void SetArmingInputs(ArmingInputs inputs)
+    {
+        log?.Add("SetArmingInputs");
+        lock (gate)
+        {
+            armingInputs = inputs;
+        }
+    }
+
+    public Task SuspendForCaptureAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Interlocked.Increment(ref suspendForCaptureCount);
+        return Task.CompletedTask;
+    }
+
+    public Task ResumeAfterCaptureAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Interlocked.Increment(ref resumeAfterCaptureCount);
+        return Task.CompletedTask;
+    }
+
+    public Task<ProbeResult> ProbeAsync(KeyChord chord, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (gate)
+        {
+            return Task.FromResult(ProbeResults.GetValueOrDefault(chord, ProbeResult.Free));
+        }
+    }
+
+    public bool SuspendColliding(IReadOnlySet<ushort> virtualKeys, TimeSpan timeout)
+    {
+        ArgumentNullException.ThrowIfNull(virtualKeys);
+        log?.Add("SuspendColliding");
+        lock (gate)
+        {
+            suspendedSets.Add(virtualKeys.ToHashSet());
+        }
+
+        return SuspendResult;
+    }
+
+    public void ResumeSuspended()
+    {
+        log?.Add("ResumeSuspended");
+        Interlocked.Increment(ref resumeCount);
+        if (time is not null)
+        {
+            var timestamp = time.GetTimestamp();
+            lock (gate)
+            {
+                resumeTimestamps.Add(timestamp);
+            }
+        }
+
+        AfterResume?.Invoke();
+    }
+
+    /// <summary>Raises <see cref="Pressed"/> on the calling thread, as the input thread would.</summary>
+    public void Press(HotkeyPress press) => Pressed?.Invoke(this, press);
+
+    public void Fail(RegistrationFailure failure) => RegistrationFailed?.Invoke(this, failure);
+
+    public void RaiseStatus(HotkeyStatus status)
+    {
+        Status = status;
+        StatusChanged?.Invoke(this, status);
+    }
+}
