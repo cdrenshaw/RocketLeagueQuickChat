@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace RocketLeagueQuickChat.App.Tests;
+namespace RocketLeagueQuickChat.UI.Tests;
 
 public class AssemblyTests
 {

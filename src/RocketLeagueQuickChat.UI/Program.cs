@@ -1,4 +1,4 @@
-namespace RocketLeagueQuickChat.App;
+namespace RocketLeagueQuickChat.UI;
 
 /// <summary>
 /// The entry point. It is ours rather than WPF's generated one so that, later, the installer hooks can run before any

@@ -7,8 +7,8 @@ using ArchModel = ArchUnitNET.Domain.Architecture;
 namespace RocketLeagueQuickChat.Architecture.Tests;
 
 /// <summary>
-/// Domain ← Application ← Presentation, Infrastructure, Infrastructure.Windows ← App (ADR 0002). Each layer may depend
-/// only on layers inside it, and only the App composes the outer ones. These run in the normal test pass, so a violation
+/// Domain ← Application ← Presentation, Infrastructure, Infrastructure.Windows ← UI (ADR 0002). Each layer may depend
+/// only on layers inside it, and only the UI project composes the outer ones. These run in the normal test pass, so a violation
 /// fails CI.
 /// </summary>
 public class DependencyRuleTests
@@ -34,7 +34,7 @@ public class DependencyRuleTests
                 .Or().ResideInAssembly(Layers.Presentation)
                 .Or().ResideInAssembly(Layers.Infrastructure)
                 .Or().ResideInAssembly(Layers.InfrastructureWindows)
-                .Or().ResideInAssembly(Layers.App))
+                .Or().ResideInAssembly(Layers.UI))
             .Because("the domain is pure logic")
             .Check(Architecture);
     }
@@ -57,7 +57,7 @@ public class DependencyRuleTests
                 .ResideInAssembly(Layers.Presentation)
                 .Or().ResideInAssembly(Layers.Infrastructure)
                 .Or().ResideInAssembly(Layers.InfrastructureWindows)
-                .Or().ResideInAssembly(Layers.App))
+                .Or().ResideInAssembly(Layers.UI))
             .Because("use cases talk to the outside world only through the ports they own")
             .Check(Architecture);
     }
@@ -81,7 +81,7 @@ public class DependencyRuleTests
             .Should().NotDependOnAny(Types().That()
                 .ResideInAssembly(Layers.Infrastructure)
                 .Or().ResideInAssembly(Layers.InfrastructureWindows)
-                .Or().ResideInAssembly(Layers.App))
+                .Or().ResideInAssembly(Layers.UI))
             .Because("ViewModels reach the outside world through Application use cases and their own UI ports")
             .Check(Architecture);
     }
@@ -106,7 +106,7 @@ public class DependencyRuleTests
             .Should().NotDependOnAny(Types().That()
                 .ResideInAssembly(Layers.InfrastructureWindows)
                 .Or().ResideInAssembly(Layers.Presentation)
-                .Or().ResideInAssembly(Layers.App))
+                .Or().ResideInAssembly(Layers.UI))
             .Because("adapters are independent of each other; only the host composes them")
             .Check(Architecture);
     }
@@ -118,7 +118,7 @@ public class DependencyRuleTests
             .Should().NotDependOnAny(Types().That()
                 .ResideInAssembly(Layers.Infrastructure)
                 .Or().ResideInAssembly(Layers.Presentation)
-                .Or().ResideInAssembly(Layers.App))
+                .Or().ResideInAssembly(Layers.UI))
             .Because("adapters are independent of each other; only the host composes them")
             .Check(Architecture);
     }

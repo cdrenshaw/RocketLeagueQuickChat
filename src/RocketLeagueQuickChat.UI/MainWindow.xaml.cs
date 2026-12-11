@@ -1,6 +1,6 @@
 using Wpf.Ui.Controls;
 
-namespace RocketLeagueQuickChat.App;
+namespace RocketLeagueQuickChat.UI;
 
 public partial class MainWindow : FluentWindow
 {

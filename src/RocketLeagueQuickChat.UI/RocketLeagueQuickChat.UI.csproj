@@ -4,9 +4,9 @@
         <TargetFramework>net11.0-windows</TargetFramework>
         <UseWPF>true</UseWPF>
         <OutputType>WinExe</OutputType>
-        <!-- The executable is RLQC.exe; namespaces stay RocketLeagueQuickChat.App. -->
+        <!-- The executable is RLQC.exe; namespaces stay RocketLeagueQuickChat.UI. -->
         <AssemblyName>RLQC</AssemblyName>
-        <RootNamespace>RocketLeagueQuickChat.App</RootNamespace>
+        <RootNamespace>RocketLeagueQuickChat.UI</RootNamespace>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <!--
             Program.Main is the entry point (Velopack must run first). With this off, App.xaml is no longer the

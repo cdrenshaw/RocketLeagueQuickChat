@@ -38,5 +38,5 @@ generated_code = true
 dotnet_diagnostic.CA1707.severity = none
 
 # The WPF host's views, view code-behind and DI-composed types are public because XAML and the container need them.
-[src/RocketLeagueQuickChat.App/**.cs]
+[src/RocketLeagueQuickChat.UI/**.cs]
 dotnet_diagnostic.CA1515.severity = none

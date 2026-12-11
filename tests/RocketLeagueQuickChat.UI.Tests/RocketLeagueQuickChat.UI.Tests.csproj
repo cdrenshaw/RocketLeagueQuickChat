@@ -6,7 +6,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\src\RocketLeagueQuickChat.App\RocketLeagueQuickChat.App.csproj" />
+        <ProjectReference Include="..\..\src\RocketLeagueQuickChat.UI\RocketLeagueQuickChat.UI.csproj" />
     </ItemGroup>
 
 </Project>

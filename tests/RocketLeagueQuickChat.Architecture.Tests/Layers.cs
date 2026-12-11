@@ -1,9 +1,9 @@
 using System.Reflection;
-using AppLayer = RocketLeagueQuickChat.App.AssemblyMarker;
 using ApplicationLayer = RocketLeagueQuickChat.Application.AssemblyMarker;
 using DomainLayer = RocketLeagueQuickChat.Domain.AssemblyMarker;
 using InfrastructureLayer = RocketLeagueQuickChat.Infrastructure.AssemblyMarker;
 using PresentationLayer = RocketLeagueQuickChat.Presentation.AssemblyMarker;
+using UILayer = RocketLeagueQuickChat.UI.AssemblyMarker;
 using WindowsLayer = RocketLeagueQuickChat.Infrastructure.Windows.AssemblyMarker;
 
 namespace RocketLeagueQuickChat.Architecture.Tests;
@@ -19,7 +19,7 @@ internal static class Layers
     public static readonly Assembly Presentation = typeof(PresentationLayer).Assembly;
     public static readonly Assembly Infrastructure = typeof(InfrastructureLayer).Assembly;
     public static readonly Assembly InfrastructureWindows = typeof(WindowsLayer).Assembly;
-    public static readonly Assembly App = typeof(AppLayer).Assembly;
+    public static readonly Assembly UI = typeof(UILayer).Assembly;
 
-    public static readonly Assembly[] All = [Domain, Application, Presentation, Infrastructure, InfrastructureWindows, App];
+    public static readonly Assembly[] All = [Domain, Application, Presentation, Infrastructure, InfrastructureWindows, UI];
 }

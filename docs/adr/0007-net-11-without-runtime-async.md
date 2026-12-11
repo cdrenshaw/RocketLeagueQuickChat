@@ -11,7 +11,7 @@
 
 ## Decision
 
-- **Target `net11.0`.** Only the projects that need Windows APIs or WPF use `net11.0-windows`: Infrastructure.Windows, the App and their tests.
+- **Target `net11.0`.** Only the projects that need Windows APIs or WPF use `net11.0-windows`: Infrastructure.Windows, the UI project and their tests.
 - **Publish self-contained** for `win-x64`. The SDK is pinned in `global.json` with `rollForward: latestFeature`.
 - **Keep runtime async off.**
   - `Directory.Build.props` pins `runtime-async=off`; the compiler reads the last `runtime-async` entry.

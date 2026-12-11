@@ -29,7 +29,7 @@
         <Project Path="src/RocketLeagueQuickChat.Presentation/RocketLeagueQuickChat.Presentation.csproj" />
         <Project Path="src/RocketLeagueQuickChat.Infrastructure/RocketLeagueQuickChat.Infrastructure.csproj" />
         <Project Path="src/RocketLeagueQuickChat.Infrastructure.Windows/RocketLeagueQuickChat.Infrastructure.Windows.csproj" />
-        <Project Path="src/RocketLeagueQuickChat.App/RocketLeagueQuickChat.App.csproj" />
+        <Project Path="src/RocketLeagueQuickChat.UI/RocketLeagueQuickChat.UI.csproj" />
     </Folder>
     <Folder Name="/tests/">
         <File Path="tests/Directory.Build.props" />
@@ -38,7 +38,7 @@
         <Project Path="tests/RocketLeagueQuickChat.Presentation.Tests/RocketLeagueQuickChat.Presentation.Tests.csproj" />
         <Project Path="tests/RocketLeagueQuickChat.Infrastructure.Tests/RocketLeagueQuickChat.Infrastructure.Tests.csproj" />
         <Project Path="tests/RocketLeagueQuickChat.Infrastructure.Windows.Tests/RocketLeagueQuickChat.Infrastructure.Windows.Tests.csproj" />
-        <Project Path="tests/RocketLeagueQuickChat.App.Tests/RocketLeagueQuickChat.App.Tests.csproj" />
+        <Project Path="tests/RocketLeagueQuickChat.UI.Tests/RocketLeagueQuickChat.UI.Tests.csproj" />
         <Project Path="tests/RocketLeagueQuickChat.Architecture.Tests/RocketLeagueQuickChat.Architecture.Tests.csproj" />
     </Folder>
 </Solution>

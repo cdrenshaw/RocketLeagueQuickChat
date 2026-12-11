@@ -24,13 +24,13 @@ Six projects, innermost first:
 | `Presentation` | ViewModels and UI ports, with no WPF assemblies | Application |
 | `Infrastructure` | SQLite through EF Core, JSON import and export, updates, file logging | Application |
 | `Infrastructure.Windows` | Every Win32 call: hotkeys, foreground tracking, SendInput, timers | Application |
-| `App` (`RLQC.exe`) | WPF views, the tray icon, hosting and composition | Everything above |
+| `UI` (`RLQC.exe`) | WPF views, the tray icon, hosting and composition | Everything above |
 
-The two adapters don't depend on each other, and only the App composes them.
+The two adapters don't depend on each other, and only the UI project composes them.
 
 `Architecture.Tests` enforces this on every build:
 - ArchUnitNET dependency rules between the layers.
-- Referenced-assembly checks: Presentation references no WPF assembly, and only the App references `System.Diagnostics.Process`.
+- Referenced-assembly checks: Presentation references no WPF assembly, and only the UI project references `System.Diagnostics.Process`.
 - Each layer is found through an `AssemblyMarker` type, so a rule can never pass on an empty layer.
 
 ## Consequences

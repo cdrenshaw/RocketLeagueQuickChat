@@ -12,7 +12,7 @@
         <ProjectReference Include="..\..\src\RocketLeagueQuickChat.Presentation\RocketLeagueQuickChat.Presentation.csproj" />
         <ProjectReference Include="..\..\src\RocketLeagueQuickChat.Infrastructure\RocketLeagueQuickChat.Infrastructure.csproj" />
         <ProjectReference Include="..\..\src\RocketLeagueQuickChat.Infrastructure.Windows\RocketLeagueQuickChat.Infrastructure.Windows.csproj" />
-        <ProjectReference Include="..\..\src\RocketLeagueQuickChat.App\RocketLeagueQuickChat.App.csproj" />
+        <ProjectReference Include="..\..\src\RocketLeagueQuickChat.UI\RocketLeagueQuickChat.UI.csproj" />
     </ItemGroup>
 
     <ItemGroup>

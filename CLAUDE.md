@@ -33,7 +33,7 @@ Six projects, innermost first (ADR 0002):
 | `Presentation` | ViewModels, no WPF |
 | `Infrastructure` | SQLite via EF Core, JSON, updates, logs |
 | `Infrastructure.Windows` | All Win32 |
-| `App` | WPF host, `RLQC.exe` |
+| `UI` | WPF views and host, `RLQC.exe` |
 
 `tests/` has one project per layer, plus `Architecture.Tests`, which enforces the dependency rules and the transparency rules.
 
