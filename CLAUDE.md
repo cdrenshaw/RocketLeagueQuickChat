@@ -1,6 +1,6 @@
 # RL Quick Chat: notes for Claude Code
 
-RL Quick Chat (`RLQC.exe`) is a Windows tray app. The player's controller software maps a button to a keyboard key. When that key is pressed while Rocket League is in front, the app opens the chat channel the player picked, types a saved message with human-like timing, and presses Enter.
+RL Quick Chat (`RLQC.exe`) is a Windows tray app. The player's controller software maps a button to a keyboard key. When that key is pressed while Rocket League is in front, the app opens the chat channel the player picked, types a saved message almost instantly, and presses Enter. ADR 0005 has the typing rules the game needs; follow them rather than re-deriving them.
 
 ## This repository is public
 

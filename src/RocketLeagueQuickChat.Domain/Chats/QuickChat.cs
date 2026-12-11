@@ -12,9 +12,11 @@ namespace RocketLeagueQuickChat.Domain.Chats;
 public sealed record QuickChat
 {
     /// <summary>
-    /// The longest message allowed. Rocket League cuts chat messages off at a limit of its own; this stays at or below it.
+    /// The longest message allowed. The game's chat box took more than 260 characters in testing, and a 95-character
+    /// message posted whole. Where the game cuts off a posted message hasn't been measured yet; this should end up at
+    /// or below that limit.
     /// </summary>
-    public const int MaxMessageLength = 120;
+    public const int MaxMessageLength = 250;
 
     public const string MessageField = "Message";
     public const string ChannelField = "Channel";

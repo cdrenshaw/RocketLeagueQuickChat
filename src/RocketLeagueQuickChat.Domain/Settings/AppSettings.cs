@@ -28,17 +28,11 @@ public sealed record AppSettings
         init => field = value ?? throw new ArgumentNullException(nameof(value));
     } = ChannelKeyBindings.Default;
 
-    public TypingProfile Typing
+    public TypingSettings Typing
     {
         get;
         init => field = value ?? throw new ArgumentNullException(nameof(value));
-    } = TypingProfile.Default;
-
-    public TextMethod TextMethod
-    {
-        get;
-        init => field = Enum.IsDefined(value) ? value : throw new ArgumentOutOfRangeException(nameof(value), value, null);
-    } = TextMethod.KeyPresses;
+    } = TypingSettings.Default;
 
     public GameDetection GameDetection
     {

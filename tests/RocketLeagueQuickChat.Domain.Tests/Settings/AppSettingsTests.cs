@@ -14,8 +14,7 @@ public class AppSettingsTests
         Assert.True(settings.IsEnabled);
         Assert.True(settings.OnlyWhenGameFocused);
         Assert.Equal(ChannelKeyBindings.Default, settings.ChannelKeys);
-        Assert.Equal(TypingProfile.Default, settings.Typing);
-        Assert.Equal(TextMethod.KeyPresses, settings.TextMethod);
+        Assert.Equal(TypingSettings.Default, settings.Typing);
         Assert.Equal(GameDetection.Default, settings.GameDetection);
         Assert.Equal(Theme.System, settings.Theme);
         Assert.True(settings.CheckForUpdates);
@@ -43,14 +42,13 @@ public class AppSettingsTests
     }
 
     [Fact]
-    public void Settings_with_equal_typing_profiles_are_equal() =>
-        Assert.Equal(AppSettings.Default, AppSettings.Default with { Typing = TypingProfile.Default.With(TimingStep.KeyHold, 70, 130).Value });
+    public void Settings_with_equal_typing_settings_are_equal() =>
+        Assert.Equal(AppSettings.Default, AppSettings.Default with { Typing = TypingSettings.Create(25, 10, pressesOnly: true).Value });
 
     [Fact]
     public void Values_outside_a_settings_range_are_rejected()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => AppSettings.Default with { Theme = (Theme)9 });
-        Assert.Throws<ArgumentOutOfRangeException>(() => AppSettings.Default with { TextMethod = (TextMethod)9 });
         Assert.Throws<ArgumentOutOfRangeException>(() => AppSettings.Default with { DisclosureAcceptedVersion = -1 });
         Assert.Throws<ArgumentNullException>(() => AppSettings.Default with { ChannelKeys = null! });
         Assert.Throws<ArgumentNullException>(() => AppSettings.Default with { Typing = null! });
