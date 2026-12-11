@@ -1,0 +1,72 @@
+# RL Quick Chat: notes for Claude Code
+
+RL Quick Chat (`RLQC.exe`) is a Windows tray app. The player's controller software maps a button to a keyboard key. When that key is pressed while Rocket League is in front, the app opens the chat channel the player picked, types a saved message with human-like timing, and presses Enter.
+
+## This repository is public
+
+Everything committed is public: code, comments, XAML, docs, ADRs, test data, commit messages, pull requests and release notes.
+
+- No personal details: no names, emails or handles of anyone involved, and no specific controller models or vendor apps.
+- Write generically: "the player", "the player's controller", "the controller software". UI copy says "your controller".
+- Authorship is "RL Quick Chat contributors".
+- Setup docs use placeholders (`<tenant-id>`, `<owner>`), never real IDs.
+- Never commit secrets, tokens or signing material.
+
+## Build and test
+
+```powershell
+dotnet tool restore
+dotnet build RocketLeagueQuickChat.slnx -c Release
+dotnet test --solution RocketLeagueQuickChat.slnx --no-build -c Release
+```
+
+Tests that need a desktop session (hotkey registration, timer accuracy) run only with `$env:RLQC_DESKTOP_TESTS = "1"`. CI doesn't set it.
+
+## Layout
+
+Six projects, innermost first (ADR 0002):
+
+| Project | Holds |
+|---|---|
+| `Domain` | Immutable rules |
+| `Application` | Ports, the typing engine, use cases |
+| `Presentation` | ViewModels, no WPF |
+| `Infrastructure` | SQLite via EF Core, JSON, updates, logs |
+| `Infrastructure.Windows` | All Win32 |
+| `App` | WPF host, `RLQC.exe` |
+
+`tests/` has one project per layer, plus `Architecture.Tests`, which enforces the dependency rules and the transparency rules.
+
+## Conventions
+
+- **Warnings are errors**, with `AnalysisLevel` latest-recommended and code style enforced at build. Fix the code rather than suppressing a rule. A suppression needs a comment saying why.
+- **Central package management:** versions live in `Directory.Packages.props`, with transitive pinning on. Pin a vulnerable transitive package there, with a GHSA comment.
+- **No version in source.** The release tag supplies it.
+- **Tests:** xUnit v3 on Microsoft.Testing.Platform, plain `Assert`, hand-written fakes, `FakeTimeProvider` for time. Name tests `What_happens_when_something`.
+- **Logging:** `[LoggerMessage]` source-generated methods.
+- **Errors the user can act on:** throw `UserFacingException`.
+- **Decisions:** record significant ones as ADRs in `docs/adr/`. An accepted ADR is superseded, never edited.
+- **Runtime async stays off** (ADR 0007).
+
+## Transparency principles (never break these)
+
+The app uses only documented user-mode APIs.
+
+It **never**:
+- opens a handle to the game's process
+- reads or writes another process's memory
+- injects code
+- installs keyboard hooks
+- blocks input
+- runs elevated
+
+Game detection uses a process snapshot and the foreground window. `TransparencyTests` fails the build if a forbidden import appears.
+
+Any change to these principles needs an ADR first.
+
+## Branches, pull requests and releases
+
+- `main` is protected. Work on a branch in its own worktree under `.claude/worktrees/`, where the directory mirrors the branch name (`feat/domain` → `feat-domain`).
+- Stacked pull requests use `gh stack`.
+- CI runs on every pull request, whatever its base.
+- Release by pushing a `v<major>.<minor>.<patch>` tag; only repository admins can. Releases are immutable once published. To fix one, release a new patch version; never re-tag.

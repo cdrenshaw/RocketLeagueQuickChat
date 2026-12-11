@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0-windows</TargetFramework>
+        <UseWPF>true</UseWPF>
+        <OutputType>WinExe</OutputType>
+        <!-- The executable is RLQC.exe; namespaces stay RocketLeagueQuickChat.App. -->
+        <AssemblyName>RLQC</AssemblyName>
+        <RootNamespace>RocketLeagueQuickChat.App</RootNamespace>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <!--
+            Program.Main is the entry point (Velopack must run first). With this off, App.xaml is no longer the
+            ApplicationDefinition and the SDK compiles it as an ordinary Page, so WPF generates no Main of its own.
+        -->
+        <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\RocketLeagueQuickChat.Presentation\RocketLeagueQuickChat.Presentation.csproj" />
+        <ProjectReference Include="..\RocketLeagueQuickChat.Infrastructure\RocketLeagueQuickChat.Infrastructure.csproj" />
+        <ProjectReference Include="..\RocketLeagueQuickChat.Infrastructure.Windows\RocketLeagueQuickChat.Infrastructure.Windows.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="WPF-UI" />
+    </ItemGroup>
+
+</Project>

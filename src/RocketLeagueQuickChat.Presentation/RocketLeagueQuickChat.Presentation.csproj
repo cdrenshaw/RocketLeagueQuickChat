@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- ViewModels with no WPF assemblies, so they test anywhere (ADR 0002). Views live in the App. -->
+    <ItemGroup>
+        <ProjectReference Include="..\RocketLeagueQuickChat.Application\RocketLeagueQuickChat.Application.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="CommunityToolkit.Mvvm" />
+    </ItemGroup>
+
+</Project>

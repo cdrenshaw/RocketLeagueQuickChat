@@ -1,0 +1,144 @@
+using System.Reflection;
+using ArchUnitNET.Loader;
+using ArchUnitNET.xUnitV3;
+using static ArchUnitNET.Fluent.ArchRuleDefinition;
+using ArchModel = ArchUnitNET.Domain.Architecture;
+
+namespace RocketLeagueQuickChat.Architecture.Tests;
+
+/// <summary>
+/// Domain ← Application ← Presentation, Infrastructure, Infrastructure.Windows ← App (ADR 0002). Each layer may depend
+/// only on layers inside it, and only the App composes the outer ones. These run in the normal test pass, so a violation
+/// fails CI.
+/// </summary>
+public class DependencyRuleTests
+{
+    private static readonly ArchModel Architecture = new ArchLoader().LoadAssemblies(Layers.All).Build();
+
+    [Fact]
+    public void Every_layer_is_loaded_so_the_rules_cannot_pass_vacuously()
+    {
+        foreach (var layer in Layers.All)
+        {
+            var name = layer.GetName().Name!;
+            Assert.Contains(Architecture.Types, t => t.Assembly.FullName.StartsWith(name + ",", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public void Domain_depends_on_no_other_layer()
+    {
+        Types().That().ResideInAssembly(Layers.Domain)
+            .Should().NotDependOnAny(Types().That()
+                .ResideInAssembly(Layers.Application)
+                .Or().ResideInAssembly(Layers.Presentation)
+                .Or().ResideInAssembly(Layers.Infrastructure)
+                .Or().ResideInAssembly(Layers.InfrastructureWindows)
+                .Or().ResideInAssembly(Layers.App))
+            .Because("the domain is pure logic")
+            .Check(Architecture);
+    }
+
+    [Fact]
+    public void Domain_references_only_the_base_class_library()
+    {
+        var foreign = Layers.Domain.GetReferencedAssemblies()
+            .Select(a => a.Name!)
+            .Where(name => name is not ("netstandard" or "mscorlib" or "System") && !name.StartsWith("System.", StringComparison.Ordinal));
+
+        Assert.Empty(foreign);
+    }
+
+    [Fact]
+    public void Application_depends_only_on_Domain()
+    {
+        Types().That().ResideInAssembly(Layers.Application)
+            .Should().NotDependOnAny(Types().That()
+                .ResideInAssembly(Layers.Presentation)
+                .Or().ResideInAssembly(Layers.Infrastructure)
+                .Or().ResideInAssembly(Layers.InfrastructureWindows)
+                .Or().ResideInAssembly(Layers.App))
+            .Because("use cases talk to the outside world only through the ports they own")
+            .Check(Architecture);
+    }
+
+    [Theory]
+    [InlineData("Microsoft.EntityFrameworkCore")]
+    [InlineData("Microsoft.Data.Sqlite")]
+    [InlineData("System.Text.Json")]
+    [InlineData("Microsoft.Win32.Registry")]
+    [InlineData("Microsoft.Extensions.Hosting")]
+    [InlineData("Velopack")]
+    public void Application_does_not_reference_io_or_platform_libraries(string assemblyName)
+    {
+        Assert.DoesNotContain(assemblyName, Layers.Application.GetReferencedAssemblies().Select(a => a.Name));
+    }
+
+    [Fact]
+    public void Presentation_does_not_depend_on_adapters_or_the_host()
+    {
+        Types().That().ResideInAssembly(Layers.Presentation)
+            .Should().NotDependOnAny(Types().That()
+                .ResideInAssembly(Layers.Infrastructure)
+                .Or().ResideInAssembly(Layers.InfrastructureWindows)
+                .Or().ResideInAssembly(Layers.App))
+            .Because("ViewModels reach the outside world through Application use cases and their own UI ports")
+            .Check(Architecture);
+    }
+
+    // By assembly, not namespace: ICommand lives in System.Windows.Input but in a base-library assembly, and ViewModels
+    // may use it.
+    [Theory]
+    [InlineData("PresentationFramework")]
+    [InlineData("PresentationCore")]
+    [InlineData("WindowsBase")]
+    [InlineData("System.Xaml")]
+    [InlineData("Wpf.Ui")]
+    public void Presentation_does_not_reference_WPF(string assemblyName)
+    {
+        Assert.DoesNotContain(assemblyName, Layers.Presentation.GetReferencedAssemblies().Select(a => a.Name));
+    }
+
+    [Fact]
+    public void Persistence_does_not_depend_on_the_Windows_adapter_presentation_or_the_host()
+    {
+        Types().That().ResideInAssembly(Layers.Infrastructure)
+            .Should().NotDependOnAny(Types().That()
+                .ResideInAssembly(Layers.InfrastructureWindows)
+                .Or().ResideInAssembly(Layers.Presentation)
+                .Or().ResideInAssembly(Layers.App))
+            .Because("adapters are independent of each other; only the host composes them")
+            .Check(Architecture);
+    }
+
+    [Fact]
+    public void The_Windows_adapter_does_not_depend_on_persistence_presentation_or_the_host()
+    {
+        Types().That().ResideInAssembly(Layers.InfrastructureWindows)
+            .Should().NotDependOnAny(Types().That()
+                .ResideInAssembly(Layers.Infrastructure)
+                .Or().ResideInAssembly(Layers.Presentation)
+                .Or().ResideInAssembly(Layers.App))
+            .Because("adapters are independent of each other; only the host composes them")
+            .Check(Architecture);
+    }
+
+    public static TheoryData<string> LayersOtherThanTheHost =>
+    [
+        Layers.Domain.GetName().Name!,
+        Layers.Application.GetName().Name!,
+        Layers.Presentation.GetName().Name!,
+        Layers.Infrastructure.GetName().Name!,
+        Layers.InfrastructureWindows.GetName().Name!,
+    ];
+
+    // Only the host may start processes (to open a folder or a link). No layer can enumerate or open the game's process
+    // through System.Diagnostics.Process; game detection uses a process snapshot instead (ADR 0005).
+    [Theory]
+    [MemberData(nameof(LayersOtherThanTheHost))]
+    public void Only_the_host_references_System_Diagnostics_Process(string assemblyName)
+    {
+        var layer = Assembly.Load(assemblyName);
+        Assert.DoesNotContain("System.Diagnostics.Process", layer.GetReferencedAssemblies().Select(a => a.Name));
+    }
+}

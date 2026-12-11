@@ -1,0 +1,36 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    # Every pull request, whatever its base: stacked pull requests target feature branches.
+    pull_request:
+    # The release workflow runs this first, so a tag never ships what CI wouldn't pass.
+    workflow_call:
+
+permissions:
+    contents: read
+
+jobs:
+    build-test:
+        # WPF and the Windows input adapter need Windows.
+        runs-on: windows-2025
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+              with:
+                  global-json-file: global.json
+
+            - name: Restore tools
+              run: dotnet tool restore
+
+            - name: Restore
+              run: dotnet restore RocketLeagueQuickChat.slnx
+
+            - name: Build
+              run: dotnet build RocketLeagueQuickChat.slnx --no-restore -c Release
+
+            # Tests that press keys or need a desktop session skip here: RLQC_DESKTOP_TESTS isn't set in CI.
+            - name: Test
+              run: dotnet test --solution RocketLeagueQuickChat.slnx --no-build -c Release

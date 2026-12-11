@@ -1,0 +1,41 @@
+<Project>
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <AnalysisLevel>latest-recommended</AnalysisLevel>
+        <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+        <Deterministic>true</Deterministic>
+    </PropertyGroup>
+
+    <!--
+        Runtime async stays off (ADR 0007). .NET 11's compiler emits it only when Features holds runtime-async=on, so it's
+        off by default; this pins it off, the last runtime-async entry being the one the compiler reads. Our async methods
+        keep the compiler's state machines; the framework's own libraries are built with runtime async whatever we set.
+        RuntimeAsyncTests (Architecture.Tests) fails the build's tests if any of our methods is compiled for it.
+    -->
+    <PropertyGroup>
+        <Features>$(Features);runtime-async=off</Features>
+    </PropertyGroup>
+
+    <!-- Fail restore on any known-vulnerable package, direct or transitive. -->
+    <PropertyGroup>
+        <NuGetAudit>true</NuGetAudit>
+        <NuGetAuditMode>all</NuGetAuditMode>
+        <NuGetAuditLevel>low</NuGetAuditLevel>
+    </PropertyGroup>
+
+    <!-- Version resources. The version itself comes from the release tag (-p:Version), never from source. -->
+    <PropertyGroup>
+        <Product>RL Quick Chat</Product>
+        <AssemblyTitle>RL Quick Chat</AssemblyTitle>
+        <Authors>RL Quick Chat contributors</Authors>
+        <Company>RL Quick Chat contributors</Company>
+        <Copyright>© 2026 RL Quick Chat contributors</Copyright>
+        <NeutralLanguage>en</NeutralLanguage>
+        <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+        <RepositoryUrl>https://github.com/cdrenshaw/RocketLeagueQuickChat</RepositoryUrl>
+    </PropertyGroup>
+</Project>

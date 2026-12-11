@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- The only project that calls Win32 (ADR 0005), so the only one that needs a Windows TFM and unsafe code. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0-windows</TargetFramework>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\RocketLeagueQuickChat.Application\RocketLeagueQuickChat.Application.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
+    </ItemGroup>
+
+</Project>

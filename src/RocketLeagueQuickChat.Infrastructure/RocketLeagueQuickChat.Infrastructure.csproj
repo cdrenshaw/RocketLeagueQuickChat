@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        Plain AnyCPU net11.0, so the EF Core tools can use this project as both the migrations project and the startup
+        project (ADR 0004).
+    -->
+    <ItemGroup>
+        <ProjectReference Include="..\RocketLeagueQuickChat.Application\RocketLeagueQuickChat.Application.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+        <PackageReference Include="Velopack" />
+    </ItemGroup>
+
+</Project>

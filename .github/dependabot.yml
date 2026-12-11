@@ -1,0 +1,31 @@
+version: 2
+updates:
+    # NuGet packages (central versions in Directory.Packages.props). Grouped so related packages move together.
+    - package-ecosystem: nuget
+      directory: /
+      schedule:
+          interval: weekly
+      open-pull-requests-limit: 5
+      groups:
+          dotnet:
+              patterns:
+                  - "Microsoft.*"
+                  - "System.*"
+          wpf-ui:
+              patterns:
+                  - "WPF-UI*"
+          tests:
+              patterns:
+                  - "xunit*"
+                  - "TngTech.ArchUnitNET*"
+                  - "Microsoft.Extensions.TimeProvider.Testing"
+
+    # Workflow actions stay pinned to full commit SHAs; Dependabot updates the SHA and the version comment together.
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
+      groups:
+          actions:
+              patterns:
+                  - "*"
