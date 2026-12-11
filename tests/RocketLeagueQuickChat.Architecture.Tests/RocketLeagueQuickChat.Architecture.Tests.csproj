@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- Loads every layer, the WPF host included, so it needs the Windows desktop framework too. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0-windows</TargetFramework>
+        <UseWPF>true</UseWPF>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\RocketLeagueQuickChat.Domain\RocketLeagueQuickChat.Domain.csproj" />
+        <ProjectReference Include="..\..\src\RocketLeagueQuickChat.Application\RocketLeagueQuickChat.Application.csproj" />
+        <ProjectReference Include="..\..\src\RocketLeagueQuickChat.Presentation\RocketLeagueQuickChat.Presentation.csproj" />
+        <ProjectReference Include="..\..\src\RocketLeagueQuickChat.Infrastructure\RocketLeagueQuickChat.Infrastructure.csproj" />
+        <ProjectReference Include="..\..\src\RocketLeagueQuickChat.Infrastructure.Windows\RocketLeagueQuickChat.Infrastructure.Windows.csproj" />
+        <ProjectReference Include="..\..\src\RocketLeagueQuickChat.UI\RocketLeagueQuickChat.UI.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
+    </ItemGroup>
+
+</Project>

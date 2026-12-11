@@ -1,0 +1,30 @@
+<ui:FluentWindow
+    x:Class="RocketLeagueQuickChat.UI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="RL Quick Chat"
+    Width="960"
+    Height="640"
+    MinWidth="760"
+    MinHeight="520"
+    ExtendsContentIntoTitleBar="True"
+    WindowBackdropType="Mica"
+    WindowCornerPreference="Round"
+    WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="RL Quick Chat" />
+
+        <ui:TextBlock
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            FontTypography="Subtitle"
+            Text="RL Quick Chat" />
+    </Grid>
+</ui:FluentWindow>

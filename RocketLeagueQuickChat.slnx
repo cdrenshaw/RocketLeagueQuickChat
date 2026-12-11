@@ -1,0 +1,45 @@
+<Solution>
+    <Folder Name="/Solution Items/">
+        <File Path=".editorconfig" />
+        <File Path="CLAUDE.md" />
+        <File Path="Directory.Build.props" />
+        <File Path="Directory.Packages.props" />
+        <File Path="global.json" />
+        <File Path="nuget.config" />
+        <File Path="README.md" />
+        <File Path="SECURITY.md" />
+    </Folder>
+    <Folder Name="/Solution Items/.github/">
+        <File Path=".github/dependabot.yml" />
+    </Folder>
+    <Folder Name="/Solution Items/.github/workflows/">
+        <File Path=".github/workflows/ci.yml" />
+    </Folder>
+    <Folder Name="/Solution Items/docs/adr/">
+        <File Path="docs/adr/README.md" />
+        <File Path="docs/adr/0001-record-architecture-decisions.md" />
+        <File Path="docs/adr/0002-layered-architecture.md" />
+        <File Path="docs/adr/0003-wpf-ui-for-fluent-design.md" />
+        <File Path="docs/adr/0004-sqlite-and-ef-core.md" />
+        <File Path="docs/adr/0005-input-engine.md" />
+        <File Path="docs/adr/0007-net-11-without-runtime-async.md" />
+    </Folder>
+    <Folder Name="/src/">
+        <Project Path="src/RocketLeagueQuickChat.Domain/RocketLeagueQuickChat.Domain.csproj" />
+        <Project Path="src/RocketLeagueQuickChat.Application/RocketLeagueQuickChat.Application.csproj" />
+        <Project Path="src/RocketLeagueQuickChat.Presentation/RocketLeagueQuickChat.Presentation.csproj" />
+        <Project Path="src/RocketLeagueQuickChat.Infrastructure/RocketLeagueQuickChat.Infrastructure.csproj" />
+        <Project Path="src/RocketLeagueQuickChat.Infrastructure.Windows/RocketLeagueQuickChat.Infrastructure.Windows.csproj" />
+        <Project Path="src/RocketLeagueQuickChat.UI/RocketLeagueQuickChat.UI.csproj" />
+    </Folder>
+    <Folder Name="/tests/">
+        <File Path="tests/Directory.Build.props" />
+        <Project Path="tests/RocketLeagueQuickChat.Domain.Tests/RocketLeagueQuickChat.Domain.Tests.csproj" />
+        <Project Path="tests/RocketLeagueQuickChat.Application.Tests/RocketLeagueQuickChat.Application.Tests.csproj" />
+        <Project Path="tests/RocketLeagueQuickChat.Presentation.Tests/RocketLeagueQuickChat.Presentation.Tests.csproj" />
+        <Project Path="tests/RocketLeagueQuickChat.Infrastructure.Tests/RocketLeagueQuickChat.Infrastructure.Tests.csproj" />
+        <Project Path="tests/RocketLeagueQuickChat.Infrastructure.Windows.Tests/RocketLeagueQuickChat.Infrastructure.Windows.Tests.csproj" />
+        <Project Path="tests/RocketLeagueQuickChat.UI.Tests/RocketLeagueQuickChat.UI.Tests.csproj" />
+        <Project Path="tests/RocketLeagueQuickChat.Architecture.Tests/RocketLeagueQuickChat.Architecture.Tests.csproj" />
+    </Folder>
+</Solution>
