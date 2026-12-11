@@ -51,6 +51,16 @@ Turned off, every character is a press and a release.
 
 The waits are plain numbers the player can raise or lower at their own risk. Nothing is worked out from the frame rate, and there is no random timing. The README and the setting's caption recommend turning Fast typing off if messages come out wrong, or if the player runs a low frame rate.
 
+### Transparency
+
+The app does only what any program the player runs could do, through documented user-mode Windows APIs:
+
+- It **never opens a handle to the game's process,** reads or writes its memory, or injects code into it. It recognizes the game from a process snapshot (Toolhelp32) and the window in front: the program's file name and the window's title. Only the UI project may use `System.Diagnostics.Process`, to open a folder or a link.
+- It **installs no keyboard hook and never blocks input.** The only input it produces goes through `SendInput` to the window in front, and Windows marks every key it sends as injected.
+- It **runs as the player, never elevated.** Its manifest asks for `asInvoker` with `uiAccess="false"`. It uses no driver and no overlay.
+
+`TransparencyTests` fails if any layer imports `OpenProcess`, `ReadProcessMemory`, `WriteProcessMemory`, `VirtualAllocEx`, `CreateRemoteThread`, `QueryFullProcessImageName`, `SetWindowsHookEx`, `LoadLibrary` or `BlockInput`, or if any project but the Windows adapter declares a native import. `DependencyRuleTests` keeps `System.Diagnostics.Process` out of every project but the UI project. Changing any of this needs an ADR first.
+
 ## Evidence
 
 | Question | Result |
@@ -73,6 +83,7 @@ The waits are plain numbers the player can raise or lower at their own risk. Not
 
 - "GG go!" with the defaults took 38–53 ms from the hotkey message to Enter (round 8), including the 25 ms wait for chat. The controller software's own delay comes on top.
 - There is no human-like timing. Windows marks every injected key as synthetic either way, which the first-run disclosure says plainly.
+- The app knows only what any program can see: which program's window is in front, and its title. It can't tell whether chat opened or a message posted, so the activity log says a message was "typed", not "sent".
 - Fast typing has been tested only at high frame rates. The manual checklist covers 60 fps, and the README tells players how to turn it off.
 - Characters that need AltGr or a dead key can't be typed.
 - `QuickChat.MaxMessageLength` is 250. The chat box took more than 260 characters, but where the game cuts off a posted message isn't measured yet. The manual checklist covers it.

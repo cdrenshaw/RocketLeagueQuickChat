@@ -21,6 +21,7 @@
         <File Path="docs/adr/0002-layered-architecture.md" />
         <File Path="docs/adr/0003-wpf-ui-for-fluent-design.md" />
         <File Path="docs/adr/0004-sqlite-and-ef-core.md" />
+        <File Path="docs/adr/0005-input-engine.md" />
         <File Path="docs/adr/0007-net-11-without-runtime-async.md" />
     </Folder>
     <Folder Name="/src/">
