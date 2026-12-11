@@ -19,8 +19,8 @@ Six projects, innermost first:
 
 | Project | Holds | May depend on |
 |---|---|---|
-| `Domain` | Immutable rules: key chords, quick chats, channel keys, delay ranges, settings | The base class library only |
-| `Application` | Ports, the typing engine (script builder, executor, delay sampler), use cases | Domain |
+| `Domain` | Immutable rules: key chords, quick chats, channel keys, typing settings, settings | The base class library only |
+| `Application` | Ports, the typing engine (script builder, executor), use cases | Domain |
 | `Presentation` | ViewModels and UI ports, with no WPF assemblies | Application |
 | `Infrastructure` | SQLite through EF Core, JSON import and export, updates, file logging | Application |
 | `Infrastructure.Windows` | Every Win32 call: hotkeys, foreground tracking, SendInput, timers | Application |
