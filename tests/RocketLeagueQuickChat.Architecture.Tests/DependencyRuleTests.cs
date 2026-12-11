@@ -62,6 +62,18 @@ public class DependencyRuleTests
             .Check(Architecture);
     }
 
+    // An allowlist, so a new package can't slip in unnoticed. Logging is the one library outside the base library that
+    // use cases need; JSON and process access stay in the adapters and the host.
+    [Fact]
+    public void Application_references_only_Domain_the_base_library_and_logging_abstractions()
+    {
+        var foreign = Layers.Application.GetReferencedAssemblies()
+            .Select(a => a.Name!)
+            .Where(name => !IsAllowedInApplication(name));
+
+        Assert.Empty(foreign);
+    }
+
     [Theory]
     [InlineData("Microsoft.EntityFrameworkCore")]
     [InlineData("Microsoft.Data.Sqlite")]
@@ -141,4 +153,9 @@ public class DependencyRuleTests
         var layer = Assembly.Load(assemblyName);
         Assert.DoesNotContain("System.Diagnostics.Process", layer.GetReferencedAssemblies().Select(a => a.Name));
     }
+
+    private static bool IsAllowedInApplication(string name) =>
+        name is "netstandard" or "mscorlib" or "System" or "Microsoft.Extensions.Logging.Abstractions"
+        || name == Layers.Domain.GetName().Name
+        || (name.StartsWith("System.", StringComparison.Ordinal) && name is not ("System.Text.Json" or "System.Diagnostics.Process"));
 }

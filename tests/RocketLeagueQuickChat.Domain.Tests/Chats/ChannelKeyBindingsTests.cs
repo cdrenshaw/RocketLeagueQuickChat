@@ -57,12 +57,19 @@ public class ChannelKeyBindingsTests
     [InlineData(VirtualKeys.Pause)]
     [InlineData(VirtualKeys.Enter)]
     [InlineData(VirtualKeys.Escape)]
-    public void A_chat_key_cannot_be_a_modifier_a_lock_key_a_key_Windows_handles_Enter_or_Esc(ushort key)
+    [InlineData(VirtualKeys.End)]
+    public void A_chat_key_cannot_be_a_modifier_a_lock_key_a_key_Windows_handles_or_a_key_typing_presses(ushort key)
     {
         Assert.Equal(ChannelKeyBindings.AllField, Assert.Single(ChannelKeyBindings.Create(key, VirtualKeys.Y, null).Problems).Field);
         Assert.Equal(ChannelKeyBindings.TeamField, Assert.Single(ChannelKeyBindings.Create(VirtualKeys.T, key, null).Problems).Field);
         Assert.Equal(ChannelKeyBindings.PartyField, Assert.Single(ChannelKeyBindings.Create(VirtualKeys.T, VirtualKeys.Y, key).Problems).Field);
     }
+
+    [Fact]
+    public void End_cannot_open_chat_because_long_messages_press_it() =>
+        Assert.Equal(
+            "RL Quick Chat presses End to keep long messages in order, so End can't open chat.",
+            Assert.Single(ChannelKeyBindings.Create(VirtualKeys.End, VirtualKeys.Y, null).Problems).Message);
 
     [Theory]
     [InlineData(Channel.All, ChannelKeyBindings.AllField)]
