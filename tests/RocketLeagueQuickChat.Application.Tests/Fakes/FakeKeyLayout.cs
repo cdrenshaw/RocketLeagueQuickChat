@@ -22,7 +22,7 @@ internal sealed class FakeKeyLayout : IKeyLayout
 
     public string DisplayName => "US";
 
-    /// <summary>Maps '\r', '\x1b', '\t' and '\b' to Enter, Esc, Tab and Backspace, the way VkKeyScanExW does.</summary>
+    /// <summary>Maps '\r', '\x1b', '\t' and '\b' to Enter, Esc, Tab and Backspace, as Windows does.</summary>
     public bool MapControlCharacters { get; init; }
 
     /// <summary>Every character <see cref="MapCharacter"/> was asked about, in order.</summary>
@@ -90,7 +90,7 @@ internal sealed class FakeKeyLayout : IKeyLayout
         VirtualKeys.T => new(virtualKey, 0x14, false),
         VirtualKeys.Y => new(virtualKey, 0x15, false),
         VirtualKeys.U => new(virtualKey, 0x16, false),
-        0x23 => new(virtualKey, 0x4F, true),
+        0x23 => new(virtualKey, 0x4F, false),
         VirtualKeys.Enter => new(virtualKey, 0x1C, false),
         VirtualKeys.Escape => new(virtualKey, 0x01, false),
         VirtualKeys.LeftShift => new(virtualKey, LeftShiftScanCode, false),

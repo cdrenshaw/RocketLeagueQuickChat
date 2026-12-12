@@ -4,9 +4,11 @@
         <ProjectReference Include="..\RocketLeagueQuickChat.Domain\RocketLeagueQuickChat.Domain.csproj" />
     </ItemGroup>
 
-    <!-- Tests reach the internal script constructors, the write gate, ImportPlanner and the activity wording. -->
+    <!-- Tests reach the internal script constructors, the write gate, ImportPlanner and the activity wording. The Windows
+         adapter's tests need only the write gate, to run the engine over the real input and typing threads. -->
     <ItemGroup>
         <InternalsVisibleTo Include="RocketLeagueQuickChat.Application.Tests" />
+        <InternalsVisibleTo Include="RocketLeagueQuickChat.Infrastructure.Windows.Tests" />
     </ItemGroup>
 
 </Project>

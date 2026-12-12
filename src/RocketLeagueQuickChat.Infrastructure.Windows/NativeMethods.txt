@@ -33,5 +33,16 @@ CreateToolhelp32Snapshot
 Process32FirstW
 Process32NextW
 
-// Caps Lock
+// Typing
+SendInput
 GetKeyState
+GetAsyncKeyState
+GetKeyboardLayout
+MapVirtualKeyEx
+ToUnicodeEx
+
+// The precise wait
+CreateWaitableTimerExW
+SetWaitableTimer
+CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+SYNCHRONIZATION_ACCESS_RIGHTS

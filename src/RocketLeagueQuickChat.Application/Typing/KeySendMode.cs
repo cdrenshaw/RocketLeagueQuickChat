@@ -11,8 +11,8 @@ public enum KeySendMode
 
     /// <summary>
     /// wVk = <see cref="PhysicalKey.VirtualKey"/>, wScan = <see cref="PhysicalKey.ScanCode"/>, no KEYEVENTF_SCANCODE;
-    /// KEYEVENTF_EXTENDEDKEY when <see cref="PhysicalKey.IsExtended"/> (| KEYUP). The chat key, End, Enter and Esc: the
-    /// game drops the extended marker from injected scan codes, so End sent by scan code types 1.
+    /// KEYEVENTF_EXTENDEDKEY when <see cref="PhysicalKey.IsExtended"/> (| KEYUP). The chat key, End, Enter and Esc: End
+    /// shares its scan code with the number pad's 1, and sent by scan code it types 1.
     /// </summary>
     VirtualKey,
 }

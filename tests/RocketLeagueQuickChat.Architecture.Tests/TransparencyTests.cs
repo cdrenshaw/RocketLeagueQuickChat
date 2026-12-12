@@ -48,12 +48,13 @@ public class TransparencyTests
         // A snapshot of process names, which opens no process.
         "CreateToolhelp32Snapshot", "Process32FirstW", "Process32NextW",
 
-        // Caps Lock.
-        "GetKeyState",
+        // Typing and the keyboard layout.
+        "GetAsyncKeyState", "GetKeyboardLayout", "GetKeyState", "MapVirtualKeyExW", "SendInput", "ToUnicodeEx",
+        "CreateWaitableTimerExW", "SetWaitableTimer",
 
         // CsWin32 declares the matching cleanup function for every handle type it generates. The app calls none of these:
         // it borrows the player's keyboard layout, and it loads no library and makes no menu.
-        "CloseHandle", "DestroyMenu", "FreeLibrary",
+        "CloseHandle", "DestroyMenu", "FreeLibrary", "UnloadKeyboardLayout",
     ];
 
     [Theory]

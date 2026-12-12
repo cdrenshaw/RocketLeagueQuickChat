@@ -16,6 +16,10 @@ public interface IKeyLayout
     /// </summary>
     CharacterMapping? MapCharacter(char character);
 
-    /// <summary>The scan code and extended flag of <paramref name="virtualKey"/>; ScanCode 0 when the layout has none.</summary>
+    /// <summary>
+    /// The scan code and extended flag of <paramref name="virtualKey"/>, as Windows maps it; ScanCode 0 when the layout has
+    /// none. Windows gives End, Home, Insert, Delete, Page Up, Page Down and the arrow keys the number pad's scan codes, not
+    /// extended.
+    /// </summary>
     PhysicalKey MapVirtualKey(ushort virtualKey);
 }

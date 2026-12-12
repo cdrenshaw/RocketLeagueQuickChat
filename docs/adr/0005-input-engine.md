@@ -22,7 +22,7 @@ The first plan typed with human-like random timing, about 70–130 ms per key ho
 ### What the game accepts
 
 - **Characters as scan codes** (`wVk = 0`, `KEYEVENTF_SCANCODE`), mapped through the game's keyboard layout, with Shift where needed.
-- **End as a virtual-key code** (with its scan code). The game reads injected scan codes without their extended marker, so End sent by scan code types `1` and Left types `4`.
+- **End as a virtual-key code** (with its scan code). End and Left share their scan codes with the number pad's 1 and 4, and Windows' own key mapping (`MapVirtualKeyExW`) gives them without the extended marker that tells them apart. Sent by scan code, End types `1` and Left types `4`. Sent by virtual-key code, still without the marker, both move the caret.
 - **Not Unicode input and not paste.** `KEYEVENTF_UNICODE` opens chat but types nothing. Ctrl+V does nothing in the chat box, even pressed by hand. Characters that need AltGr or a dead key therefore can't be typed, and there is no fallback.
 
 ### The sequence
@@ -90,6 +90,7 @@ The app does only what any program the player runs could do, through documented 
 - Fast typing has been tested only at high frame rates. The manual checklist covers 60 fps, and the README tells players how to turn it off.
 - Characters that need AltGr or a dead key can't be typed.
 - `QuickChat.MaxMessageLength` is 250. The chat box took more than 260 characters, but where the game cuts off a posted message isn't measured yet. The manual checklist covers it.
+- The app checks which window is in front right before each `SendInput` call, but a call of 56 events takes about 17 to 95 ms. A window that takes the front inside a call gets the rest of it, Enter included, and no allowed function closes that gap. Once the app hears of the change, it types nothing more.
 - The app warms up its typing path at startup, so the first press isn't slower than the rest.
 - The time per key event depends on other apps' keyboard hooks, which the app can't control.
 - A new game engine could change any of this. The probe was a throwaway tool on an unmerged branch; testing one question per key and per round, the way it did, is how to re-establish the rules.
