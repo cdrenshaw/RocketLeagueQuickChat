@@ -23,8 +23,8 @@ internal static partial class UiLog
     [LoggerMessage(EventId = 5106, Level = LogLevel.Error, Message = "A background task failed unnoticed")]
     public static partial void TaskFailed(ILogger logger, Exception exception);
 
-    [LoggerMessage(EventId = 5107, Level = LogLevel.Warning, Message = "The tray icon couldn't be created yet; it appears once the taskbar does")]
-    public static partial void NoTaskbarYet(ILogger logger, Exception exception);
+    [LoggerMessage(EventId = 5107, Level = LogLevel.Warning, Message = "Windows didn't take the tray icon; it's asked again in a while")]
+    public static partial void TrayIconRefused(ILogger logger, Exception exception);
 
     [LoggerMessage(EventId = 5108, Level = LogLevel.Information, Message = "Windows is shutting down")]
     public static partial void WindowsIsEnding(ILogger logger);
@@ -40,4 +40,10 @@ internal static partial class UiLog
 
     [LoggerMessage(EventId = 5112, Level = LogLevel.Debug, Message = "The tray icon's text couldn't be changed")]
     public static partial void TrayTextNotChanged(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 5113, Level = LogLevel.Information, Message = "Windows took the tray icon at try {Try}")]
+    public static partial void TrayIconTaken(ILogger logger, int @try);
+
+    [LoggerMessage(EventId = 5114, Level = LogLevel.Warning, Message = "Windows refused the tray icon {Tries} times; it's asked again when there is a new taskbar")]
+    public static partial void TrayIconGivenUp(ILogger logger, int tries);
 }

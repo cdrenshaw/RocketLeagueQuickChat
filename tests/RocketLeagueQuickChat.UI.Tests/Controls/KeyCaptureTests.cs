@@ -9,13 +9,9 @@ namespace RocketLeagueQuickChat.UI.Tests.Controls;
 
 public sealed class KeyCaptureTests : IAsyncLifetime
 {
-    /// <summary>What the keyboard says is down when a recording starts.</summary>
-    private readonly HashSet<Key> down = [];
-    private readonly KeyCapture capture;
+    private readonly KeyCapture capture = new();
     private Harness app = null!;
     private int released;
-
-    public KeyCaptureTests() => capture = new KeyCapture(down.Contains);
 
     private KeyRecorderViewModel Recorder => capture.Recorder!;
 
@@ -53,7 +49,7 @@ public sealed class KeyCaptureTests : IAsyncLifetime
     [Fact]
     public void The_key_that_ends_a_recording_goes_no_further_until_it_comes_up()
     {
-        capture.Start();
+        Recorder.StartCommand.Execute(null);
 
         Assert.True(Down(Key.F13));
         Assert.Equal(TestChats.F13, Recorder.Chord);
@@ -68,7 +64,7 @@ public sealed class KeyCaptureTests : IAsyncLifetime
     [Fact]
     public void Enter_can_start_another_recording_after_the_first()
     {
-        capture.Start();
+        Recorder.StartCommand.Execute(null);
         _ = Down(Key.F13);
         _ = Up(Key.F13);
 
@@ -81,7 +77,7 @@ public sealed class KeyCaptureTests : IAsyncLifetime
     [Fact]
     public void Escape_ends_a_recording_and_does_not_close_the_editor_too()
     {
-        capture.Start();
+        Recorder.StartCommand.Execute(null);
 
         Assert.True(Down(Key.Escape));
         Assert.False(Recorder.IsRecording);
@@ -100,7 +96,7 @@ public sealed class KeyCaptureTests : IAsyncLifetime
     [InlineData(ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift, KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift)]
     public void The_modifiers_held_with_the_key_belong_to_it(ModifierKeys held, KeyModifiers expected)
     {
-        capture.Start();
+        Recorder.StartCommand.Execute(null);
 
         Assert.True(capture.KeyDown(Key.F13, held, isRepeat: false));
 
@@ -111,7 +107,7 @@ public sealed class KeyCaptureTests : IAsyncLifetime
     [Fact]
     public void A_key_pressed_with_the_Windows_key_is_refused()
     {
-        capture.Start();
+        Recorder.StartCommand.Execute(null);
 
         Assert.True(capture.KeyDown(Key.F13, ModifierKeys.Windows, isRepeat: false));
 
@@ -119,38 +115,17 @@ public sealed class KeyCaptureTests : IAsyncLifetime
         Assert.Equal(KeyRecorderViewModel.WindowsKeyMessage, Recorder.Refusal);
     }
 
-    /// <summary>Ctrl+N opened the editor. Once Ctrl comes up, WPF reports the N that is still held as a new press.</summary>
     [Fact]
     public void A_key_held_since_before_the_recording_is_not_for_it()
     {
-        down.UnionWith([Key.LeftCtrl, Key.N]);
-        capture.Start();
+        Recorder.StartCommand.Execute(null);
 
         Assert.True(capture.KeyDown(Key.N, ModifierKeys.Control, isRepeat: true));
-        Assert.True(capture.KeyUp(Key.LeftCtrl, ModifierKeys.None));
-        Assert.True(Down(Key.N));
-        Assert.True(Up(Key.N));
+        Assert.True(capture.KeyUp(Key.N, ModifierKeys.Control));
         Assert.True(Recorder.IsRecording);
-        Assert.Null(Recorder.Chord);
         Assert.Equal(0, released);
 
-        // Pressed again, it is.
-        Assert.True(Down(Key.N));
-        Assert.Equal(new KeyChord('N', KeyModifiers.None), Recorder.Chord);
-    }
-
-    /// <summary>It came up while another window had the keyboard, and WPF still takes it for a repeat.</summary>
-    [Fact]
-    public void A_key_released_elsewhere_can_be_picked_at_its_next_press()
-    {
-        down.Add(Key.F13);
-        capture.Start();
-        capture.Forget();
-        down.Clear();
-        capture.Start();
-
-        Assert.True(capture.KeyDown(Key.F13, ModifierKeys.None, isRepeat: true));
-
+        Assert.True(Down(Key.F13));
         Assert.Equal(TestChats.F13, Recorder.Chord);
     }
 
@@ -170,7 +145,7 @@ public sealed class KeyCaptureTests : IAsyncLifetime
     [InlineData(ModifierKeys.Shift)]
     public void Tab_moves_on(ModifierKeys modifiers)
     {
-        capture.Start();
+        Recorder.StartCommand.Execute(null);
 
         Assert.False(capture.KeyDown(Key.Tab, modifiers, isRepeat: false));
 
@@ -181,7 +156,7 @@ public sealed class KeyCaptureTests : IAsyncLifetime
     [Fact]
     public void Held_modifiers_show_and_are_kept_from_everything_else()
     {
-        capture.Start();
+        Recorder.StartCommand.Execute(null);
 
         Assert.True(capture.KeyDown(Key.LeftCtrl, ModifierKeys.Control, isRepeat: false));
         Assert.StartsWith("Ctrl+", Recorder.Held, StringComparison.Ordinal);
@@ -193,24 +168,20 @@ public sealed class KeyCaptureTests : IAsyncLifetime
     [Fact]
     public void A_refused_key_leaves_the_recording_on()
     {
-        capture.Start();
+        Recorder.StartCommand.Execute(null);
 
         Assert.True(Down(Key.F14));
 
         // Still held: it's refused once, not each time Windows repeats it.
         var changes = 0;
         Recorder.PropertyChanged += (_, e) => changes += e.PropertyName == nameof(Recorder.Refusal) ? 1 : 0;
-        Assert.True(Down(Key.F14));
+        Assert.True(capture.KeyDown(Key.F14, ModifierKeys.None, isRepeat: true));
         Assert.True(Up(Key.F14));
         Assert.Equal(0, changes);
 
         Assert.True(Recorder.IsRecording);
         Assert.NotNull(Recorder.Refusal);
         Assert.Equal(0, released);
-
-        // Refused again at the next press.
-        Assert.True(Down(Key.F14));
-        Assert.Equal(2, changes);
     }
 
     [Fact]

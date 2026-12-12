@@ -55,4 +55,5 @@ Use a private match or free play.
 | W6 | Change a message, then choose **Exit** in the tray menu | It asks about the change before it exits |
 | W7 | Make the window as small as it goes, with the editor open | Save and Cancel stay in view, and the rest scrolls |
 | W8 | Press Win+B, go to the app's icon with the arrow keys, and press Enter. Go there again, press the menu key, then Esc. Open the menu once more and choose **Exit** with the arrow keys and Enter. | Enter opens the window, Esc closes the menu, and the app exits |
-| W9 | Start with a new, empty data folder, add a quick chat, and press its button before you accept the notice | Nothing is typed until you accept it |
+| W9 | While the app runs, change **Scale** in Windows' display settings, then change it back | The icons in the tray and in the window's title bar are sharp each time |
+| W10 | Start with a new, empty data folder, add a quick chat, and press its button before you accept the notice | Nothing is typed until you accept it |

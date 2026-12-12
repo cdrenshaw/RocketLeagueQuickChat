@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 
 namespace RocketLeagueQuickChat.UI.Tests.Support;
@@ -12,8 +13,8 @@ namespace RocketLeagueQuickChat.UI.Tests.Support;
 internal sealed class TestKeyboard : KeyboardDevice
 {
     private static readonly Lazy<TestKeyboard> Shared = new(() => new TestKeyboard());
-    private static readonly MethodInfo SetRepeat = typeof(KeyEventArgs).GetMethod("SetRepeat", BindingFlags.Instance | BindingFlags.NonPublic)
-        ?? throw new InvalidOperationException("WPF sets the repeat flag another way now.");
+    private static readonly PropertyInfo Message = typeof(ComponentDispatcher).GetProperty("UnsecureCurrentKeyboardMessage", BindingFlags.Static | BindingFlags.NonPublic)
+        ?? throw new InvalidOperationException("WPF keeps the message of a key event elsewhere now.");
 
     private IReadOnlyCollection<Key> held = [];
 
@@ -22,7 +23,10 @@ internal sealed class TestKeyboard : KeyboardDevice
     {
     }
 
-    /// <summary>The key goes down, or repeats, while <paramref name="held"/> are down. True when someone took it.</summary>
+    /// <summary>
+    /// The key goes down, or repeats, while <paramref name="held"/> are down. True when someone took it. WPF's own repeat flag
+    /// is never set, as when another key has just come up.
+    /// </summary>
     public static bool Down(UIElement element, Key key, bool isRepeat = false, params Key[] held) =>
         Send(element, key, Keyboard.PreviewKeyDownEvent, Keyboard.KeyDownEvent, isRepeat, held);
 
@@ -36,6 +40,7 @@ internal sealed class TestKeyboard : KeyboardDevice
     {
         var keyboard = Shared.Value;
         keyboard.held = held;
+        Message.SetValue(null, new MSG { lParam = isRepeat ? 1 << 30 : 0 });
         try
         {
             var source = new NoScreen { RootVisual = element };
@@ -43,7 +48,6 @@ internal sealed class TestKeyboard : KeyboardDevice
             foreach (var routedEvent in new[] { preview, main })
             {
                 var e = new KeyEventArgs(keyboard, source, 0, key) { RoutedEvent = routedEvent, Handled = handled };
-                _ = SetRepeat.Invoke(e, [isRepeat]);
                 element.RaiseEvent(e);
                 handled = e.Handled;
             }
@@ -53,6 +57,7 @@ internal sealed class TestKeyboard : KeyboardDevice
         finally
         {
             keyboard.held = [];
+            Message.SetValue(null, default(MSG));
         }
     }
 

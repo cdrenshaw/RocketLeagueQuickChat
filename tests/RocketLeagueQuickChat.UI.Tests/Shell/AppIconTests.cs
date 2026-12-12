@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using RocketLeagueQuickChat.Presentation.Tests.TestSupport;
 using RocketLeagueQuickChat.UI.Shell;
@@ -30,11 +31,34 @@ public sealed class AppIconTests
     });
 
     /// <summary>Making an image smaller looks better than making one bigger.</summary>
-    [Fact]
-    public Task Between_two_sizes_the_title_bar_takes_the_bigger_one() => WpfApp.RunAsync(() =>
+    [Theory]
+    [InlineData(1.75, 32)]
+    [InlineData(2.25, 40)]
+    [InlineData(5, 128)]
+    public Task Between_two_sizes_the_bigger_one_is_taken(double scale, int pixels) => WpfApp.RunAsync(() =>
     {
-        Assert.Equal(32, ((BitmapFrame)AppIcon.ForTitleBar(new DpiScale(1.75, 1.75))).PixelWidth);
+        var dpi = new DpiScale(scale, scale);
+
+        using var tray = AppIcon.ForTray(dpi);
+
+        Assert.Equal(pixels, tray.Width);
+        Assert.Equal(pixels, ((BitmapFrame)AppIcon.ForTitleBar(dpi)).PixelWidth);
+        return Task.CompletedTask;
+    });
+
+    /// <summary>More than Windows offers, so only a title bar is asked: the tray's class can't read the biggest image.</summary>
+    [Fact]
+    public Task Beyond_the_biggest_image_that_one_is_taken() => WpfApp.RunAsync(() =>
+    {
         Assert.Equal(256, ((BitmapFrame)AppIcon.ForTitleBar(new DpiScale(20, 20))).PixelWidth);
+        return Task.CompletedTask;
+    });
+
+    /// <summary>Nobody changes it while the tests run, so it's still what it was when they started.</summary>
+    [Fact]
+    public Task The_main_screens_scale_can_be_asked_for() => WpfApp.RunAsync(() =>
+    {
+        Assert.Equal(VisualTreeHelper.GetDpi(new UIElement()).DpiScaleX, AppIcon.OfMainScreen().DpiScaleX);
         return Task.CompletedTask;
     });
 

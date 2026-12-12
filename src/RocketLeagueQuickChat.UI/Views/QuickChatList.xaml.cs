@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using RocketLeagueQuickChat.Presentation.Chats;
+using RocketLeagueQuickChat.UI.Controls;
 
 namespace RocketLeagueQuickChat.UI.Views;
 
@@ -37,7 +38,7 @@ internal sealed partial class QuickChatList : UserControl
     /// <summary>Before the list box, which would use Space and Enter to select.</summary>
     private void OnListKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.IsRepeat || e.KeyboardDevice.Modifiers != ModifierKeys.None || CardOf(e) is not { } card)
+        if (KeyRepeat.IsRepeat || e.KeyboardDevice.Modifiers != ModifierKeys.None || CardOf(e) is not { } card)
         {
             return;
         }

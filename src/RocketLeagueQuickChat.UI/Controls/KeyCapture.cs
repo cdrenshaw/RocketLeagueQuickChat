@@ -5,18 +5,14 @@ using RocketLeagueQuickChat.Presentation.Chats;
 namespace RocketLeagueQuickChat.UI.Controls;
 
 /// <summary>
-/// Turns key events into what the recorder understands. A key that is held repeats, so each key counts once and is then
-/// swallowed until it comes up: the one that starts a recording, the one that ends it, and one that was down before. Otherwise
-/// it would be picked, or go on to type into the message box. WPF's repeat flag can't tell: it forgets the held key as soon as
-/// any other key comes up.
+/// Turns key events into what the recorder understands. The key that starts or ends a recording is still down at that
+/// moment, so it's swallowed until it comes up: otherwise it would go on to type into the message box, or start another
+/// recording. A repeat is never for the recorder. Its key was pressed for something else, like the N of the Ctrl+N that opened
+/// the editor.
 /// </summary>
-/// <param name="isDown">Whether a key is down at this moment.</param>
-internal sealed class KeyCapture(Func<Key, bool> isDown)
+internal sealed class KeyCapture
 {
-    private static readonly Key[] Keys = [.. Enum.GetValues<Key>().Distinct().Where(key => key != Key.None && !IsModifier(key))];
-
-    private readonly HashSet<Key> ignored = [];
-    private Key picked;
+    private Key swallowed;
 
     /// <summary>The recording this capture feeds.</summary>
     public KeyRecorderViewModel? Recorder { get; set; }
@@ -33,27 +29,10 @@ internal sealed class KeyCapture(Func<Key, bool> isDown)
         _ => key,
     };
 
-    /// <summary>
-    /// Starts a recording. Whatever is down already was pressed for something else: the N of the Ctrl+N that opened the editor,
-    /// say.
-    /// </summary>
-    public void Start()
-    {
-        if (Recorder is not { IsRecording: false } recorder)
-        {
-            return;
-        }
-
-        picked = Key.None;
-        ignored.Clear();
-        ignored.UnionWith(Keys.Where(isDown));
-        recorder.StartCommand.Execute(null);
-    }
-
     /// <summary>A key went down, or repeats. True when nobody else may have it.</summary>
     public bool KeyDown(Key key, ModifierKeys modifiers, bool isRepeat)
     {
-        if (ignored.Contains(key) || (picked != Key.None && key == picked))
+        if (swallowed != Key.None && key == swallowed)
         {
             return true;
         }
@@ -70,11 +49,10 @@ internal sealed class KeyCapture(Func<Key, bool> isDown)
                 return false;
             }
 
-            // A repeat was held when the focus came here, so it was pressed for something else.
             if (!isRepeat)
             {
-                Start();
-                _ = ignored.Add(key);
+                swallowed = key;
+                recorder.StartCommand.Execute(null);
             }
 
             return true;
@@ -94,18 +72,12 @@ internal sealed class KeyCapture(Func<Key, bool> isDown)
         }
 
         var virtualKey = KeyInterop.VirtualKeyFromKey(key);
-        if (virtualKey is > 0 and <= ushort.MaxValue)
+        if (!isRepeat && virtualKey is > 0 and <= ushort.MaxValue)
         {
             recorder.Press((ushort)virtualKey, From(modifiers), modifiers.HasFlag(ModifierKeys.Windows));
-
-            // Refused, or Escape, which ends a recording without a key.
-            if (recorder.IsRecording || key == Key.Escape)
+            if (!recorder.IsRecording)
             {
-                _ = ignored.Add(key);
-            }
-            else
-            {
-                picked = key;
+                swallowed = key;
             }
         }
 
@@ -115,15 +87,16 @@ internal sealed class KeyCapture(Func<Key, bool> isDown)
     /// <summary>A key came up. True when nobody else may know.</summary>
     public bool KeyUp(Key key, ModifierKeys modifiers)
     {
-        if (ignored.Remove(key))
+        if (swallowed != Key.None && key == swallowed)
         {
-            return true;
-        }
+            swallowed = Key.None;
 
-        if (picked != Key.None && key == picked)
-        {
-            picked = Key.None;
-            Released?.Invoke(this, EventArgs.Empty);
+            // Escape ends a recording without a key.
+            if (key != Key.Escape && Recorder is { IsRecording: false })
+            {
+                Released?.Invoke(this, EventArgs.Empty);
+            }
+
             return true;
         }
 
@@ -136,11 +109,10 @@ internal sealed class KeyCapture(Func<Key, bool> isDown)
         return true;
     }
 
-    /// <summary>The keyboard went elsewhere, so no key's release will arrive here any more.</summary>
+    /// <summary>The keyboard went elsewhere, so the key's release will never arrive here.</summary>
     public void Forget()
     {
-        picked = Key.None;
-        ignored.Clear();
+        swallowed = Key.None;
         Recorder?.Cancel();
     }
 

@@ -11,18 +11,11 @@ namespace RocketLeagueQuickChat.UI.Controls;
 /// </summary>
 internal sealed class KeyRecorder : Button
 {
-    private readonly KeyCapture capture;
+    private readonly KeyCapture capture = new();
     private Window? window;
 
     public KeyRecorder()
-        : this(Keyboard.IsKeyDown)
     {
-    }
-
-    internal KeyRecorder(Func<Key, bool> isDown)
-    {
-        capture = new KeyCapture(isDown);
-
         // An input method would turn the key into something else first.
         InputMethod.SetIsInputMethodEnabled(this, false);
         capture.Released += (_, _) => KeyReleased?.Invoke(this, EventArgs.Empty);
@@ -37,14 +30,14 @@ internal sealed class KeyRecorder : Button
     /// <summary>Takes the keyboard and records. Does nothing when this window isn't the one in use.</summary>
     public void Record()
     {
-        if (DataContext is not KeyRecorderViewModel || !IsVisible || window is not { IsActive: true })
+        if (DataContext is not KeyRecorderViewModel recorder || !IsVisible || window is not { IsActive: true })
         {
             return;
         }
 
         if (Focus())
         {
-            capture.Start();
+            recorder.StartCommand.Execute(null);
         }
     }
 
@@ -57,7 +50,7 @@ internal sealed class KeyRecorder : Button
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
-        e.Handled |= capture.KeyDown(RealKey(e), Modifiers(e), e.IsRepeat);
+        e.Handled |= capture.KeyDown(RealKey(e), Modifiers(e), KeyRepeat.IsRepeat);
     }
 
     protected override void OnPreviewKeyUp(KeyEventArgs e)

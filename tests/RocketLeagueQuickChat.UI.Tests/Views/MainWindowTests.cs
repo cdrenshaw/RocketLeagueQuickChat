@@ -192,7 +192,11 @@ public sealed partial class MainWindowTests
         Assert.False(TestKeyboard.Down(window, Key.Escape));
         Assert.NotNull(app.List.Editor);
 
+        // Still held after it answered the question.
         window.Dialogs.Content = null;
+        Assert.False(TestKeyboard.Down(window, Key.Escape, isRepeat: true));
+        Assert.NotNull(app.List.Editor);
+
         Assert.True(TestKeyboard.Down(window, Key.Escape));
         Assert.Null(app.List.Editor);
     });

@@ -13,9 +13,6 @@ namespace RocketLeagueQuickChat.UI.Tests.Controls;
 [Collection(WpfApp.Collection)]
 public sealed class KeyRecorderTests
 {
-    /// <summary>Down when the recording starts.</summary>
-    private const Key HeldBefore = Key.N;
-
     [Theory]
     [InlineData("the focus goes elsewhere")]
     [InlineData("another window comes to the front")]
@@ -79,7 +76,7 @@ public sealed class KeyRecorderTests
         var (_, recorder, model) = await StartAsync(app);
 
         // Ctrl+N opened the editor, N is still down, and Ctrl isn't any more.
-        Assert.True(TestKeyboard.Down(recorder, HeldBefore));
+        Assert.True(TestKeyboard.Down(recorder, Key.N, isRepeat: true));
 
         Assert.True(model.IsRecording);
         Assert.Null(model.Chord);
@@ -119,7 +116,7 @@ public sealed class KeyRecorderTests
     private static async Task<(QuietWindow Window, KeyRecorder Recorder, KeyRecorderViewModel Model)> StartAsync(Harness app)
     {
         var model = (await app.AddAsync()).Key;
-        var recorder = new KeyRecorder(key => key == HeldBefore) { DataContext = model };
+        var recorder = new KeyRecorder { DataContext = model };
         var window = new QuietWindow { Content = recorder };
         recorder.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
         _ = TestKeyboard.Down(recorder, Key.Enter);

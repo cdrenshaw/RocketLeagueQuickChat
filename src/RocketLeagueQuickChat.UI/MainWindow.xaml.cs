@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using RocketLeagueQuickChat.Presentation.Chats;
 using RocketLeagueQuickChat.Presentation.Shell;
+using RocketLeagueQuickChat.UI.Controls;
 using RocketLeagueQuickChat.UI.Shell;
 using RocketLeagueQuickChat.UI.Startup;
 using Wpf.Ui.Controls;
@@ -66,7 +67,7 @@ internal sealed partial class MainWindow : FluentWindow
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
-        e.Handled |= e is { Key: Key.Enter, IsRepeat: true };
+        e.Handled |= e.Key == Key.Enter && KeyRepeat.IsRepeat;
     }
 
     /// <summary>
@@ -76,7 +77,7 @@ internal sealed partial class MainWindow : FluentWindow
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e is { Handled: false, Key: Key.Escape, IsRepeat: false } && DialogHost.Content is null && ViewModel.QuickChats.Editor is not null)
+        if (e is { Handled: false, Key: Key.Escape } && !KeyRepeat.IsRepeat && DialogHost.Content is null && ViewModel.QuickChats.Editor is not null)
         {
             e.Handled = true;
             _ = ViewModel.QuickChats.TryCloseEditorAsync();
