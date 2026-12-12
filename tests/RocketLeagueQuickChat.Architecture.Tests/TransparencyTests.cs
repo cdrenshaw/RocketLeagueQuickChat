@@ -52,6 +52,9 @@ public class TransparencyTests
         "GetAsyncKeyState", "GetKeyboardLayout", "GetKeyState", "MapVirtualKeyExW", "SendInput", "ToUnicodeEx",
         "CreateWaitableTimerExW", "SetWaitableTimer",
 
+        // This process and its second instance.
+        "AllowSetForegroundWindow", "GetCurrentProcess", "ProcessIdToSessionId", "SetProcessInformation",
+
         // CsWin32 declares the matching cleanup function for every handle type it generates. The app calls none of these:
         // it borrows the player's keyboard layout, and it loads no library and makes no menu.
         "CloseHandle", "DestroyMenu", "FreeLibrary", "UnloadKeyboardLayout",

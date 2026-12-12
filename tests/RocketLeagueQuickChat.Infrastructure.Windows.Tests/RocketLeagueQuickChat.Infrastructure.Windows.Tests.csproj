@@ -19,6 +19,8 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!-- For its service container, in RegistrationTests. The adapter itself needs only what the runtime ships. -->
+        <PackageReference Include="Microsoft.Extensions.Hosting" />
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     </ItemGroup>
 
