@@ -1,8 +1,10 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using RocketLeagueQuickChat.Presentation.Chats;
 using RocketLeagueQuickChat.Presentation.Shell;
+using RocketLeagueQuickChat.UI.Shell;
 using RocketLeagueQuickChat.UI.Startup;
 using Wpf.Ui.Controls;
 
@@ -16,6 +18,7 @@ internal sealed partial class MainWindow : FluentWindow
         ViewModel = viewModel;
         DataContext = viewModel;
         InitializeComponent();
+        TitleIcon.Source = AppIcon.ForTitleBar(VisualTreeHelper.GetDpi(this));
         if (data.IsOverridden)
         {
             Title = $"{Program.AppName} ({data.Paths.DataFolder})";
@@ -34,6 +37,13 @@ internal sealed partial class MainWindow : FluentWindow
     {
         base.OnActivated(e);
         _ = ViewModel.RefreshAsync();
+    }
+
+    /// <summary>The window is on another screen, or this one has another scale now.</summary>
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        base.OnDpiChanged(oldDpi, newDpi);
+        TitleIcon.Source = AppIcon.ForTitleBar(newDpi);
     }
 
     /// <summary>

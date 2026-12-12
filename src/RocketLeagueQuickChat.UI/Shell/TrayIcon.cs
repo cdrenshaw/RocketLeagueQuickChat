@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media.Imaging;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.Input;
 using H.NotifyIcon;
 using Microsoft.Extensions.Logging;
@@ -25,11 +25,11 @@ internal sealed class TrayIcon(AppTheme theme, IUiDispatcher ui, ILogger<TrayIco
         shell = viewModel;
         icon = new TaskbarIcon
         {
-            IconSource = new BitmapImage(new Uri("pack://application:,,,/RLQC;component/Assets/app.ico")),
             ToolTipText = shell.Status.TrayText,
             LeftClickCommand = new RelayCommand(Open),
             NoLeftClickDelay = true,
         };
+        icon.Icon = AppIcon.ForTray(VisualTreeHelper.GetDpi(icon));
         icon.PreviewTrayContextMenuOpen += OnMenuOpening;
         icon.TrayKeyboardKeySelect += (_, _) => Open();
         icon.TrayKeyboardContextMenu += (_, _) => ui.Post(ShowMenuForKeyboard);
