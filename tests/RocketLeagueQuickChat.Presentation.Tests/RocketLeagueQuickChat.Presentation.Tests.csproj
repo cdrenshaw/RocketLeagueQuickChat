@@ -4,4 +4,15 @@
         <ProjectReference Include="..\..\src\RocketLeagueQuickChat.Presentation\RocketLeagueQuickChat.Presentation.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    </ItemGroup>
+
+    <!-- The view models run over the real services and the same in-memory ports as the Application tests. -->
+    <ItemGroup>
+        <Compile Include="..\RocketLeagueQuickChat.Application.Tests\Fakes\*.cs" LinkBase="Fakes" />
+        <Compile Include="..\RocketLeagueQuickChat.Application.Tests\TestSupport\TestChats.cs" LinkBase="TestSupport" />
+        <Compile Include="..\RocketLeagueQuickChat.Application.Tests\TestSupport\TestWindows.cs" LinkBase="TestSupport" />
+    </ItemGroup>
+
 </Project>

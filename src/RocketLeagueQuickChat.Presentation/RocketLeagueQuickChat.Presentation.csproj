@@ -9,4 +9,9 @@
         <PackageReference Include="CommunityToolkit.Mvvm" />
     </ItemGroup>
 
+    <!-- Tests reach the wording, the timings and the members only the view models use among themselves. -->
+    <ItemGroup>
+        <InternalsVisibleTo Include="RocketLeagueQuickChat.Presentation.Tests" />
+    </ItemGroup>
+
 </Project>

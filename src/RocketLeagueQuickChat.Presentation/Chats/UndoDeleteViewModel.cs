@@ -1,0 +1,128 @@
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using RocketLeagueQuickChat.Application.Chats;
+using RocketLeagueQuickChat.Domain.Chats;
+using RocketLeagueQuickChat.Presentation.Common;
+using RocketLeagueQuickChat.Presentation.Shell;
+
+namespace RocketLeagueQuickChat.Presentation.Chats;
+
+/// <summary>
+/// The bar that brings deleted quick chats back. It holds the only copy of them, so one leaves it only when it's back in the
+/// list, when its time is up, or when the player closes the bar. After an undo that failed there is no time limit.
+/// </summary>
+public sealed partial class UndoDeleteViewModel : ObservableObject, IDisposable
+{
+    internal static readonly TimeSpan OpenTime = TimeSpan.FromSeconds(10);
+
+    private readonly QuickChatService service;
+    private readonly QuickChatOverview overview;
+    private readonly ServiceCalls calls;
+    private readonly NoticeViewModel notice;
+    private readonly UiTimer timer;
+    private readonly List<QuickChat> deleted = [];
+    private bool hasFailed;
+    private bool isUndoing;
+
+    public UndoDeleteViewModel(
+        QuickChatService service,
+        QuickChatOverview overview,
+        ServiceCalls calls,
+        NoticeViewModel notice,
+        TimeProvider time,
+        IUiDispatcher dispatcher)
+    {
+        this.service = service;
+        this.overview = overview;
+        this.calls = calls;
+        this.notice = notice;
+        timer = new UiTimer(time, dispatcher, Dismiss);
+    }
+
+    [ObservableProperty]
+    public partial bool IsOpen { get; private set; }
+
+    /// <summary>"Deleted "GG"", or "Deleted 2 quick chats".</summary>
+    [ObservableProperty]
+    public partial string Text { get; private set; } = "";
+
+    /// <summary>The pointer or the keyboard is on the bar. It doesn't close under the player's hand.</summary>
+    [ObservableProperty]
+    public partial bool IsHeld { get; set; }
+
+    public void Dispose() => timer.Dispose();
+
+    internal void Add(QuickChat chat)
+    {
+        deleted.Add(chat);
+        Update();
+    }
+
+    partial void OnIsHeldChanged(bool value) => Update();
+
+    [RelayCommand]
+    private void Dismiss()
+    {
+        deleted.Clear();
+        hasFailed = false;
+        Update();
+    }
+
+    [RelayCommand]
+    private async Task UndoAsync()
+    {
+        isUndoing = true;
+        timer.Stop();
+        List<string> news = [];
+        foreach (var chat in deleted.ToArray())
+        {
+            try
+            {
+                var restored = await service.RestoreAsync(chat, CancellationToken.None);
+                _ = deleted.Remove(chat);
+                news.AddRange(restored.Warnings.Select(w => w.Message));
+            }
+            catch (Exception exception)
+            {
+                hasFailed = true;
+                news.Add(calls.Describe(exception));
+                break;
+            }
+        }
+
+        if (deleted.Count == 0)
+        {
+            hasFailed = false;
+        }
+
+        if (news.Count > 0)
+        {
+            notice.ShowProblem(string.Join(" ", news));
+        }
+
+        overview.Refresh();
+        isUndoing = false;
+        Update();
+    }
+
+    private void Update()
+    {
+        IsOpen = deleted.Count > 0;
+        if (IsOpen)
+        {
+            Text = deleted.Count == 1
+                ? $"Deleted \"{deleted[0].Label}\""
+                : string.Create(CultureInfo.InvariantCulture, $"Deleted {deleted.Count} quick chats");
+        }
+
+        if (IsOpen && !IsHeld && !hasFailed && !isUndoing)
+        {
+            timer.Start(OpenTime);
+        }
+        else
+        {
+            timer.Stop();
+        }
+    }
+}

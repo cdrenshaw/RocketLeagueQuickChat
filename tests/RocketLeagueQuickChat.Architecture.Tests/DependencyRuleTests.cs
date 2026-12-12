@@ -123,6 +123,17 @@ public class DependencyRuleTests
             .Check(Architecture);
     }
 
+    // An allowlist, like the others: the inner layers, the base library, the MVVM toolkit and the two extension abstractions.
+    [Fact]
+    public void Presentation_references_only_inner_layers_the_base_library_the_MVVM_toolkit_and_extension_abstractions()
+    {
+        var foreign = Layers.Presentation.GetReferencedAssemblies()
+            .Select(a => a.Name!)
+            .Where(name => !IsAllowedInPresentation(name));
+
+        Assert.Empty(foreign);
+    }
+
     // By assembly, not namespace: ICommand lives in System.Windows.Input but in a base-library assembly, and ViewModels
     // may use it.
     [Theory]
@@ -183,6 +194,16 @@ public class DependencyRuleTests
         name is "netstandard" or "mscorlib" or "System" or "Microsoft.Extensions.Logging.Abstractions"
         || name == Layers.Domain.GetName().Name
         || (name.StartsWith("System.", StringComparison.Ordinal) && name is not ("System.Text.Json" or "System.Diagnostics.Process"));
+
+    // System.ObjectModel holds ICommand and the collection and property change events.
+    private static bool IsAllowedInPresentation(string name) =>
+        name is "netstandard" or "mscorlib" or "System" or "CommunityToolkit.Mvvm"
+            or "Microsoft.Extensions.DependencyInjection.Abstractions" or "Microsoft.Extensions.Logging.Abstractions"
+        || name == Layers.Domain.GetName().Name
+        || name == Layers.Application.GetName().Name
+        || (name.StartsWith("System.", StringComparison.Ordinal)
+            && !name.StartsWith("System.Windows.", StringComparison.Ordinal)
+            && name is not ("System.Text.Json" or "System.Diagnostics.Process" or "System.Xaml"));
 
     private static bool IsAllowedInTheWindowsAdapter(string name) =>
         name is "netstandard" or "mscorlib" or "System" or "Microsoft.Win32.Primitives" or "Microsoft.Win32.Registry"

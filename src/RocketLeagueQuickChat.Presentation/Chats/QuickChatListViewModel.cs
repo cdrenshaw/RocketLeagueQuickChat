@@ -1,0 +1,283 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
+using RocketLeagueQuickChat.Application.Chats;
+using RocketLeagueQuickChat.Application.Input;
+using RocketLeagueQuickChat.Domain.Chats;
+using RocketLeagueQuickChat.Presentation.Common;
+using RocketLeagueQuickChat.Presentation.Shell;
+
+namespace RocketLeagueQuickChat.Presentation.Chats;
+
+/// <summary>The quick chats, and the editor beside them while one is open.</summary>
+public sealed partial class QuickChatListViewModel : ObservableObject, IDisposable
+{
+    private readonly QuickChatOverview overview;
+    private readonly QuickChatService service;
+    private readonly IHotkeySource hotkeys;
+    private readonly UndoDeleteViewModel undo;
+    private readonly NoticeViewModel notice;
+    private readonly ServiceCalls calls;
+    private readonly IDialogService dialogs;
+    private readonly ILogger<KeyRecorderViewModel> recorderLogger;
+    private readonly HashSet<Guid> beingDeleted = [];
+    private bool isClosingEditor;
+
+    public QuickChatListViewModel(
+        QuickChatOverview overview,
+        QuickChatService service,
+        IHotkeySource hotkeys,
+        UndoDeleteViewModel undo,
+        NoticeViewModel notice,
+        ServiceCalls calls,
+        IDialogService dialogs,
+        ILogger<KeyRecorderViewModel> recorderLogger)
+    {
+        ArgumentNullException.ThrowIfNull(overview);
+
+        this.overview = overview;
+        this.service = service;
+        this.hotkeys = hotkeys;
+        this.undo = undo;
+        this.notice = notice;
+        this.calls = calls;
+        this.dialogs = dialogs;
+        this.recorderLogger = recorderLogger;
+        overview.Changed += OnOverviewChanged;
+        Refresh();
+    }
+
+    /// <summary>The card the keyboard focus belongs on now, or null for the Add button.</summary>
+    public event EventHandler<QuickChatCardViewModel?>? FocusRequested;
+
+    public ObservableCollection<QuickChatCardViewModel> Cards { get; } = [];
+
+    [ObservableProperty]
+    public partial bool IsEmpty { get; private set; }
+
+    /// <summary>There is room for one more.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddCommand))]
+    public partial bool CanAdd { get; private set; }
+
+    /// <summary>The quick chat being added or changed, or null.</summary>
+    [ObservableProperty]
+    public partial QuickChatEditorViewModel? Editor { get; private set; }
+
+    public void Dispose()
+    {
+        overview.Changed -= OnOverviewChanged;
+        Editor?.Key.Cancel();
+    }
+
+    /// <summary>
+    /// Closes the editor, asking about unsaved changes first. False when it has to stay open: the player went back to it, the
+    /// save was refused, or the question is already on screen.
+    /// </summary>
+    public async Task<bool> TryCloseEditorAsync()
+    {
+        if (isClosingEditor)
+        {
+            return false;
+        }
+
+        isClosingEditor = true;
+        try
+        {
+            return await CloseEditorAfterAskingAsync();
+        }
+        finally
+        {
+            isClosingEditor = false;
+        }
+    }
+
+    internal void CloseEditor(QuickChatEditorViewModel editor)
+    {
+        if (!ReferenceEquals(Editor, editor))
+        {
+            return;
+        }
+
+        editor.Key.Cancel();
+        Editor = null;
+        MarkEdited();
+        FocusRequested?.Invoke(this, Cards.FirstOrDefault(c => c.Id == editor.Id));
+    }
+
+    internal async Task EditAsync(Guid id)
+    {
+        if (Editor?.Id != id && await TryCloseEditorAsync() && overview.Snapshot.Chats.Find(id) is { } chat)
+        {
+            Open(chat);
+        }
+    }
+
+    internal async Task DuplicateAsync(Guid id)
+    {
+        QuickChat? copy = null;
+        if (await calls.TryAsync(async () => copy = await service.DuplicateAsync(id, CancellationToken.None)))
+        {
+            overview.Refresh();
+            FocusRequested?.Invoke(this, Cards.FirstOrDefault(c => c.Id == copy?.Id));
+        }
+    }
+
+    /// <summary>
+    /// Deletes without asking: the undo bar brings it back. The editor closes only once the quick chat is really gone, so a
+    /// delete that fails loses nothing.
+    /// </summary>
+    internal async Task DeleteAsync(Guid id)
+    {
+        if (!beingDeleted.Add(id))
+        {
+            return;
+        }
+
+        try
+        {
+            if (Editor is { } saving && saving.Id == id)
+            {
+                await saving.FinishSavingAsync();
+            }
+
+            var place = Cards.TakeWhile(c => c.Id != id).Count();
+            QuickChat? deleted = null;
+            if (!await calls.TryAsync(async () => deleted = await service.DeleteAsync(id, CancellationToken.None)))
+            {
+                return;
+            }
+
+            overview.Refresh();
+            if (Editor is { } editor && editor.Id == id)
+            {
+                CloseEditor(editor);
+            }
+
+            if (deleted is not null)
+            {
+                undo.Add(deleted);
+            }
+
+            FocusRequested?.Invoke(this, Cards.Count == 0 ? null : Cards[Math.Min(place, Cards.Count - 1)]);
+        }
+        finally
+        {
+            _ = beingDeleted.Remove(id);
+        }
+    }
+
+    /// <summary>Called by a card's switch.</summary>
+    internal async Task SetEnabledAsync(Guid id, bool isOn)
+    {
+        _ = await calls.TryAsync(() => service.SetEnabledAsync(id, isOn, CancellationToken.None));
+        overview.Refresh();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanAdd))]
+    private async Task AddAsync()
+    {
+        if (await TryCloseEditorAsync())
+        {
+            Open(null);
+        }
+    }
+
+    private async Task<bool> CloseEditorAfterAskingAsync()
+    {
+        if (Editor is not { } editor)
+        {
+            return true;
+        }
+
+        editor.Key.Cancel();
+        await editor.FinishSavingAsync();
+        if (ReferenceEquals(Editor, editor) && editor.IsDirty)
+        {
+            var choice = await dialogs.AskToSaveAsync();
+            if (choice == SaveChoice.Cancel || (choice == SaveChoice.Save && !await editor.StoreAsync()))
+            {
+                return false;
+            }
+
+            if (choice == SaveChoice.Save && editor.SavedWarning is { } warning)
+            {
+                // The editor won't be there to say it.
+                notice.ShowProblem(warning);
+            }
+        }
+
+        CloseEditor(editor);
+        return true;
+    }
+
+    private void Open(QuickChat? chat)
+    {
+        var editor = new QuickChatEditorViewModel(
+            this,
+            chat,
+            overview,
+            service,
+            calls,
+            conflict => new KeyRecorderViewModel(hotkeys, conflict, recorderLogger));
+        editor.Key.RecordWhenShown = chat is null;
+        Editor = editor;
+        MarkEdited();
+    }
+
+    private void OnOverviewChanged(object? sender, EventArgs e) => Refresh();
+
+    private void Refresh()
+    {
+        var chats = overview.Chats;
+        for (var i = 0; i < chats.Count; i++)
+        {
+            var state = chats[i];
+            var at = IndexOf(state.Chat.Id, i);
+            if (at < 0)
+            {
+                Cards.Insert(i, new QuickChatCardViewModel(this, state));
+                continue;
+            }
+
+            if (at != i)
+            {
+                Cards.Move(at, i);
+            }
+
+            Cards[i].Show(state);
+        }
+
+        while (Cards.Count > chats.Count)
+        {
+            Cards.RemoveAt(Cards.Count - 1);
+        }
+
+        IsEmpty = Cards.Count == 0;
+        CanAdd = Cards.Count < QuickChatSet.MaxCount;
+        Editor?.Refresh();
+        MarkEdited();
+    }
+
+    private int IndexOf(Guid id, int from)
+    {
+        for (var i = from; i < Cards.Count; i++)
+        {
+            if (Cards[i].Id == id)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private void MarkEdited()
+    {
+        foreach (var card in Cards)
+        {
+            card.IsBeingEdited = Editor is not null && card.Id == Editor.Id;
+        }
+    }
+}
