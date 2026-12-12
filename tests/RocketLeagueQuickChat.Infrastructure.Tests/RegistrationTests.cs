@@ -2,7 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RocketLeagueQuickChat.Application.Chats;
 using RocketLeagueQuickChat.Application.Configuration;
+using RocketLeagueQuickChat.Application.Exchange;
 using RocketLeagueQuickChat.Application.Settings;
+using RocketLeagueQuickChat.Infrastructure.Exchange;
 using RocketLeagueQuickChat.Infrastructure.Persistence;
 using RocketLeagueQuickChat.Infrastructure.Tests.Support;
 
@@ -23,6 +25,7 @@ public sealed class RegistrationTests
         Assert.IsType<EfDatabaseInitializer>(services.GetRequiredService<IDatabaseInitializer>());
         Assert.IsType<EfQuickChatRepository>(services.GetRequiredService<IQuickChatRepository>());
         Assert.IsType<EfSettingsRepository>(services.GetRequiredService<ISettingsRepository>());
+        Assert.IsType<JsonQuickChatExchange>(services.GetRequiredService<IQuickChatExchange>());
         Assert.Same(paths, services.GetRequiredService<AppPaths>());
     }
 

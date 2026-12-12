@@ -4,4 +4,8 @@
         <ProjectReference Include="..\..\src\RocketLeagueQuickChat.Infrastructure\RocketLeagueQuickChat.Infrastructure.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <None Update="Exchange\Golden\*.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
 </Project>
