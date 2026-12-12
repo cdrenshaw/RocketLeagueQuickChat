@@ -19,6 +19,25 @@ public class QuickChatSetTests
     }
 
     [Fact]
+    public void Chats_with_the_same_sort_order_are_listed_by_id_however_they_arrive()
+    {
+        var low = QuickChat.Create(Guid.Parse("10000000-0000-0000-0000-000000000001"), "Low", Channel.All, null, true, 0).Value;
+        var high = QuickChat.Create(Guid.Parse("A0000000-0000-0000-0000-000000000001"), "High", Channel.All, null, true, 0).Value;
+
+        Assert.Equal([low, high], QuickChatSet.Create([low, high], Keys).Value.Chats);
+        Assert.Equal([low, high], QuickChatSet.Create([high, low], Keys).Value.Chats);
+        Assert.Equal([low, high], QuickChatSet.Empty.Save(high, Keys).Value.Save(low, Keys).Value.Chats);
+    }
+
+    [Fact]
+    public void The_next_sort_order_follows_the_last_chat_and_never_wraps()
+    {
+        Assert.Equal(0, QuickChatSet.Empty.NextSortOrder);
+        Assert.Equal(5, QuickChatSet.Create([Chat("Last", sortOrder: 4), Chat("First", sortOrder: 0)], Keys).Value.NextSortOrder);
+        Assert.Equal(int.MaxValue, QuickChatSet.Create([Chat("GG", sortOrder: int.MaxValue)], Keys).Value.NextSortOrder);
+    }
+
+    [Fact]
     public void Two_chats_cannot_share_a_trigger()
     {
         var problem = Assert.Single(QuickChatSet.Create([Chat("GG", F13), Chat("Nice shot!", F13)], Keys).Problems);

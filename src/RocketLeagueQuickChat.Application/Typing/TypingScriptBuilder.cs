@@ -119,6 +119,6 @@ public static class TypingScriptBuilder
     }
 
     /// <summary>The Domain's invisible characters, plus surrogates: untypeable whatever the layout says.</summary>
-    private static bool IsNeverTypeable(char c) => char.IsSurrogate(c) || CharUnicodeInfo.GetUnicodeCategory(c)
+    private static bool IsNeverTypeable(char c) => char.IsSurrogate(c) || c == '\uFFFE' || CharUnicodeInfo.GetUnicodeCategory(c)
         is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
 }

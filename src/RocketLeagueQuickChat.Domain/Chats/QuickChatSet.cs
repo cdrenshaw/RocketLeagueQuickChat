@@ -18,8 +18,14 @@ public sealed class QuickChatSet
 
     public static QuickChatSet Empty { get; } = new([]);
 
-    /// <summary>Ordered by <see cref="QuickChat.SortOrder"/>, then as given.</summary>
+    /// <summary>Ordered by <see cref="QuickChat.SortOrder"/>, then by id, as the repository lists them.</summary>
     public IReadOnlyList<QuickChat> Chats { get; }
+
+    /// <summary>
+    /// The sort order for a quick chat added at the end. It stops at the largest value instead of wrapping; ties are
+    /// ordered by id.
+    /// </summary>
+    public int NextSortOrder => Chats.Count == 0 ? 0 : (int)Math.Min(Chats[^1].SortOrder + 1L, int.MaxValue);
 
     public static Outcome<QuickChatSet> Create(IEnumerable<QuickChat> chats, ChannelKeyBindings channelKeys)
     {
@@ -137,5 +143,5 @@ public sealed class QuickChatSet
             ? new Problem(QuickChat.TriggerField, $"{trigger} opens {channel} chat in Rocket League, so it can't also be a quick chat key.")
             : null;
 
-    private static QuickChat[] Ordered(IEnumerable<QuickChat> chats) => [.. chats.OrderBy(c => c.SortOrder)];
+    private static QuickChat[] Ordered(IEnumerable<QuickChat> chats) => [.. chats.OrderBy(c => c.SortOrder).ThenBy(c => c.Id)];
 }

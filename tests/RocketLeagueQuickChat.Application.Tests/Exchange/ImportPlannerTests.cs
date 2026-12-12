@@ -227,6 +227,16 @@ public class ImportPlannerTests
     }
 
     [Fact]
+    public void A_message_with_U_FFFE_is_rejected_and_the_rest_come_in()
+    {
+        var plan = Plan(TestChats.Snapshot(), ImportMode.Add, Item("GG\uFFFEgo"), Item("Nice shot!"));
+
+        Assert.Equal([ImportItemFate.Rejected, ImportItemFate.Imported], plan.Items.Select(i => i.Fate));
+        Assert.Equal("A message can't contain line breaks, tabs or invisible characters.", plan.Items[0].Reason);
+        Assert.Equal(["Nice shot!"], plan.NewChats.Select(c => c.Message));
+    }
+
+    [Fact]
     public void A_missing_enabled_flag_means_on()
     {
         var plan = Plan(TestChats.Snapshot(), ImportMode.Add, new ExchangeItem("GG", "all", "F13", null));
@@ -284,6 +294,17 @@ public class ImportPlannerTests
 
         Assert.Equal(["First", "Second", "Third"], plan.Result.Chats.Select(c => c.Message));
         Assert.Equal([0, 1, 2], plan.Result.Chats.Select(c => c.SortOrder));
+    }
+
+    [Fact]
+    public void Adding_after_a_chat_with_the_largest_sort_order_still_imports()
+    {
+        var last = TestChats.Chat("GG", sortOrder: int.MaxValue);
+
+        var plan = Plan(TestChats.Snapshot(last), ImportMode.Add, Item("First"), Item("Second"));
+
+        Assert.Equal(2, plan.ImportedCount);
+        Assert.All(plan.NewChats, c => Assert.Equal(int.MaxValue, c.SortOrder));
     }
 
     [Fact]

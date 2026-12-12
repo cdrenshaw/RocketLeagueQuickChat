@@ -13,6 +13,14 @@ public sealed class AppPathsTests
         Assert.Equal(@"C:\Profile\AppData\Roaming\RocketLeagueQuickChat\quickchat.db", paths.DatabasePath);
     }
 
+    [Fact]
+    public void The_current_users_data_is_in_the_roaming_profile()
+    {
+        var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+
+        Assert.Equal(Path.Combine(roaming, "RocketLeagueQuickChat"), AppPaths.ForCurrentUser().DataFolder);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("relative")]

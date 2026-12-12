@@ -11,14 +11,20 @@ internal sealed class QuickChatDbContext(DbContextOptions<QuickChatDbContext> op
     public DbSet<SettingsRow> Settings => Set<SettingsRow>();
 
     /// <summary>
-    /// "Data Source=&lt;path&gt;;Mode=ReadWriteCreate;Pooling=False". Without pooling the file closes when each call's
-    /// context is disposed, so nothing holds it open between calls or after exit; a few opens per session cost nothing.
+    /// "Data Source=&lt;path&gt;;Mode=ReadWrite;Pooling=False;Default Timeout=5". Without pooling the file closes when each
+    /// call's context is disposed, so nothing holds it open between calls or after exit; a few opens per session cost
+    /// nothing. Only the initializer passes ReadWriteCreate, so a later call that finds the file gone fails instead of
+    /// starting an empty one.
     /// </summary>
-    public static string ConnectionStringFor(string databasePath) => new SqliteConnectionStringBuilder
+    public static string ConnectionStringFor(string databasePath, SqliteOpenMode mode = SqliteOpenMode.ReadWrite) => new SqliteConnectionStringBuilder
     {
         DataSource = databasePath,
-        Mode = SqliteOpenMode.ReadWriteCreate,
+        Mode = mode,
         Pooling = false,
+
+        // How long a call waits for another program's lock before the player is told. SQLite's wait ignores the
+        // cancellation token, and the calls here take milliseconds, so the 30 s default would only look like a hang.
+        DefaultTimeout = 5,
     }.ToString();
 
     public static void Configure(DbContextOptionsBuilder builder, string connectionString) => builder.UseSqlite(connectionString);
@@ -39,7 +45,7 @@ internal sealed class QuickChatDbContext(DbContextOptions<QuickChatDbContext> op
             chat.Property(r => r.Id).ValueGeneratedNever();
             chat.Property(r => r.Message).IsRequired();
 
-            // SQLite's unique indexes already allow many NULLs; the filter states the intent and matches the plan.
+            // SQLite's unique indexes already allow many NULLs; the filter states the intent.
             chat.HasIndex(r => r.Trigger).IsUnique().HasFilter("\"Trigger\" IS NOT NULL");
         });
 

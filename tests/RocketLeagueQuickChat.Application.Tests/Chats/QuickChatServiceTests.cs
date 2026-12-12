@@ -60,6 +60,20 @@ public sealed class QuickChatServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Chats_can_still_be_added_after_one_with_the_largest_sort_order()
+    {
+        var last = TestChats.Chat("GG", sortOrder: int.MaxValue);
+        await Use(last);
+
+        var saved = await service.SaveAsync(Draft("Thanks!"), Token);
+        var copy = await service.DuplicateAsync(last.Id, Token);
+        var examples = await service.AddExamplesAsync(Token);
+
+        Assert.All([saved.Chat, copy, .. examples], c => Assert.Equal(int.MaxValue, c.SortOrder));
+        Assert.Equal(5, Current.Count);
+    }
+
+    [Fact]
     public async Task An_invalid_message_throws_with_the_domain_problems_and_saves_nothing()
     {
         var before = await Use();

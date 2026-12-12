@@ -92,6 +92,29 @@ public sealed class ExchangeReadTests
         Assert.Equal(GoldenDocument.QuickChats, document.QuickChats);
     }
 
+    [Fact]
+    public async Task A_file_another_program_opened_for_deletion_still_reads()
+    {
+        using var folder = CreatedFolder();
+        var path = Path.Combine(folder.Path, "temporary.json");
+        File.Copy(GoldenPath, path);
+        using var other = new FileStream(
+            path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 1, FileOptions.DeleteOnClose);
+
+        var document = await new JsonQuickChatExchange().ReadAsync(path, Token);
+
+        Assert.Equal(GoldenDocument.QuickChats, document.QuickChats);
+    }
+
+    [Fact]
+    public async Task A_cancelled_read_throws_before_it_looks_for_the_file()
+    {
+        using var folder = CreatedFolder();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => new JsonQuickChatExchange().ReadAsync(Path.Combine(folder.Path, "missing.json"), new CancellationToken(canceled: true)));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("[]")]
@@ -100,6 +123,8 @@ public sealed class ExchangeReadTests
     [InlineData("""{"schemaVersion":1,"quickChats":[]}""")]
     [InlineData("""{"schemaVersion":1,"app":"rocketleaguequickchat","quickChats":[]}""")]
     [InlineData("""{"schemaVersion":1,"app":1,"quickChats":[]}""")]
+    [InlineData("""{"schemaVersion":2,"quickChats":[]}""")]
+    [InlineData("""{"schemaVersion":2,"app":"OtherApp","quickChats":[]}""")]
     [InlineData("""{"app":"RocketLeagueQuickChat","quickChats":[]}""")]
     [InlineData("""{"schemaVersion":"1","app":"RocketLeagueQuickChat","quickChats":[]}""")]
     [InlineData("""{"schemaVersion":null,"app":"RocketLeagueQuickChat","quickChats":[]}""")]

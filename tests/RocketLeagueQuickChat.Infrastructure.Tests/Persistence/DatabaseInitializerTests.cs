@@ -32,7 +32,24 @@ public sealed class DatabaseInitializerTests
         await test.Get<IDatabaseInitializer>().InitializeAsync(Token);
 
         Assert.True(File.Exists(test.Paths.DatabasePath));
-        Assert.Contains(3001, test.LoggerFor<EfDatabaseInitializer>().EventIds);
+        await using var db = await test.Get<IDbContextFactory<QuickChatDbContext>>().CreateDbContextAsync(Token);
+        var ready = Assert.Single(test.LoggerFor<EfDatabaseInitializer>().Entries);
+        Assert.Equal(3001, ready.EventId.Id);
+        Assert.Equal($"Database ready: {db.Database.GetMigrations().Count()} migrations applied, settings row seeded: True", ready.Message);
+    }
+
+    // A first start stopped before its first migration was stored leaves a file with no tables.
+    [Fact]
+    public async Task An_empty_database_file_is_prepared()
+    {
+        await using var test = await TestDatabase.CreateAsync(initialize: false);
+        Directory.CreateDirectory(test.Paths.DataFolder);
+        await File.WriteAllBytesAsync(test.Paths.DatabasePath, [], Token);
+
+        await test.Get<IDatabaseInitializer>().InitializeAsync(Token);
+
+        Assert.Equal(AppSettings.Default, await test.Get<ISettingsRepository>().GetAsync(Token));
+        Assert.Equal([3001], test.LoggerFor<EfDatabaseInitializer>().EventIds);
     }
 
     [Fact]

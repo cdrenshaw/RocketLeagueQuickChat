@@ -46,6 +46,7 @@ public sealed class QuickChatMapperTests
         { StoredId, Team, 0, "" },
         { StoredId, Team, 0, new string('a', QuickChat.MaxMessageLength + 1) },
         { StoredId, Team, 0, "G\tG" },
+        { StoredId, Team, 0, "G\uFFFEG" },
     };
 
     [Theory]

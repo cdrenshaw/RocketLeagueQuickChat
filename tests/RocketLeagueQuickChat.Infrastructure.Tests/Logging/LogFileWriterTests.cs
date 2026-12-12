@@ -150,6 +150,27 @@ public sealed class LogFileWriterTests
         Assert.Equal(["2026-12-11 09:00:00.000 +00:00 INF C[1] second"], File.ReadAllLines(LogFile(paths, "20261211")));
     }
 
+    [Fact]
+    public void Opening_a_days_file_prunes_the_old_ones()
+    {
+        using var folder = new TempFolder();
+        var paths = new AppPaths(folder.Path);
+        Directory.CreateDirectory(paths.LogsFolder);
+        for (var day = 1; day <= 10; day++)
+        {
+            File.WriteAllText(LogFile(paths, $"202612{day:00}"), "");
+        }
+
+        using (var writer = new LogFileWriter(paths.LogsFolder, []))
+        {
+            WriteEntries(writer, "entry", count: 1);
+        }
+
+        Assert.Equal(
+            Enumerable.Range(5, 7).Select(day => $"app-202612{day:00}.log"),
+            Directory.EnumerateFiles(paths.LogsFolder).Select(path => Path.GetFileName(path)).Order(StringComparer.Ordinal));
+    }
+
     private static string LogFile(AppPaths paths, string day) => Path.Combine(paths.LogsFolder, $"app-{day}.log");
 
     private static string CreateNearlyFullFile(AppPaths paths)

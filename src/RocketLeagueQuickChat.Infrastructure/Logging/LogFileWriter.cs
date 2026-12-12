@@ -23,7 +23,10 @@ internal sealed class LogFileWriter(string folder, IReadOnlyList<KeyValuePair<st
     private long size;
     private bool full;
 
-    /// <summary>Entries not written yet: dropped from the queue, refused by the disk or over the day's size limit.</summary>
+    /// <summary>
+    /// Entries lost and not yet reported in the file: dropped from the queue, refused by the disk or over the day's size
+    /// limit.
+    /// </summary>
     public int Lost { get; private set; }
 
     public void Write(LogEntry entry, int droppedBefore)

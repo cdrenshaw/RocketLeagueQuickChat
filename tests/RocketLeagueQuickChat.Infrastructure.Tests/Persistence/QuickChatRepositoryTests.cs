@@ -79,7 +79,12 @@ public sealed class QuickChatRepositoryTests
         var second = Chat("Second", sortOrder: 1, id: Guid.Parse("10000000-0000-0000-0000-000000000001"));
         var third = Chat("Third", sortOrder: 1, id: Guid.Parse("20000000-0000-0000-0000-000000000001"));
         var fourth = Chat("Fourth", sortOrder: 7, id: Guid.Parse("00000000-0000-0000-0000-000000000001"));
-        await chats.SaveManyAsync([fourth, third, first, second], Token);
+
+        // One call each, the higher id of the tie first: rows saved together are inserted in id order.
+        await chats.SaveAsync(fourth, Token);
+        await chats.SaveAsync(third, Token);
+        await chats.SaveAsync(first, Token);
+        await chats.SaveAsync(second, Token);
 
         var stored = await chats.ListAsync(Token);
 
@@ -303,6 +308,7 @@ public sealed class QuickChatRepositoryTests
         var rows = await test.RowsAsync();
         Assert.Null(rows.Single(r => r.Id == row.Id).Trigger);
         Assert.Equal(F13.Pack(), rows.Single(r => r.Id != row.Id).Trigger);
+        Assert.Equal([3102, 3103], test.LoggerFor<EfQuickChatRepository>().EventIds);
     }
 
     [Fact]
@@ -365,8 +371,24 @@ public sealed class QuickChatRepositoryTests
         var exception = await Assert.ThrowsAsync<UserFacingException>(Call(member, chats, settings, chat, Token));
 
         Assert.Equal(StorageMessages.CouldNotUse(test.Paths.DatabasePath), exception.Message);
-        var failures = test.LoggerFor<EfQuickChatRepository>().EventIds.Concat(test.LoggerFor<EfSettingsRepository>().EventIds);
-        Assert.Equal(1, failures.Count(e => e == 3005));
+        Assert.NotNull(exception.InnerException);
+        Assert.Equal("The database couldn't be used (SQLite error 8)", Assert.Single(StorageFailures(test)));
+    }
+
+    [Theory]
+    [MemberData(nameof(Members))]
+    public async Task A_data_file_moved_away_while_running_is_reported_and_not_created_again(string member)
+    {
+        await using var test = await TestDatabase.CreateAsync();
+        var chats = test.Get<IQuickChatRepository>();
+        var settings = test.Get<ISettingsRepository>();
+        File.Move(test.Paths.DatabasePath, test.Paths.DatabasePath + ".moved");
+
+        var exception = await Assert.ThrowsAsync<UserFacingException>(Call(member, chats, settings, Chat("GG", F13), Token));
+
+        Assert.Equal(StorageMessages.CouldNotUse(test.Paths.DatabasePath), exception.Message);
+        Assert.Equal("The database couldn't be used (SQLite error 14)", Assert.Single(StorageFailures(test)));
+        Assert.False(File.Exists(test.Paths.DatabasePath));
     }
 
     [Fact]
@@ -419,6 +441,13 @@ public sealed class QuickChatRepositoryTests
 
     private static QuickChat Chat(string message, KeyChord? trigger = null, int sortOrder = 0, Guid? id = null) =>
         QuickChat.Create(id ?? Guid.NewGuid(), message, Channel.Team, trigger, isEnabled: true, sortOrder).Value;
+
+    /// <summary>The message of every 3005 entry, from either repository.</summary>
+    private static IEnumerable<string> StorageFailures(TestDatabase test) =>
+        test.LoggerFor<EfQuickChatRepository>().Entries.Select(e => (e.EventId.Id, e.Message))
+            .Concat(test.LoggerFor<EfSettingsRepository>().Entries.Select(e => (e.EventId.Id, e.Message)))
+            .Where(e => e.Id == 3005)
+            .Select(e => e.Message);
 
     /// <summary>
     /// Gives List and Get something to write: an unreadable chat whose trigger List clears, and a theme Get resets.

@@ -26,10 +26,49 @@ public sealed class FileLoggerProviderTests : IDisposable
     {
         using var provider = CreateProvider(startWriter: false);
 
+        var started = Stopwatch.GetTimestamp();
         Write(provider, LogLevel.Information, "entry");
         Write(provider, LogLevel.Error, "failed", new IOException("The disk is full"));
+        var elapsed = Stopwatch.GetElapsedTime(started);
 
+        // Nothing writes these entries, so a call that waited for its line would take the whole timeout.
+        Assert.True(elapsed < FileLoggerProvider.CriticalWaitTimeout, $"The two entries took {elapsed}.");
         Assert.False(Directory.Exists(paths.LogsFolder));
+    }
+
+    [Fact]
+    public void Nothing_is_written_on_the_thread_that_logs()
+    {
+        var exceptions = Enumerable.Range(0, 50).Select(_ => new ThreadRecordingException()).ToList();
+        Thread thread;
+        using (var provider = CreateProvider(capacity: 100))
+        {
+            // A thread of its own: a synchronization context on the test's thread could hide the fault.
+            thread = new Thread(() =>
+            {
+                foreach (var exception in exceptions)
+                {
+                    Write(provider, LogLevel.Error, "failed", exception);
+                    Thread.Sleep(2);                             // lets the writer go back to waiting for the next entry
+                }
+            });
+            thread.Start();
+            thread.Join();
+        }
+
+        Assert.All(exceptions, e => Assert.NotNull(e.DescribedOn));
+        Assert.All(exceptions, e => Assert.NotSame(thread, e.DescribedOn));
+    }
+
+    [Fact]
+    public void The_apps_own_log_hides_the_profile_folder()
+    {
+        using (var provider = new FileLoggerProvider(paths, time))
+        {
+            Write(provider, LogLevel.Information, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "x"));
+        }
+
+        Assert.Equal([@"2026-12-11 09:00:00.000 +00:00 INF Test[7] %USERPROFILE%\x"], ReadLines());
     }
 
     [Fact]
@@ -127,13 +166,24 @@ public sealed class FileLoggerProviderTests : IDisposable
     }
 
     [Fact]
-    public void A_critical_entry_is_on_disk_when_Log_returns()
+    public void A_critical_entry_is_in_the_file_when_Log_returns()
     {
         using var provider = CreateProvider();
 
         Write(provider, LogLevel.Critical, "crashed");
 
         Assert.Equal(["2026-12-11 09:00:00.000 +00:00 CRT Test[7] crashed"], ReadLines());
+    }
+
+    [Fact]
+    public void A_critical_entry_nothing_writes_waits_only_the_timeout()
+    {
+        using var provider = CreateProvider(startWriter: false);
+        var thread = new Thread(() => Write(provider, LogLevel.Critical, "crashed")) { IsBackground = true };
+
+        thread.Start();
+
+        Assert.True(thread.Join(FileLoggerProvider.CriticalWaitTimeout + TimeSpan.FromSeconds(10)));
     }
 
     [Fact]
@@ -170,6 +220,20 @@ public sealed class FileLoggerProviderTests : IDisposable
         using var stream = new FileStream(LogFile(day), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    private sealed class ThreadRecordingException : Exception
+    {
+        private Thread? describedOn;
+
+        /// <summary>The thread that asked for its text.</summary>
+        public Thread? DescribedOn => Volatile.Read(ref describedOn);
+
+        public override string ToString()
+        {
+            Volatile.Write(ref describedOn, Thread.CurrentThread);
+            return "described";
+        }
     }
 
     private sealed class IndescribableException : Exception

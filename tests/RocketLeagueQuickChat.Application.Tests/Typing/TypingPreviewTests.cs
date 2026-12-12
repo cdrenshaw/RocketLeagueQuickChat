@@ -54,11 +54,14 @@ public class TypingPreviewTests
     public void Surrogates_and_invisible_characters_are_left_to_the_message_rules()
     {
         // Only "GG" is previewed: 2 events for the chat key, 8 for the text, and 25 ms for chat to open.
-        var preview = Preview("GG\t\U0001F600");
+        foreach (var message in new[] { "GG\t\U0001F600", "GG\uFFFE" })
+        {
+            var preview = Preview(message);
 
-        Assert.True(preview.CanType);
-        Assert.Empty(preview.UntypeableCharacters);
-        Assert.Equal(TimeSpan.FromMilliseconds(35), preview.Estimate);
+            Assert.True(preview.CanType);
+            Assert.Empty(preview.UntypeableCharacters);
+            Assert.Equal(TimeSpan.FromMilliseconds(35), preview.Estimate);
+        }
     }
 
     [Fact]

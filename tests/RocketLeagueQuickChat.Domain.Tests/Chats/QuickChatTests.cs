@@ -89,6 +89,16 @@ public class QuickChatTests
         }
     }
 
+    // Normalizing throws on U+FFFE, the only character besides a lone surrogate it refuses.
+    [Fact]
+    public void A_message_with_U_FFFE_is_rejected_rather_than_crashing()
+    {
+        const string message = "GG\uFFFEgo";
+
+        Assert.Equal("A message can't contain line breaks, tabs or invisible characters.", Assert.Single(QuickChat.CheckMessage(message)).Message);
+        Assert.Equal(QuickChat.MessageField, Assert.Single(QuickChat.Create(Id, message, Channel.All, null, true, 0).Problems).Field);
+    }
+
     [Fact]
     public void Accents_typed_as_two_characters_are_stored_as_one() =>
         Assert.Equal("Olé", QuickChat.Create(Id, "Olé", Channel.All, null, true, 0).Value.Message);

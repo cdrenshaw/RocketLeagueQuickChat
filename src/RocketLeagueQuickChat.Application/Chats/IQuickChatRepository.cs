@@ -11,9 +11,9 @@ namespace RocketLeagueQuickChat.Application.Chats;
 public interface IQuickChatRepository
 {
     /// <summary>
-    /// Every stored quick chat, ordered by sort order. Never throws for row content: a row whose message breaks a current
-    /// rule, or that holds a value no quick chat can have, is skipped and counted; one whose trigger can't be used loads
-    /// without it; and either way the row's trigger is cleared in the database in the same call.
+    /// Every stored quick chat, ordered by sort order, then id. Never throws for row content: a row whose message breaks a
+    /// current rule, or that holds a value no quick chat can have, is skipped and counted; one whose trigger can't be used
+    /// loads without it; and either way the row's trigger is cleared in the database in the same call.
     /// </summary>
     Task<StoredQuickChats> ListAsync(CancellationToken cancellationToken);
 

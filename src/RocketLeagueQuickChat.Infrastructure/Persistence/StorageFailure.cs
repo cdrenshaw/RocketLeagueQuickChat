@@ -86,7 +86,10 @@ internal static class StorageFailure
     }
 }
 
-/// <summary>The player-facing wording for storage failures. Each names the file, and none suggests deleting anything.</summary>
+/// <summary>
+/// The player-facing wording for storage failures. Each names the data file or its folder, and none suggests deleting
+/// anything.
+/// </summary>
 internal static class StorageMessages
 {
     public static string CouldNotUse(string databasePath) =>

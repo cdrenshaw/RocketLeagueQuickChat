@@ -72,6 +72,22 @@ public sealed class ExchangeWriteTests
     }
 
     [Fact]
+    public async Task An_export_replaces_the_old_file_instead_of_writing_into_it()
+    {
+        using var folder = CreatedFolder();
+        var path = Path.Combine(folder.Path, "export.json");
+        var other = Path.Combine(folder.Path, "other.json");
+        await File.WriteAllTextAsync(path, "old", Token);
+        File.CreateHardLink(other, path);
+
+        await new JsonQuickChatExchange().WriteAsync(path, GoldenDocument, Token);
+
+        // Both names were one file. A move gives the target's name a new one; writing into it would change both.
+        Assert.NotEqual("old", await File.ReadAllTextAsync(path, Token));
+        Assert.Equal("old", await File.ReadAllTextAsync(other, Token));
+    }
+
+    [Fact]
     public async Task A_read_only_target_is_a_could_not_write_error_and_keeps_its_content()
     {
         using var folder = CreatedFolder();
@@ -112,6 +128,16 @@ public sealed class ExchangeWriteTests
 
         Assert.Equal("old", await File.ReadAllTextAsync(path, Token));
         Assert.Equal(path, Assert.Single(Directory.EnumerateFiles(folder.Path)));
+    }
+
+    [Fact]
+    public async Task A_cancelled_export_never_touches_the_folder()
+    {
+        using var folder = new TempFolder();                      // never created, so touching it would be a different error
+        var path = Path.Combine(folder.Path, "export.json");
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => new JsonQuickChatExchange().WriteAsync(path, GoldenDocument, new CancellationToken(canceled: true)));
     }
 
     private static TempFolder CreatedFolder()

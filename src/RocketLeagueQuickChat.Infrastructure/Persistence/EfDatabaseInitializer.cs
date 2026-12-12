@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using RocketLeagueQuickChat.Application;
@@ -17,6 +18,9 @@ internal sealed class EfDatabaseInitializer(
         {
             Directory.CreateDirectory(paths.DataFolder);                             // SQLite can't create folders
             await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+            // Only startup may create the file: a later call that finds it gone must fail, not start an empty one.
+            db.Database.SetConnectionString(QuickChatDbContext.ConnectionStringFor(paths.DatabasePath, SqliteOpenMode.ReadWriteCreate));
 
             var known = db.Database.GetMigrations().ToHashSet(StringComparer.Ordinal);
             var applied = (await db.Database.GetAppliedMigrationsAsync(cancellationToken).ConfigureAwait(false)).ToList();
@@ -61,7 +65,8 @@ internal sealed class EfDatabaseInitializer(
     }
 
     // EF Core 9+ holds a lock row while it migrates. One left by a run that stopped mid-migration makes MigrateAsync wait
-    // forever; EF's SQLite docs give this DELETE as the fix. Only one copy of the app runs, so any row here is stale.
+    // forever; EF's SQLite docs give this DELETE as the fix. The caller makes sure only one copy of the app runs (see
+    // IDatabaseInitializer), so any row here is stale.
     private async Task ClearStaleMigrationLockAsync(QuickChatDbContext db, CancellationToken cancellationToken)
     {
         var tables = await db.Database
