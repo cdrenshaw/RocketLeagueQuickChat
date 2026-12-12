@@ -122,6 +122,63 @@ public sealed class UndoDeleteViewModelTests
         Assert.False(app.Undo.IsOpen);
     }
 
+    /// <summary>The bar holds the only copy, so neither its time nor the player can close it before the undo is done.</summary>
+    [Theory]
+    [InlineData("time")]
+    [InlineData("time after the pointer left")]
+    [InlineData("close button")]
+    public void Nothing_closes_the_bar_during_an_undo(string attempt) => UiThread.Run(async () =>
+    {
+        using var app = await StartAsync();
+        await DeleteAsync(app, "One");
+        app.Undo.IsHeld = attempt == "time after the pointer left";
+        app.Repository.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.Repository.FailNext(new UserFacingException("The disk is full."));
+
+        var undo = app.Undo.UndoCommand.ExecuteAsync(null);
+        app.Undo.IsHeld = false;
+        if (attempt == "close button")
+        {
+            app.Undo.DismissCommand.Execute(null);
+        }
+        else
+        {
+            Pass(app, UndoDeleteViewModel.OpenTime);
+        }
+
+        app.Repository.Gate.SetResult();
+        await undo;
+        Assert.True(app.Undo.IsOpen);
+
+        await app.Undo.UndoCommand.ExecuteAsync(null);
+        Assert.Equal(["One", "Two", "Three"], app.List.Cards.Select(c => c.Message));
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task After_a_failed_undo_is_dealt_with_the_time_limit_is_back(bool triesAgain)
+    {
+        using var app = await StartAsync();
+        await DeleteAsync(app, "One");
+        app.Repository.FailNext(new UserFacingException("The disk is full."));
+        await app.Undo.UndoCommand.ExecuteAsync(null);
+        if (triesAgain)
+        {
+            await app.Undo.UndoCommand.ExecuteAsync(null);
+        }
+        else
+        {
+            app.Undo.DismissCommand.Execute(null);
+        }
+
+        await DeleteAsync(app, "Two");
+        Assert.True(app.Undo.IsOpen);
+        Pass(app, UndoDeleteViewModel.OpenTime);
+
+        Assert.False(app.Undo.IsOpen);
+    }
+
     [Fact]
     public async Task A_key_taken_meanwhile_is_explained()
     {
@@ -132,7 +189,7 @@ public sealed class UndoDeleteViewModelTests
         await app.Undo.UndoCommand.ExecuteAsync(null);
 
         Assert.Equal("No key", app.Card("One").KeyText);
-        Assert.Equal("F13 is already used by \"New\". It came back without a key.", app.Notice.Text);
+        Assert.Equal("\"One\": F13 is already used by \"New\". It came back without a key.", app.Notice.Text);
         Assert.False(app.Undo.IsOpen);
     }
 

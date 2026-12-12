@@ -51,6 +51,43 @@ public sealed class KeyRecorderViewModelTests
         Assert.Equal(["Suspend", "Resume"], hotkeys.CaptureCalls);
     }
 
+    /// <summary>The view does this when it can't take the keyboard.</summary>
+    [Fact]
+    public void Cancelling_as_soon_as_it_starts_still_brings_the_keys_back()
+    {
+        recorder.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(KeyRecorderViewModel.IsRecording) && recorder.IsRecording)
+            {
+                recorder.Cancel();
+            }
+        };
+
+        Start();
+
+        Assert.False(recorder.IsRecording);
+        Assert.Equal(["Suspend", "Resume"], hotkeys.CaptureCalls);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_request_to_record_is_used_once(bool starts)
+    {
+        recorder.RecordWhenShown = true;
+
+        if (starts)
+        {
+            Start();
+        }
+        else
+        {
+            recorder.Cancel();
+        }
+
+        Assert.False(recorder.RecordWhenShown);
+    }
+
     [Theory]
     [InlineData("escape")]
     [InlineData("cancel")]

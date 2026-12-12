@@ -13,6 +13,8 @@ internal static class StatusText
 {
     public const string AppName = "RL Quick Chat";
 
+    public const string ListeningCaution = "Your keys type in any app: the chat key first, then the message, then Enter.";
+
     private static readonly StatusDisplay NothingReady =
         new(StatusLevel.Attention, "No quick chat is ready", "Check the problems shown on your quick chats.");
 

@@ -21,6 +21,7 @@ public sealed partial class QuickChatEditorViewModel : ObservableObject
     private QuickChatDraft stored;
     private Task<bool> saving = Task.FromResult(true);
     private bool isMessageDue;
+    private bool wasKeyInUse;
 
     internal QuickChatEditorViewModel(
         QuickChatListViewModel list,
@@ -111,12 +112,24 @@ public sealed partial class QuickChatEditorViewModel : ObservableObject
         || Channel != stored.Channel
         || !string.Equals(QuickChat.TidyMessage(Message), QuickChat.TidyMessage(stored.Message), StringComparison.Ordinal);
 
-    /// <summary>Reads again what can change while the editor is open: the keyboard layout and the chat keys.</summary>
+    /// <summary>
+    /// Reads again what can change while the editor is open: the keyboard layout, the chat keys, and whether another app
+    /// still holds the stored key.
+    /// </summary>
     internal void Refresh()
     {
         ShowMessage();
         ShowChannel();
         ShowKeyWarning();
+
+        // Only when a check has seen the key in use and then free. Right after a save no check has looked at it yet.
+        var isKeyInUse = stored is { Id: { } id, Trigger: { } key } && overview.IsKeyInUse(id, key);
+        if (wasKeyInUse && !isKeyInUse)
+        {
+            SavedWarning = null;
+        }
+
+        wasKeyInUse = isKeyInUse;
     }
 
     /// <summary>Done when no save is under way.</summary>
@@ -198,6 +211,7 @@ public sealed partial class QuickChatEditorViewModel : ObservableObject
             // A warning about the key itself is under the key already.
             var known = draft.Trigger?.WarningsAsTrigger(QuickChat.TriggerField) ?? [];
             var news = saved.Warnings.Except(known).Select(w => w.Message).ToList();
+            wasKeyInUse = false;
             SavedWarning = news.Count > 0 ? $"Saved. {string.Join(" ", news)}" : null;
             overview.Refresh();
             return true;

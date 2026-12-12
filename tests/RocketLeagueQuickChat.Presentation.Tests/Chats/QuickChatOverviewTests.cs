@@ -77,6 +77,15 @@ public sealed class QuickChatOverviewTests
     {
         var chat = TestChats.Chat("GG", TestChats.F13);
         using var app = await Harness.StartAsync(chat);
+        List<string> problems = [];
+        var card = app.Card("GG");
+        card.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(QuickChatCardViewModel.Problem) && card.Problem is { } problem)
+            {
+                problems.Add(problem);
+            }
+        };
         app.Hotkeys.ProbeResults[TestChats.F13] = ProbeResult.InUse;
         app.Hotkeys.ProbeGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var check = app.Overview.CheckKeysAsync();
@@ -88,13 +97,14 @@ public sealed class QuickChatOverviewTests
             await Task.Delay(1, Harness.Token);
         }
 
+        app.Ui.Run();
         app.Hotkeys.ProbeGate.SetResult();
         await check;
         _ = await save;
         app.Ui.Run();
 
-        Assert.Equal("F14", app.Card("GG").KeyText);
-        Assert.Null(app.Card("GG").Problem);
+        Assert.Equal("F14", card.KeyText);
+        Assert.Empty(problems);
     }
 
     [Fact]
@@ -117,17 +127,20 @@ public sealed class QuickChatOverviewTests
     public async Task A_check_that_fails_is_logged_and_changes_nothing()
     {
         using var app = await Harness.StartAsync(TestChats.Chat("GG", TestChats.F13));
-        app.Hotkeys.ProbeFailure = new InvalidOperationException("The input thread is gone.");
-
+        app.Hotkeys.ProbeResults[TestChats.F13] = ProbeResult.InUse;
         await app.Overview.CheckKeysAsync();
+
+        app.Hotkeys.ProbeFailure = new InvalidOperationException("The input thread is gone.");
+        await app.Overview.CheckKeysAsync();
+        app.Overview.Refresh();
         Assert.Equal([5002], app.OverviewLog.EventIds);
-        Assert.Null(app.Card("GG").Problem);
+        Assert.NotNull(app.Card("GG").Problem);
 
         // And the next one still runs.
         app.Hotkeys.ProbeFailure = null;
-        app.Hotkeys.ProbeResults[TestChats.F13] = ProbeResult.InUse;
+        app.Hotkeys.ProbeResults.Clear();
         await app.Overview.CheckKeysAsync();
-        Assert.NotNull(app.Card("GG").Problem);
+        Assert.Null(app.Card("GG").Problem);
     }
 
     [Fact]

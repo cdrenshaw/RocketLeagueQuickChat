@@ -101,10 +101,11 @@ public sealed partial class KeyRecorderViewModel : ObservableObject
             return;
         }
 
-        IsRecording = true;
+        // Paused before anyone hears of it: a view that can't take the keyboard cancels right away.
+        _ = LogFailureAsync(() => hotkeys.SuspendForCaptureAsync(CancellationToken.None));
         Refusal = null;
         Held = "";
-        _ = LogFailureAsync(() => hotkeys.SuspendForCaptureAsync(CancellationToken.None));
+        IsRecording = true;
     }
 
     [RelayCommand(CanExecute = nameof(HasChord))]
@@ -126,10 +127,10 @@ public sealed partial class KeyRecorderViewModel : ObservableObject
             return;
         }
 
-        IsRecording = false;
+        _ = LogFailureAsync(() => hotkeys.ResumeAfterCaptureAsync(CancellationToken.None));
         Refusal = null;
         Held = "";
-        _ = LogFailureAsync(() => hotkeys.ResumeAfterCaptureAsync(CancellationToken.None));
+        IsRecording = false;
     }
 
     private string? WhyNot(KeyChord chord)

@@ -61,9 +61,15 @@ public sealed partial class UndoDeleteViewModel : ObservableObject, IDisposable
 
     partial void OnIsHeldChanged(bool value) => Update();
 
+    /// <summary>During an undo the player has already said what they want: the bar closes by itself, or stays if it failed.</summary>
     [RelayCommand]
     private void Dismiss()
     {
+        if (isUndoing)
+        {
+            return;
+        }
+
         deleted.Clear();
         hasFailed = false;
         Update();
@@ -81,7 +87,7 @@ public sealed partial class UndoDeleteViewModel : ObservableObject, IDisposable
             {
                 var restored = await service.RestoreAsync(chat, CancellationToken.None);
                 _ = deleted.Remove(chat);
-                news.AddRange(restored.Warnings.Select(w => w.Message));
+                news.AddRange(restored.Warnings.Select(w => $"\"{chat.Label}\": {w.Message}"));
             }
             catch (Exception exception)
             {

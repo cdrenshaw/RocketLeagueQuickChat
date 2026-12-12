@@ -192,20 +192,37 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
         }
 
         editor.Key.Cancel();
+        var alreadyRead = editor.SavedWarning;
         await editor.FinishSavingAsync();
-        if (ReferenceEquals(Editor, editor) && editor.IsDirty)
+
+        // Asked again if the player went on typing while their answer was being stored. During any of these waits a delete
+        // can finish and close the editor, and then there is nothing left to save.
+        while (ReferenceEquals(Editor, editor) && editor.IsDirty)
         {
             var choice = await dialogs.AskToSaveAsync();
-            if (choice == SaveChoice.Cancel || (choice == SaveChoice.Save && !await editor.StoreAsync()))
+            if (choice == SaveChoice.Cancel)
             {
                 return false;
             }
 
-            if (choice == SaveChoice.Save && editor.SavedWarning is { } warning)
+            if (choice == SaveChoice.Discard || !ReferenceEquals(Editor, editor))
             {
-                // The editor won't be there to say it.
-                notice.ShowProblem(warning);
+                break;
             }
+
+            if (!await editor.StoreAsync() && ReferenceEquals(Editor, editor))
+            {
+                return false;
+            }
+        }
+
+        if (editor.SavedWarning is { } warning
+            && warning != alreadyRead
+            && editor.Id is { } id
+            && overview.Snapshot.Chats.Find(id) is { } saved)
+        {
+            // The editor won't be there to say it, and another quick chat may be open by then.
+            notice.ShowProblem($"\"{saved.Label}\": {warning}");
         }
 
         CloseEditor(editor);

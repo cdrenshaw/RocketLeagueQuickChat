@@ -4,6 +4,7 @@ using RocketLeagueQuickChat.Application.Configuration;
 using RocketLeagueQuickChat.Application.Input;
 using RocketLeagueQuickChat.Application.Typing;
 using RocketLeagueQuickChat.Domain.Chats;
+using RocketLeagueQuickChat.Domain.Keys;
 using RocketLeagueQuickChat.Presentation.Common;
 
 namespace RocketLeagueQuickChat.Presentation.Chats;
@@ -61,6 +62,9 @@ public sealed class QuickChatOverview : IDisposable
     public IReadOnlyList<ChatState> Chats { get; private set; } = [];
 
     public ChatReadiness Readiness { get; private set; }
+
+    /// <summary>At the last check, another app held this key of this quick chat.</summary>
+    public bool IsKeyInUse(Guid id, KeyChord key) => keysInUse.Contains(new HotkeyBinding(id, key));
 
     /// <summary>
     /// Reads everything again now. Also called after every change the player made, so the window shows it before the next
@@ -141,7 +145,7 @@ public sealed class QuickChatOverview : IDisposable
     /// <summary>The first thing that would stop it, starting with what the player can't see anywhere else.</summary>
     private string? ProblemWith(QuickChat chat)
     {
-        if (chat.Trigger is { } trigger && keysInUse.Contains(new HotkeyBinding(chat.Id, trigger)))
+        if (chat.Trigger is { } trigger && IsKeyInUse(chat.Id, trigger))
         {
             return $"Another app is using {trigger.DisplayText}.";
         }

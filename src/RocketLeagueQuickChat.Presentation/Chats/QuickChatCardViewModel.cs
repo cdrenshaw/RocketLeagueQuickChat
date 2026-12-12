@@ -18,6 +18,7 @@ public sealed partial class QuickChatCardViewModel : ObservableObject
         this.list = list;
         Id = state.Chat.Id;
         Enabled = new SwitchViewModel(isOn => list.SetEnabledAsync(Id, isOn));
+        Enabled.PropertyChanged += (_, _) => OnPropertyChanged(nameof(Name));
         Show(state);
     }
 
@@ -50,7 +51,7 @@ public sealed partial class QuickChatCardViewModel : ObservableObject
     public SwitchViewModel Enabled { get; }
 
     /// <summary>What a screen reader says for the whole card.</summary>
-    public string Name => $"{KeyText}, {Channel} chat, {Message}";
+    public string Name => $"{KeyText}, {Channel} chat, {Message}, {(Enabled.IsOn ? "on" : "off")}";
 
     internal void Show(ChatState state)
     {

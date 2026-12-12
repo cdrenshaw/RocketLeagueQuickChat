@@ -22,9 +22,9 @@ public sealed class QuickChatListViewModelTests
             TestChats.Chat("First", TestChats.F13, Channel.Team, sortOrder: 0));
 
         Assert.Equal(["First", "Second"], app.List.Cards.Select(c => c.Message));
-        Assert.Equal("F13, Team chat, First", app.List.Cards[0].Name);
+        Assert.Equal("F13, Team chat, First, on", app.List.Cards[0].Name);
         Assert.True(app.List.Cards[0].HasKey);
-        Assert.Equal("No key, All chat, Second", app.List.Cards[1].Name);
+        Assert.Equal("No key, All chat, Second, on", app.List.Cards[1].Name);
         Assert.False(app.List.Cards[1].HasKey);
         Assert.False(app.List.IsEmpty);
     }
@@ -45,6 +45,21 @@ public sealed class QuickChatListViewModelTests
         Assert.Equal("Renamed", cards[0].Message);
         Assert.Equal("F13", cards[0].KeyText);
         Assert.Empty(changes);
+    }
+
+    [Fact]
+    public async Task A_cards_name_says_whether_it_is_on()
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG", TestChats.F13));
+        var card = app.Card("GG");
+        List<string?> changed = [];
+        card.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        card.Enabled.IsOn = false;
+        await card.Enabled.LastChange;
+
+        Assert.Equal("F13, All chat, GG, off", card.Name);
+        Assert.Contains(nameof(QuickChatCardViewModel.Name), changed);
     }
 
     [Fact]
@@ -177,8 +192,120 @@ public sealed class QuickChatListViewModelTests
         Assert.True(await app.List.TryCloseEditorAsync());
 
         Assert.Null(app.List.Editor);
-        Assert.StartsWith("Saved. Another app is using F13", app.Notice.Text, StringComparison.Ordinal);
+        Assert.StartsWith("\"GG\": Saved. Another app is using F13", app.Notice.Text, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task Add_keeps_the_editor_when_the_player_goes_back_to_it()
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG"));
+        var editor = await app.EditAsync("GG");
+        editor.Message = "Well played";
+        app.Dialogs.Answer = SaveChoice.Cancel;
+
+        await app.List.AddCommand.ExecuteAsync(null);
+
+        Assert.Same(editor, app.List.Editor);
+        Assert.Equal("Well played", editor.Message);
+    }
+
+    [Fact]
+    public void What_is_typed_while_the_answer_is_stored_is_asked_about_too() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG"));
+        var editor = await app.EditAsync("GG");
+        editor.Message = "GG go";
+        app.Dialogs.Answer = SaveChoice.Save;
+        app.Repository.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var close = app.List.TryCloseEditorAsync();
+        while (app.Dialogs.AskedCount == 0)
+        {
+            await Task.Yield();
+        }
+
+        editor.Message = "GG go everyone!";
+        app.Repository.Gate.SetResult();
+
+        Assert.True(await close);
+        Assert.Equal(2, app.Dialogs.AskedCount);
+        Assert.Equal("GG go everyone!", Assert.Single(app.Stored).Message);
+    });
+
+    [Fact]
+    public void A_delete_that_finishes_behind_the_question_settles_it() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("One", sortOrder: 0), TestChats.Chat("Two", sortOrder: 1));
+        var one = await app.EditAsync("One");
+        one.Message = "Changed";
+        app.Repository.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.Dialogs.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.Dialogs.Answer = SaveChoice.Save;
+        var delete = app.Card("One").DeleteCommand.ExecuteAsync(null);
+        var edit = app.Card("Two").EditCommand.ExecuteAsync(null);
+
+        app.Repository.Gate.SetResult();
+        await delete;
+        app.Dialogs.Gate.SetResult();
+        await edit;
+
+        Assert.Equal("Two", app.List.Editor?.Message);
+        Assert.True(app.Undo.IsOpen);
+        Assert.False(app.Notice.IsOpen);
+    });
+
+    [Fact]
+    public void A_save_that_ends_late_leaves_the_next_editor_alone() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("One", sortOrder: 0), TestChats.Chat("Two", sortOrder: 1));
+        var one = await app.EditAsync("One");
+        one.Message = "Changed";
+        app.Repository.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var save = one.SaveCommand.ExecuteAsync(null);
+        one.CancelCommand.Execute(null);
+        var two = await app.EditAsync("Two");
+
+        app.Repository.Gate.SetResult();
+        await save;
+
+        Assert.Same(two, app.List.Editor);
+    });
+
+    [Fact]
+    public async Task Deleting_another_quick_chat_leaves_the_editor_alone()
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("One", sortOrder: 0), TestChats.Chat("Two", sortOrder: 1));
+        var one = await app.EditAsync("One");
+        one.Message = "Changed";
+
+        await app.Card("Two").DeleteCommand.ExecuteAsync(null);
+
+        Assert.Same(one, app.List.Editor);
+        Assert.Equal("Changed", one.Message);
+    }
+
+    /// <summary>WPF refuses a change of the bound list from any other thread.</summary>
+    [Fact]
+    public void Everything_the_window_shows_changes_on_the_UI_thread() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("One", sortOrder: 0), TestChats.Chat("Two", sortOrder: 1));
+        var ui = Environment.CurrentManagedThreadId;
+        List<int> threads = [];
+        app.List.Cards.CollectionChanged += (_, _) => threads.Add(Environment.CurrentManagedThreadId);
+        app.List.PropertyChanged += (_, _) => threads.Add(Environment.CurrentManagedThreadId);
+        app.Notice.PropertyChanged += (_, _) => threads.Add(Environment.CurrentManagedThreadId);
+
+        await app.Card("One").DeleteCommand.ExecuteAsync(null);
+        app.Repository.FailNext(new UserFacingException("The disk is full."));
+        await app.Card("Two").DeleteCommand.ExecuteAsync(null);
+        var editor = await app.AddAsync();
+        editor.Message = "Three";
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.True(app.Notice.IsOpen);
+        Assert.Equal(["Two", "Three"], app.List.Cards.Select(c => c.Message));
+        Assert.All(threads, thread => Assert.Equal(ui, thread));
+    });
 
     [Fact]
     public async Task The_question_is_asked_once_at_a_time()
@@ -306,6 +433,9 @@ public sealed class QuickChatListViewModelTests
         _ = Assert.Single(app.List.Cards);
         Assert.False(app.Undo.IsOpen);
         Assert.Equal("The disk is full.", app.Notice.Text);
+
+        await editor.DeleteCommand.ExecuteAsync(null);
+        Assert.Empty(app.Stored);
     }
 
     [Fact]

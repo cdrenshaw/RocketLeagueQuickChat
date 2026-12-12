@@ -16,8 +16,8 @@ using RocketLeagueQuickChat.Presentation.Shell;
 namespace RocketLeagueQuickChat.Presentation.Tests.TestSupport;
 
 /// <summary>
-/// Every view model over the real services and in-memory ports. The test is the UI thread: what other threads post waits in
-/// <see cref="Ui"/> until it runs it.
+/// Every view model over the real services and in-memory ports. What other threads post waits in <see cref="Ui"/> until the
+/// test runs it. A test with calls that overlap runs in <see cref="UiThread"/>.
 /// </summary>
 internal sealed class Harness : IDisposable
 {

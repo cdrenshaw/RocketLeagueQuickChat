@@ -126,12 +126,37 @@ public sealed class QuickChatEditorViewModelTests
         Assert.False(editor.IsDirty);
         Assert.True(app.Card("GG").IsBeingEdited);
 
+        // It may still be chosen again: it's this quick chat's own key now.
+        editor.Key.StartCommand.Execute(null);
+        editor.Key.Press(VirtualKeys.F13, KeyModifiers.None, isWindowsKeyDown: false);
+        Assert.Null(editor.Key.Refusal);
+        Assert.False(editor.Key.IsRecording);
+
         // Trying another key changes the same quick chat rather than adding a second one.
         editor.Key.Chord = TestChats.F14;
         Assert.Null(editor.SavedWarning);
         await editor.SaveCommand.ExecuteAsync(null);
         Assert.Equal(TestChats.F14, Assert.Single(app.Stored).Trigger);
         Assert.Null(app.List.Editor);
+    }
+
+    [Fact]
+    public async Task Once_the_other_app_lets_go_of_the_key_the_warning_goes_too()
+    {
+        using var app = await Harness.StartAsync();
+        app.Hotkeys.ProbeResults[TestChats.F13] = ProbeResult.InUse;
+        var editor = await app.AddAsync();
+        editor.Message = "GG";
+        editor.Key.Chord = TestChats.F13;
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        await app.Shell.RefreshAsync();
+        Assert.NotNull(editor.SavedWarning);
+
+        app.Hotkeys.ProbeResults.Clear();
+        await app.Shell.RefreshAsync();
+        Assert.Null(app.Card("GG").Problem);
+        Assert.Null(editor.SavedWarning);
     }
 
     [Fact]
@@ -149,7 +174,7 @@ public sealed class QuickChatEditorViewModelTests
     }
 
     [Fact]
-    public async Task Edits_made_while_saving_are_kept()
+    public void Edits_made_while_saving_are_kept() => UiThread.Run(async () =>
     {
         using var app = await Harness.StartAsync();
         var editor = await app.AddAsync();
@@ -168,10 +193,10 @@ public sealed class QuickChatEditorViewModelTests
 
         await editor.SaveCommand.ExecuteAsync(null);
         Assert.Equal("GG go!", Assert.Single(app.Stored).Message);
-    }
+    });
 
     [Fact]
-    public async Task Closing_during_a_save_waits_for_it_and_asks_nothing()
+    public void Closing_during_a_save_waits_for_it_and_asks_nothing() => UiThread.Run(async () =>
     {
         using var app = await Harness.StartAsync();
         var editor = await app.AddAsync();
@@ -187,7 +212,44 @@ public sealed class QuickChatEditorViewModelTests
         await save;
         Assert.Null(app.List.Editor);
         Assert.Equal(0, app.Dialogs.AskedCount);
+        Assert.False(app.Notice.IsOpen);
         _ = Assert.Single(app.Stored);
+    });
+
+    [Fact]
+    public void A_warning_from_a_save_the_player_did_not_wait_for_becomes_a_notice() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync();
+        app.Hotkeys.ProbeResults[TestChats.F13] = ProbeResult.InUse;
+        var editor = await app.AddAsync();
+        editor.Message = "GG";
+        editor.Key.Chord = TestChats.F13;
+        app.Repository.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var save = editor.SaveCommand.ExecuteAsync(null);
+        var close = app.List.TryCloseEditorAsync();
+        app.Repository.Gate.SetResult();
+
+        Assert.True(await close);
+        await save;
+        Assert.StartsWith("\"GG\": Saved. Another app is using F13", app.Notice.Text, StringComparison.Ordinal);
+        Assert.True(app.Notice.IsOpen);
+    });
+
+    [Fact]
+    public async Task A_warning_already_read_in_the_editor_is_not_repeated_as_a_notice()
+    {
+        using var app = await Harness.StartAsync();
+        app.Hotkeys.ProbeResults[TestChats.F13] = ProbeResult.InUse;
+        var editor = await app.AddAsync();
+        editor.Message = "GG";
+        editor.Key.Chord = TestChats.F13;
+        await editor.SaveCommand.ExecuteAsync(null);
+        Assert.NotNull(editor.SavedWarning);
+
+        Assert.True(await app.List.TryCloseEditorAsync());
+
+        Assert.False(app.Notice.IsOpen);
     }
 
     [Fact]

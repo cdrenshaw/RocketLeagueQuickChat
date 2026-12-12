@@ -49,6 +49,18 @@ public sealed class ShellViewModelTests
     }
 
     [Fact]
+    public async Task Coming_back_reads_the_keyboard_layout_again()
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG", TestChats.F13));
+        app.Layouts.Clear();
+        app.Foreground.LastOtherWindow = TestWindows.Game;
+
+        await app.Shell.RefreshAsync();
+
+        Assert.Equal([TestWindows.Game.ThreadId], app.Layouts.ThreadIds);
+    }
+
+    [Fact]
     public async Task Coming_back_checks_the_keys_again()
     {
         using var app = await Harness.StartAsync(TestChats.Chat("GG", TestChats.F13));

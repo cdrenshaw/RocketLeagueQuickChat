@@ -53,9 +53,12 @@ public sealed partial class StatusViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial StatusLevel Level { get; private set; }
 
-    /// <summary>A message is being typed. The title changes for that moment only, so it isn't announced.</summary>
+    /// <summary>
+    /// What a screen reader says when the state changes: the title, except while a message is being typed. That takes a
+    /// moment, and the state is usually the same after it.
+    /// </summary>
     [ObservableProperty]
-    public partial bool IsTyping { get; private set; }
+    public partial string Announcement { get; private set; } = "";
 
     [ObservableProperty]
     public partial string TrayText { get; private set; } = "";
@@ -65,6 +68,9 @@ public sealed partial class StatusViewModel : ObservableObject, IDisposable
 
     /// <summary>"Listen in every app". Its caution follows the setting, so it also shows while quick chats are paused.</summary>
     public SwitchViewModel ListensEverywhere { get; }
+
+    /// <summary>What listening in every app means. Shown for as long as that's on.</summary>
+    public string ListeningCaution { get; } = StatusText.ListeningCaution;
 
     public void Dispose()
     {
@@ -94,11 +100,15 @@ public sealed partial class StatusViewModel : ObservableObject, IDisposable
         var snapshot = overview.Snapshot;
         var run = typing.Current;
         var display = StatusText.Describe(hotkeys.Status.Verdict, run, snapshot.Chats.Chats.Count > 0, overview.Readiness);
-        IsTyping = run is not null;
         Level = display.Level;
         Title = display.Title;
         Subtitle = display.Subtitle;
         TrayText = StatusText.DescribeForTray(display, run);
+        if (run is null)
+        {
+            Announcement = display.Title;
+        }
+
         Enabled.Show(snapshot.Settings.IsEnabled);
         ListensEverywhere.Show(!snapshot.Settings.OnlyWhenGameFocused);
     }

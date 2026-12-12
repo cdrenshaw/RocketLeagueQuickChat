@@ -20,6 +20,7 @@ public sealed class StatusViewModelTests
         app.Ui.Run();
 
         Assert.Equal("Armed: Rocket League is in front", app.Status.Title);
+        Assert.Equal("Armed: Rocket League is in front", app.Status.Announcement);
         Assert.Equal("1 quick chat is ready.", app.Status.Subtitle);
         Assert.Equal(StatusLevel.Active, app.Status.Level);
     }
@@ -28,17 +29,22 @@ public sealed class StatusViewModelTests
     public async Task It_shows_the_message_being_typed_and_goes_back()
     {
         using var app = await Harness.StartAsync(TestChats.Chat("GG", TestChats.F13));
+        var before = app.Status.Announcement;
+        List<string?> changed = [];
+        app.Status.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
         app.Typing.Begin(new TypingRun(Guid.NewGuid(), "GG", Channel.All));
         app.Ui.Run();
         Assert.Equal("Typing \"GG\"", app.Status.Title);
-        Assert.True(app.Status.IsTyping);
         Assert.Equal("RL Quick Chat: Typing", app.Status.TrayText);
 
         app.Typing.End();
         app.Ui.Run();
-        Assert.False(app.Status.IsTyping);
         Assert.DoesNotContain("GG", app.Status.Title, StringComparison.Ordinal);
+
+        // The state was the same all along, so a screen reader has nothing to say.
+        Assert.Equal(app.Status.Title, before);
+        Assert.DoesNotContain(nameof(StatusViewModel.Announcement), changed);
     }
 
     [Fact]
