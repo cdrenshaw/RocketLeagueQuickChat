@@ -27,27 +27,14 @@ public readonly record struct KeyChord
 
     public KeyModifiers Modifiers { get; }
 
-    /// <summary>"Ctrl+Alt+Shift+F13": modifiers in that order, then the key's name from <see cref="VirtualKeys"/>.</summary>
-    public override string ToString()
-    {
-        var text = VirtualKeys.Name(Key);
-        if (Modifiers.HasFlag(KeyModifiers.Shift))
-        {
-            text = "Shift+" + text;
-        }
+    /// <summary>What the player reads: "Ctrl+Page Up", with <see cref="VirtualKeys.DisplayName"/>.</summary>
+    public string DisplayText => WithModifiers(VirtualKeys.DisplayName(Key));
 
-        if (Modifiers.HasFlag(KeyModifiers.Alt))
-        {
-            text = "Alt+" + text;
-        }
-
-        if (Modifiers.HasFlag(KeyModifiers.Control))
-        {
-            text = "Ctrl+" + text;
-        }
-
-        return text;
-    }
+    /// <summary>
+    /// "Ctrl+Alt+Shift+F13": modifiers in that order, then the key's name from <see cref="VirtualKeys"/>. Exported files
+    /// hold this text, so it never changes. <see cref="DisplayText"/> is for the player.
+    /// </summary>
+    public override string ToString() => WithModifiers(VirtualKeys.Name(Key));
 
     /// <summary>Reads what <see cref="ToString"/> writes, with modifiers in any order and any letter case.</summary>
     public static bool TryParse(string? text, out KeyChord chord)
@@ -111,12 +98,12 @@ public readonly record struct KeyChord
         string? message = Key switch
         {
             _ when !VirtualKeys.IsUsableKey(Key) => "This key can't be used.",
-            _ when VirtualKeys.IsModifier(Key) => "Pick a key to go with the modifier. Shift, Ctrl, Alt or Windows alone can't be a trigger.",
-            VirtualKeys.CapsLock or VirtualKeys.NumLock or VirtualKeys.ScrollLock => "Lock keys can't be triggers.",
-            VirtualKeys.PrintScreen or VirtualKeys.Pause => "Windows uses this key, so it can't be a trigger.",
-            VirtualKeys.F12 => "Windows reserves F12 for debuggers, so it can't be a trigger.",
-            VirtualKeys.Enter => "RL Quick Chat presses Enter to send each message, so Enter can't be a trigger.",
-            VirtualKeys.Escape => "RL Quick Chat presses Esc to close chat if typing stops, so Esc can't be a trigger.",
+            _ when VirtualKeys.IsModifier(Key) => "Pick a key to go with the modifier. Shift, Ctrl, Alt or Windows alone can't be a quick chat key.",
+            VirtualKeys.CapsLock or VirtualKeys.NumLock or VirtualKeys.ScrollLock => "Lock keys can't be quick chat keys.",
+            VirtualKeys.PrintScreen or VirtualKeys.Pause => "Windows uses this key, so it can't be a quick chat key.",
+            VirtualKeys.F12 => "Windows reserves F12 for debuggers, so it can't be a quick chat key.",
+            VirtualKeys.Enter => "RL Quick Chat presses Enter to send each message, so Enter can't be a quick chat key.",
+            VirtualKeys.Escape => "RL Quick Chat presses Esc to close chat if typing stops, so Esc can't be a quick chat key.",
             _ => ReservedChord(),
         };
 
@@ -135,10 +122,30 @@ public readonly record struct KeyChord
             [
                 new Problem(
                     field,
-                    $"While Rocket League is in front, {this} only types this quick chat, so you can't use it in the game or type it in chat. "
+                    $"While Rocket League is in front, {DisplayText} only types this quick chat, so you can't use it in the game or type it in chat. "
                     + "F13 to F24 avoid this if your controller's software offers them; otherwise pick a key you don't use in Rocket League."),
             ]
             : [];
+    }
+
+    private string WithModifiers(string text)
+    {
+        if (Modifiers.HasFlag(KeyModifiers.Shift))
+        {
+            text = "Shift+" + text;
+        }
+
+        if (Modifiers.HasFlag(KeyModifiers.Alt))
+        {
+            text = "Alt+" + text;
+        }
+
+        if (Modifiers.HasFlag(KeyModifiers.Control))
+        {
+            text = "Ctrl+" + text;
+        }
+
+        return text;
     }
 
     private string? ReservedChord()
@@ -146,10 +153,10 @@ public readonly record struct KeyChord
         var alt = Modifiers.HasFlag(KeyModifiers.Alt);
         return Key switch
         {
-            VirtualKeys.Tab when alt => "Windows uses Alt+Tab to switch apps, so it can't be a trigger.",
-            VirtualKeys.F4 when alt => "Windows uses Alt+F4 to close apps, so it can't be a trigger.",
-            VirtualKeys.Space when alt => "Windows uses Alt+Space for the window menu, so it can't be a trigger.",
-            VirtualKeys.Delete when alt && Modifiers.HasFlag(KeyModifiers.Control) => "Windows reserves Ctrl+Alt+Delete, so it can't be a trigger.",
+            VirtualKeys.Tab when alt => "Windows uses Alt+Tab to switch apps, so it can't be a quick chat key.",
+            VirtualKeys.F4 when alt => "Windows uses Alt+F4 to close apps, so it can't be a quick chat key.",
+            VirtualKeys.Space when alt => "Windows uses Alt+Space for the window menu, so it can't be a quick chat key.",
+            VirtualKeys.Delete when alt && Modifiers.HasFlag(KeyModifiers.Control) => "Windows reserves Ctrl+Alt+Delete, so it can't be a quick chat key.",
             _ => null,
         };
     }

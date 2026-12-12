@@ -53,7 +53,12 @@ internal sealed class HotkeyTable(IHotkeyRegistrar registrar, IKeyboardState key
     /// Makes the registered hotkeys match the wanted ones and updates <see cref="Status"/>. Returns the bindings Windows
     /// refused this time. Unregisters first, so a chord moving between quick chats is free when it's registered again.
     /// </summary>
-    public IReadOnlyList<RegistrationFailure> Reconcile(bool gameInFront)
+    /// <param name="gameInFront">Whether the game is the window in front.</param>
+    /// <param name="ownWindowInFront">
+    /// Whether this app's own window is. No hotkey is wanted then, even when listening everywhere: nothing is ever typed into
+    /// it, and a trigger that's a typing key has to reach the message box. The verdict doesn't change.
+    /// </param>
+    public IReadOnlyList<RegistrationFailure> Reconcile(bool gameInFront, bool ownWindowInFront = false)
     {
         if (closed)
         {
@@ -61,7 +66,7 @@ internal sealed class HotkeyTable(IHotkeyRegistrar registrar, IKeyboardState key
         }
 
         var verdict = ArmingRule.Evaluate(inputs, bindings.Count > 0, capturing, gameInFront);
-        desired = HotkeyPlan.Desired(bindings, ArmingRule.IsArmed(verdict), suspended);
+        desired = HotkeyPlan.Desired(bindings, ArmingRule.IsArmed(verdict) && !ownWindowInFront, suspended);
         var changes = HotkeyPlan.Diff(desired, registered.Values, failed);
 
         foreach (var binding in changes.Unregister)

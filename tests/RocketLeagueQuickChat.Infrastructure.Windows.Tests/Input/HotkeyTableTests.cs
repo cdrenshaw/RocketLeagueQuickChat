@@ -21,7 +21,7 @@ public sealed class HotkeyTableTests
         table.SetBindings([Bind(1, F13)]);
 
         _ = table.Reconcile(gameInFront: true);
-        Assert.Equal(new HotkeyStatus(ArmingVerdict.SetupNotFinished, 0, []), table.Status);
+        Assert.Equal((ArmingVerdict.SetupNotFinished, 0), (table.Status.Verdict, table.Status.Registered));
 
         table.SetArmingInputs(InGame);
         _ = table.Reconcile(gameInFront: false);
@@ -42,6 +42,41 @@ public sealed class HotkeyTableTests
 
         Assert.Empty(registrar.Held);
         Assert.Equal(0, table.Status.Registered);
+    }
+
+    // A trigger that's a typing key has to reach the message box, and nothing is ever typed into our own window.
+    [Fact]
+    public void Nothing_is_registered_while_our_own_window_is_in_front_even_when_listening_everywhere()
+    {
+        table.SetArmingInputs(Everywhere);
+        table.SetBindings([Bind(1, F13)]);
+        _ = table.Reconcile(gameInFront: false);
+        Assert.Equal((ArmingVerdict.ListeningEverywhere, 1), (table.Status.Verdict, table.Status.Registered));
+
+        _ = table.Reconcile(gameInFront: false, ownWindowInFront: true);
+        Assert.Empty(registrar.Held);
+        Assert.Equal((ArmingVerdict.ListeningEverywhere, 0), (table.Status.Verdict, table.Status.Registered));
+
+        _ = table.Reconcile(gameInFront: false);
+        Assert.Equal([F13], registrar.Held.Values);
+    }
+
+    // The player reads that another app has the key, closes that app, and comes back.
+    [Fact]
+    public void A_refused_chord_is_asked_for_again_after_our_own_window_was_in_front()
+    {
+        registrar.HoldElsewhere(F13);
+        table.SetArmingInputs(Everywhere);
+        table.SetBindings([Bind(1, F13)]);
+        _ = table.Reconcile(gameInFront: false);
+        Assert.Single(table.Status.Failed);
+
+        registrar.ReleaseElsewhere(F13);
+        _ = table.Reconcile(gameInFront: false, ownWindowInFront: true);
+        Assert.Empty(table.Status.Failed);
+
+        Assert.Empty(table.Reconcile(gameInFront: false));
+        Assert.Equal([F13], registrar.Held.Values);
     }
 
     [Fact]
@@ -270,6 +305,7 @@ public sealed class HotkeyTableTests
 
         Assert.Empty(registrar.Held);
         Assert.Same(HotkeyStatus.Initial, table.Status);
+        Assert.Equal(ArmingVerdict.NotRunning, table.Status.Verdict);
         Assert.Equal(ProbeResult.Free, table.Probe(F13));
         Assert.Equal(4, registrar.Log.Count);
     }

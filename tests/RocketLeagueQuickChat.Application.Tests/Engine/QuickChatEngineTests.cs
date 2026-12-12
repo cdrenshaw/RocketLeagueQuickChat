@@ -432,7 +432,7 @@ public class QuickChatEngineTests
 
         var entry = Assert.Single(h.Activity.Entries);
         Assert.Equal(ActivityKind.Skipped, entry.Kind);
-        Assert.Equal("Can't type 'é' with US, so \"Olé\" wasn't typed", entry.Text);
+        Assert.Equal("Your keyboard layout (US) can't type 'é', so \"Olé\" wasn't typed", entry.Text);
         Assert.Empty(h.Injector.Calls);
         Assert.Empty(h.Hotkeys.SuspendedSets);
         Assert.Contains(1203, h.Logger.EventIds);

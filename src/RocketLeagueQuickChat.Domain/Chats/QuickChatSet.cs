@@ -126,7 +126,7 @@ public sealed class QuickChatSet
             {
                 problems.Add(new Problem(
                     ChannelKeyBindings.FieldFor(channel),
-                    $"The quick chat \"{chat.Label}\" uses {VirtualKeys.Name(key)}. Give it a different key first."));
+                    $"The quick chat \"{chat.Label}\" uses {VirtualKeys.DisplayName(key)}. Give it a different key first."));
             }
         }
 
@@ -136,11 +136,11 @@ public sealed class QuickChatSet
     private static Problem TooMany() => new(ListField, $"You can have up to {MaxCount} quick chats.");
 
     private static Problem UsedBy(KeyChord trigger, QuickChat owner) =>
-        new(QuickChat.TriggerField, $"{trigger} is already used by \"{owner.Label}\".");
+        new(QuickChat.TriggerField, $"{trigger.DisplayText} is already used by \"{owner.Label}\".");
 
     private static Problem? ChannelKeyClash(KeyChord trigger, ChannelKeyBindings channelKeys) =>
         trigger.Modifiers == KeyModifiers.None && channelKeys.ChannelOf(trigger.Key) is { } channel
-            ? new Problem(QuickChat.TriggerField, $"{trigger} opens {channel} chat in Rocket League, so it can't also be a quick chat key.")
+            ? new Problem(QuickChat.TriggerField, $"{trigger.DisplayText} opens {channel} chat in Rocket League, so it can't also be a quick chat key.")
             : null;
 
     private static QuickChat[] Ordered(IEnumerable<QuickChat> chats) => [.. chats.OrderBy(c => c.SortOrder).ThenBy(c => c.Id)];

@@ -22,7 +22,7 @@ public sealed class QuickChatService(
     public const string ChatGoneMessage = "This quick chat no longer exists. It may have been deleted.";
 
     /// <summary>
-    /// Saves a new quick chat after the last one, or an edited one in its place. Domain problems, a trigger another quick
+    /// Saves a new quick chat after the last one, turned on, or an edited one in its place, on or off as it was. Domain problems, a trigger another quick
     /// chat or a chat key uses, and the 200 limit are <see cref="UserFacingException"/>s. Warnings about the trigger
     /// (a typing key, or one another app holds) come back with the saved quick chat.
     /// </summary>
@@ -37,11 +37,13 @@ public sealed class QuickChatService(
             var current = update.Current;
             var isNew = draft.Id is null;
             Guid id;
+            var isEnabled = true;
             int sortOrder;
             if (draft.Id is { } existingId)
             {
                 var existing = current.Chats.Find(existingId) ?? throw new UserFacingException(ChatGoneMessage);
                 id = existing.Id;
+                isEnabled = existing.IsEnabled;
                 sortOrder = existing.SortOrder;
             }
             else
@@ -50,7 +52,7 @@ public sealed class QuickChatService(
                 sortOrder = current.Chats.NextSortOrder;
             }
 
-            chat = Checked(QuickChat.Create(id, draft.Message, draft.Channel, draft.Trigger, draft.IsEnabled, sortOrder));
+            chat = Checked(QuickChat.Create(id, draft.Message, draft.Channel, draft.Trigger, isEnabled, sortOrder));
             var set = Checked(current.Chats.Save(chat, current.Settings.ChannelKeys));
             await chats.SaveAsync(chat, cancellationToken).ConfigureAwait(false);
             update.Publish(current with { Chats = set });
@@ -221,7 +223,7 @@ public sealed class QuickChatService(
         {
             warnings.Add(new Problem(
                 QuickChat.TriggerField,
-                $"Another app is using {trigger}, so this quick chat may not work. Try a different key if it doesn't."));
+                $"Another app is using {trigger.DisplayText}, so this quick chat may not work. Try a different key if it doesn't."));
             var chatId = chat.Id;
             QuickChatLog.KeyInUseAtSave(logger, trigger, chatId);
         }

@@ -448,6 +448,23 @@ public sealed class InputMessageLoopTests
     }
 
     [Fact]
+    public async Task Our_own_window_in_front_frees_the_keys_and_keeps_the_verdict()
+    {
+        using var test = TestLoop.StartArmed(Bind(1, F13));
+        test.Loop.SetArmingInputs(Everywhere);
+
+        test.Windows.Foreground = FakeWindows.Own;
+        test.Tick();
+        await test.SettleAsync();
+        Assert.Equal((ArmingVerdict.ListeningEverywhere, 0), (test.Loop.Status.Verdict, test.Loop.Status.Registered));
+
+        test.Windows.Foreground = FakeWindows.Browser;
+        test.Tick();
+        await test.SettleAsync();
+        Assert.Equal((ArmingVerdict.ListeningEverywhere, 1), (test.Loop.Status.Verdict, test.Loop.Status.Registered));
+    }
+
+    [Fact]
     public async Task Choosing_a_key_pauses_the_hotkeys_until_its_done()
     {
         using var test = TestLoop.StartArmed(Bind(1, F13));

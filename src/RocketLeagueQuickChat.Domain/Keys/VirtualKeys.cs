@@ -6,6 +6,7 @@ namespace RocketLeagueQuickChat.Domain.Keys;
 /// <summary>
 /// Windows virtual-key codes the domain reasons about, and a stable name for every key. Names are identifiers, not
 /// display text: they appear in exported files, so they never change. A key without a name round-trips as VK_XX.
+/// <see cref="DisplayName"/> is what the player reads.
 /// </summary>
 public static class VirtualKeys
 {
@@ -47,6 +48,59 @@ public static class VirtualKeys
 
     private const string UnnamedPrefix = "VK_";
 
+    /// <summary>Only the keys whose <see cref="Name"/> a player wouldn't read at once, or that have none.</summary>
+    private static readonly FrozenDictionary<ushort, string> DisplayNames = new Dictionary<ushort, string>
+    {
+        [0x0C] = "Clear",
+        [0x21] = "Page Up",
+        [0x22] = "Page Down",
+        [0x25] = "Left arrow",
+        [0x26] = "Up arrow",
+        [0x27] = "Right arrow",
+        [0x28] = "Down arrow",
+        [PrintScreen] = "Print Screen",
+        [0x5F] = "Sleep",
+        [0x60] = "Num 0",
+        [0x61] = "Num 1",
+        [0x62] = "Num 2",
+        [0x63] = "Num 3",
+        [0x64] = "Num 4",
+        [0x65] = "Num 5",
+        [0x66] = "Num 6",
+        [0x67] = "Num 7",
+        [0x68] = "Num 8",
+        [0x69] = "Num 9",
+        [0x6A] = "Num *",
+        [0x6B] = "Num +",
+        [0x6D] = "Num -",
+        [0x6E] = "Num .",
+        [0x6F] = "Num /",
+        [CapsLock] = "Caps Lock",
+        [NumLock] = "Num Lock",
+        [ScrollLock] = "Scroll Lock",
+        [0xA6] = "Browser Back",
+        [0xA7] = "Browser Forward",
+        [0xA8] = "Browser Refresh",
+        [0xA9] = "Browser Stop",
+        [0xAA] = "Browser Search",
+        [0xAB] = "Browser Favorites",
+        [0xAC] = "Browser Home",
+        [0xAD] = "Mute",
+        [0xAE] = "Volume Down",
+        [0xAF] = "Volume Up",
+        [0xB0] = "Next Track",
+        [0xB1] = "Previous Track",
+        [0xB2] = "Stop Media",
+        [0xB3] = "Play/Pause",
+        [0xB4] = "Mail",
+        [0xB5] = "Media Player",
+        [0xB6] = "App 1",
+        [0xB7] = "App 2",
+        [0xDB] = "Left bracket",
+        [0xDD] = "Right bracket",
+        [0xE2] = "Key beside left Shift",
+    }.ToFrozenDictionary();
+
     private static readonly FrozenDictionary<ushort, string> NamesByKey = BuildNames().ToFrozenDictionary();
 
     private static readonly FrozenDictionary<string, ushort> KeysByName =
@@ -57,6 +111,9 @@ public static class VirtualKeys
 
     public static string Name(ushort key) =>
         NamesByKey.TryGetValue(key, out var name) ? name : $"{UnnamedPrefix}{key:X2}";
+
+    /// <summary>What the player reads, such as "Page Up" or "Volume Down". Never stored, so it may change.</summary>
+    public static string DisplayName(ushort key) => DisplayNames.TryGetValue(key, out var name) ? name : Name(key);
 
     public static bool TryParse(string text, out ushort key)
     {

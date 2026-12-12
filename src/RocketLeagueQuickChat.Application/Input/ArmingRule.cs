@@ -9,7 +9,8 @@ public static class ArmingRule
     /// <summary>
     /// Armed exactly when quick chats are on, setup is finished, at least one quick chat has a key, no key is being
     /// chosen, and the game is in front or the player listens everywhere. Otherwise the first reason in the status
-    /// header's order: setup, keys, switched off, capturing, then the game not in front.
+    /// header's order: setup, keys, switched off, capturing, then the game not in front. Never
+    /// <see cref="ArmingVerdict.NotRunning"/>, which only an input loop that isn't running reports.
     /// </summary>
     public static ArmingVerdict Evaluate(ArmingInputs inputs, bool hasBindings, bool captureInProgress, bool gameInFront)
     {

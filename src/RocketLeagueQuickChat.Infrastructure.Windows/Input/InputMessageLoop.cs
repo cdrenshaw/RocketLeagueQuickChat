@@ -599,7 +599,7 @@ public sealed class InputMessageLoop : IHotkeySource, IForegroundMonitor, IDispo
     private void Reconcile()
     {
         var before = hotkeys.Status;
-        var failures = hotkeys.Reconcile(current.IsGame);
+        var failures = hotkeys.Reconcile(current.IsGame, current.IsSelf);
         var after = hotkeys.Status;
         status = after;
         FollowRelease();

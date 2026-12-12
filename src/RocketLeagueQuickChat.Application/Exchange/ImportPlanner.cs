@@ -8,8 +8,8 @@ namespace RocketLeagueQuickChat.Application.Exchange;
 /// <summary>
 /// Works out what importing an export file would do, item by item, without writing anything. The file's envelope was
 /// checked when it was read; the only whole-file check here is the 200 limit. Every other problem is one item's result:
-/// a bad chat name or message rejects the item, and a key that's taken, unknown or can't be a trigger brings the quick
-/// chat in without it and turned off.
+/// a bad chat name or message rejects the item, and a key that's taken, unknown or can't be a quick chat key
+/// brings the quick chat in without it and turned off.
 /// </summary>
 internal static class ImportPlanner
 {
@@ -114,7 +114,7 @@ internal static class ImportPlanner
 
     /// <summary>
     /// The trigger, or none with a note saying why: blank means none and no note; an unknown key name or a chord that
-    /// can't be a trigger gives a note.
+    /// can't be a quick chat key gives a note.
     /// </summary>
     private static (KeyChord? Trigger, string? Note) ReadTrigger(string? text)
     {

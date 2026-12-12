@@ -111,7 +111,7 @@ public class ActivityTextTests
     public void Untypeable_characters_are_listed_plainly(string characters, string listed)
     {
         Assert.Equal(
-            $"Can't type {listed} with US, so \"Olé\" wasn't typed",
+            $"Your keyboard layout (US) can't type {listed}, so \"Olé\" wasn't typed",
             ActivityText.CantType("Olé", characters.ToCharArray(), "US"));
     }
 
@@ -119,16 +119,16 @@ public class ActivityTextTests
     public void An_invisible_untypeable_character_is_shown_by_its_code()
     {
         Assert.Equal(
-            "Can't type U+00A0 with US, so \"GG\" wasn't typed",
+            "Your keyboard layout (US) can't type U+00A0, so \"GG\" wasn't typed",
             ActivityText.CantType("GG", [' '], "US"));
     }
 
     [Fact]
     public void A_key_in_use_names_the_key_and_the_chat()
     {
-        Assert.Equal("Another app is using F1, so \"GG\" can't be triggered", ActivityText.KeyInUse(new KeyChord(VirtualKeys.F1), "GG"));
+        Assert.Equal("Another app is using F1, so \"GG\" won't work", ActivityText.KeyInUse(new KeyChord(VirtualKeys.F1), "GG"));
         Assert.Equal(
-            "Another app is using Ctrl+F13, so \"GG\" can't be triggered",
+            "Another app is using Ctrl+F13, so \"GG\" won't work",
             ActivityText.KeyInUse(new KeyChord(VirtualKeys.F13, KeyModifiers.Control), "GG"));
     }
 

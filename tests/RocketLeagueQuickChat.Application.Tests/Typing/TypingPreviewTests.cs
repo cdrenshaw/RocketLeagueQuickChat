@@ -66,11 +66,11 @@ public class TypingPreviewTests
 
     [Fact]
     public void The_problem_text_names_the_characters_and_the_layout() =>
-        Assert.Equal("Can't type 'é' or 'ñ' with US.", Preview("Olé señor").ProblemText);
+        Assert.Equal("Your keyboard layout (US) can't type 'é' or 'ñ'.", Preview("Olé señor").ProblemText);
 
     [Fact]
     public void An_invisible_untypeable_character_is_shown_by_its_code() =>
-        Assert.Equal("Can't type U+00A0 with US.", Preview("GG\u00A0go").ProblemText);
+        Assert.Equal("Your keyboard layout (US) can't type U+00A0.", Preview("GG\u00A0go").ProblemText);
 
     private static TypingPreview Preview(string message) =>
         TypingScriptBuilder.Preview(message, new FakeKeyLayout(), TypingSettings.Default);
