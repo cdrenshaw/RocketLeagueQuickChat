@@ -74,6 +74,18 @@ public class DependencyRuleTests
         Assert.Empty(foreign);
     }
 
+    // An allowlist, like Application's: Infrastructure may use the inner layers, EF Core and SQLite, and the DI and logging
+    // abstractions. The host composes it, so it never references Hosting, WPF, the registry or process APIs (ADR 0002).
+    [Fact]
+    public void Infrastructure_references_only_inner_layers_EF_Core_SQLite_and_extension_abstractions()
+    {
+        var foreign = Layers.Infrastructure.GetReferencedAssemblies()
+            .Select(a => a.Name!)
+            .Where(name => !IsAllowedInInfrastructure(name));
+
+        Assert.Empty(foreign);
+    }
+
     [Theory]
     [InlineData("Microsoft.EntityFrameworkCore")]
     [InlineData("Microsoft.Data.Sqlite")]
@@ -158,4 +170,13 @@ public class DependencyRuleTests
         name is "netstandard" or "mscorlib" or "System" or "Microsoft.Extensions.Logging.Abstractions"
         || name == Layers.Domain.GetName().Name
         || (name.StartsWith("System.", StringComparison.Ordinal) && name is not ("System.Text.Json" or "System.Diagnostics.Process"));
+
+    // M7 adds "Velopack".
+    private static bool IsAllowedInInfrastructure(string name) =>
+        name is "netstandard" or "mscorlib" or "System" or "Microsoft.Data.Sqlite"
+            or "Microsoft.Extensions.DependencyInjection.Abstractions" or "Microsoft.Extensions.Logging.Abstractions"
+        || name == Layers.Domain.GetName().Name
+        || name == Layers.Application.GetName().Name
+        || name.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)
+        || (name.StartsWith("System.", StringComparison.Ordinal) && name is not "System.Diagnostics.Process");
 }

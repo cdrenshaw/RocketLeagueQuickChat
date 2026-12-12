@@ -34,7 +34,6 @@ internal static class ImportPlanner
         var keys = current.Settings.ChannelKeys;
         var existing = current.Chats.Chats;
         var set = adding ? current.Chats : QuickChatSet.Empty;
-        var sortOrder = adding && existing.Count > 0 ? existing.Max(c => c.SortOrder) + 1 : 0;
         var existingIds = adding ? existing.Select(c => c.Id).ToHashSet() : [];
         List<QuickChat> newChats = [];
         List<ImportItemResult> items = [];
@@ -65,7 +64,7 @@ internal static class ImportPlanner
             }
 
             var (trigger, note) = ReadTrigger(item.Trigger);
-            var chat = QuickChat.Create(newId(), item.Message, channel, trigger, item.Enabled ?? true, sortOrder).Value;
+            var chat = QuickChat.Create(newId(), item.Message, channel, trigger, item.Enabled ?? true, set.NextSortOrder).Value;
             label = chat.Label;
 
             var duplicate = set.Chats.FirstOrDefault(c =>
@@ -107,7 +106,6 @@ internal static class ImportPlanner
 
             set = set.Save(chat, keys).Value;
             newChats.Add(chat);
-            sortOrder++;
             items.Add(new(number, label, fate, why, chat.Id));
         }
 

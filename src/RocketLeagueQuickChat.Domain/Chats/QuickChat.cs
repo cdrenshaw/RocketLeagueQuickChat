@@ -24,6 +24,9 @@ public sealed record QuickChat
 
     private const int LabelLength = 40;
 
+    // The one character besides a lone surrogate that String.Normalize refuses.
+    private const char Noncharacter = '\uFFFE';
+
     private QuickChat(Guid id, string message, Channel channel, KeyChord? trigger, bool isEnabled, int sortOrder)
     {
         Id = id;
@@ -104,20 +107,21 @@ public sealed record QuickChat
 
     /// <summary>
     /// Trimmed and in composed form, so "é" typed either way is one character. Normalizing throws on a surrogate with no
-    /// partner, so text with any surrogate is left as it is: <see cref="CheckMessage"/> rejects it either way.
+    /// partner and on U+FFFE, so text with any surrogate or U+FFFE is left as it is: <see cref="CheckMessage"/> rejects it
+    /// either way.
     /// </summary>
     public static string TidyMessage(string message)
     {
         ArgumentNullException.ThrowIfNull(message);
 
         var text = message.Trim();
-        return text.Any(char.IsSurrogate) ? text : text.Normalize(NormalizationForm.FormC);
+        return text.Any(c => char.IsSurrogate(c) || c == Noncharacter) ? text : text.Normalize(NormalizationForm.FormC);
     }
 
     public QuickChat WithEnabled(bool isEnabled) => new(Id, Message, Channel, Trigger, isEnabled, SortOrder);
 
     public QuickChat WithoutTrigger() => new(Id, Message, Channel, null, IsEnabled, SortOrder);
 
-    private static bool IsInvisible(char c) => CharUnicodeInfo.GetUnicodeCategory(c)
+    private static bool IsInvisible(char c) => c == Noncharacter || CharUnicodeInfo.GetUnicodeCategory(c)
         is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
 }

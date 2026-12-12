@@ -14,4 +14,9 @@
         <PackageReference Include="Velopack" />
     </ItemGroup>
 
+    <!-- Tests reach the row classes, mappers, repositories, the JSON parser and the log writer directly. -->
+    <ItemGroup>
+        <InternalsVisibleTo Include="RocketLeagueQuickChat.Infrastructure.Tests" />
+    </ItemGroup>
+
 </Project>

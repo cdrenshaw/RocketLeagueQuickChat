@@ -47,7 +47,7 @@ public sealed class QuickChatService(
             else
             {
                 id = Guid.NewGuid();
-                sortOrder = NextSortOrder(current.Chats);
+                sortOrder = current.Chats.NextSortOrder;
             }
 
             chat = Checked(QuickChat.Create(id, draft.Message, draft.Channel, draft.Trigger, draft.IsEnabled, sortOrder));
@@ -131,7 +131,7 @@ public sealed class QuickChatService(
         using var update = await configuration.BeginUpdateAsync(cancellationToken).ConfigureAwait(false);
         var current = update.Current;
         var source = current.Chats.Find(id) ?? throw new UserFacingException(ChatGoneMessage);
-        var copy = Checked(QuickChat.Create(Guid.NewGuid(), source.Message, source.Channel, null, true, NextSortOrder(current.Chats)));
+        var copy = Checked(QuickChat.Create(Guid.NewGuid(), source.Message, source.Channel, null, true, current.Chats.NextSortOrder));
         var set = Checked(current.Chats.Save(copy, current.Settings.ChannelKeys));
         await chats.SaveAsync(copy, cancellationToken).ConfigureAwait(false);
         update.Publish(current with { Chats = set });
@@ -151,7 +151,6 @@ public sealed class QuickChatService(
         var current = update.Current;
         var keys = current.Settings.ChannelKeys;
         var set = current.Chats;
-        var sortOrder = NextSortOrder(set);
         List<QuickChat> added = [];
         foreach (var (message, channel, trigger) in ExampleChats.All)
         {
@@ -161,10 +160,9 @@ public sealed class QuickChatService(
             }
 
             KeyChord? key = set.TriggerConflict(trigger, null, keys) is null ? trigger : null;
-            var chat = Checked(QuickChat.Create(Guid.NewGuid(), message, channel, key, true, sortOrder));
+            var chat = Checked(QuickChat.Create(Guid.NewGuid(), message, channel, key, true, set.NextSortOrder));
             set = Checked(set.Save(chat, keys));
             added.Add(chat);
-            sortOrder++;
         }
 
         if (added.Count > 0)
@@ -205,8 +203,6 @@ public sealed class QuickChatService(
         QuickChatLog.KeysProbed(logger, probed, inUseCount);
         return inUse;
     }
-
-    private static int NextSortOrder(QuickChatSet set) => set.Chats.Count == 0 ? 0 : set.Chats.Max(c => c.SortOrder) + 1;
 
     /// <summary>The value, or the Domain's problems as a <see cref="UserFacingException"/>, wording and fields unchanged.</summary>
     private static T Checked<T>(Outcome<T> outcome)

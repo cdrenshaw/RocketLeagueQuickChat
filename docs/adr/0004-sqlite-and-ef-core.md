@@ -17,12 +17,18 @@ The app stores a short list of quick chats and one row of settings. It ships sel
   ```
   dotnet ef migrations add <Name> --project src/RocketLeagueQuickChat.Infrastructure --startup-project src/RocketLeagueQuickChat.Infrastructure --output-dir Persistence/Migrations
   ```
+  In a fresh clone, run `dotnet restore RocketLeagueQuickChat.slnx` first: the tools read the project's restore output before they build it.
 - **Migrations run at startup,** before any hotkey is armed.
   - If the database can't be opened, the app reports the path and the error, then exits.
   - It never deletes or recreates the database on its own.
+  - A database that records a migration this version doesn't know was written by a newer version. The app says so and exits; it never migrates down.
+  - A migration lock left by a run that stopped mid-migration is cleared first. This is safe because only one copy of the app runs.
+  - A change that lets a newer version store a value an older version would reject, such as a new theme, a newly allowed key or a longer message, ships with a migration, even an empty one. Older versions then refuse the database instead of resetting what they don't understand.
+  - Before applying migrations to a database that already has some, the app saves a copy in `backups\`. This arrives with the first migration after Initial, the first that can need it.
 - **Default settings live in Domain code,** not in migration seed data.
 
 ## Consequences
 
 - The schema is versioned and testable. A test fails when the model changes without a migration.
 - JSON import and export are the portable format. The database file isn't meant to be copied between machines.
+- SQLite's write-ahead log needs the database on a local disk. A roaming profile redirected to a network share isn't supported; if the file can't be opened there, the app reports it like any other open failure.
