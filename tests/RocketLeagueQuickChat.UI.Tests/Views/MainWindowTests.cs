@@ -24,6 +24,8 @@ public sealed partial class MainWindowTests
     public static TheoryData<string, ApplicationTheme> StatesAndThemes =>
         [.. WindowStates.Names.SelectMany(state => Themes.Select(theme => (state, theme)))];
 
+    public static TheoryData<string> States => [.. WindowStates.Names];
+
     [Theory]
     [MemberData(nameof(StatesAndThemes))]
     public Task Every_binding_and_resource_is_found(string state, ApplicationTheme theme) => WpfApp.RunAsync(async () =>
@@ -62,6 +64,23 @@ public sealed partial class MainWindowTests
         Assert.Contains(menus, e => e is ListBoxItem);
         Assert.Contains(menus, e => e is Wpf.Ui.Controls.Button);
         Assert.Contains("Nothing appears in chat?", Layout.Texts(panel));
+    });
+
+    /// <summary>WPF gives a list item without a name whatever its ToString says, and a screen reader reads that.</summary>
+    [Theory]
+    [MemberData(nameof(States))]
+    public Task Nothing_is_called_by_the_name_of_its_type(string state) => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync(state);
+        var content = await Layout.ShowAsync(app);
+        var panel = Layout.Shown(content).OfType<ActivityFooter>().Single().PanelContent;
+        await Layout.RunAsync(panel);
+
+        List<string> names = [.. Layout.SpokenNames(content), .. Layout.SpokenNames(panel)];
+
+        Assert.Contains("Add quick chat", names);
+        Assert.Contains("Nothing appears in chat?", names);
+        Assert.DoesNotContain(names, name => TypeName().IsMatch(name));
     });
 
     /// <summary>A state whose message never shows would prove nothing above.</summary>
@@ -228,4 +247,8 @@ public sealed partial class MainWindowTests
 
     [GeneratedRegex(@"\{DynamicResource (\w+)\}")]
     private static partial Regex DynamicResourceKey();
+
+    /// <summary>"RocketLeagueQuickChat.Presentation.…" of a class, and "DisclosureSection { Heading = …" of a record.</summary>
+    [GeneratedRegex(@"RocketLeagueQuickChat\.|System\.| \{ \w+ = ")]
+    private static partial Regex TypeName();
 }

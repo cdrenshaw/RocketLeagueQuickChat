@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -38,6 +39,15 @@ internal static class Layout
             .OfType<UIElement>()
             .Where(child => child.Visibility == Visibility.Visible)
             .SelectMany(child => Shown(child).Prepend(child));
+
+    /// <summary>The name of everything in it that a screen reader can reach.</summary>
+    public static IEnumerable<string> SpokenNames(FrameworkElement parent)
+    {
+        return Below(new FrameworkElementAutomationPeer(parent)).Select(peer => peer.GetName()).Where(name => name.Length > 0);
+
+        static IEnumerable<AutomationPeer> Below(AutomationPeer peer) =>
+            (peer.GetChildren() ?? []).SelectMany(child => Below(child).Prepend(child));
+    }
 
     /// <summary>Every text in it that isn't hidden.</summary>
     public static IReadOnlyList<string> Texts(DependencyObject parent) =>

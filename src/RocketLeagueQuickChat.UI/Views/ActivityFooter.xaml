@@ -50,6 +50,12 @@
                             Text="Nothing yet. What your keys type shows up here."
                             Visibility="{Binding Latest, Converter={StaticResource HiddenWhen}}" />
                         <ItemsControl Margin="0,4,0,0" Focusable="False" ItemsSource="{Binding Lines}">
+                            <ItemsControl.ItemContainerStyle>
+                                <!-- Without a name, a screen reader reads the name of the item's class. -->
+                                <Style TargetType="ContentPresenter">
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding Text}" />
+                                </Style>
+                            </ItemsControl.ItemContainerStyle>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel Margin="0,6,0,0">
