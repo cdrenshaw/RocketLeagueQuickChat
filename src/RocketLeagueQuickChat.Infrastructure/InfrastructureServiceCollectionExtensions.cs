@@ -12,7 +12,10 @@ namespace RocketLeagueQuickChat.Infrastructure;
 
 public static class InfrastructureServiceCollectionExtensions
 {
-    /// <summary>Registers the database, the repositories and the export file for <paramref name="paths"/>.</summary>
+    /// <summary>
+    /// Registers the database, the repositories and the export file for <paramref name="paths"/>. The file log is added on
+    /// the logging builder with <see cref="Logging.FileLoggingBuilderExtensions.AddFileLog"/>.
+    /// </summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, AppPaths paths)
     {
         ArgumentNullException.ThrowIfNull(services);

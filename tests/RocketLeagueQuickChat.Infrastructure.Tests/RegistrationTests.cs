@@ -1,10 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using RocketLeagueQuickChat.Application.Chats;
 using RocketLeagueQuickChat.Application.Configuration;
 using RocketLeagueQuickChat.Application.Exchange;
 using RocketLeagueQuickChat.Application.Settings;
 using RocketLeagueQuickChat.Infrastructure.Exchange;
+using RocketLeagueQuickChat.Infrastructure.Logging;
 using RocketLeagueQuickChat.Infrastructure.Persistence;
 using RocketLeagueQuickChat.Infrastructure.Tests.Support;
 
@@ -37,5 +39,43 @@ public sealed class RegistrationTests
         var services = new ServiceCollection().AddInfrastructure(new AppPaths(folder.Path));
 
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(ILoggerProvider));
+    }
+
+    [Fact]
+    public void AddFileLog_adds_one_file_provider()
+    {
+        using var folder = new TempFolder();
+        var paths = new AppPaths(folder.Path);
+        using var services = new ServiceCollection()
+            .AddLogging(b => b.AddFileLog(paths).AddFileLog(paths))
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+
+        Assert.IsType<FileLoggerProvider>(Assert.Single(services.GetServices<ILoggerProvider>()));
+        Assert.Same(paths, services.GetRequiredService<AppPaths>());
+    }
+
+    [Fact]
+    public async Task The_host_filter_keeps_EF_commands_out_of_the_file_log()
+    {
+        using var folder = new TempFolder();
+        var paths = new AppPaths(folder.Path);
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 11, 9, 0, 0, TimeSpan.Zero));
+        time.SetLocalTimeZone(TimeZoneInfo.Utc);
+
+        // The clock only fixes the log file's name.
+        var services = new ServiceCollection()
+            .AddSingleton<TimeProvider>(time)
+            .AddLogging(b => b.AddFilter("Microsoft", LogLevel.Warning).AddFileLog(paths))
+            .AddInfrastructure(paths)
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+        await using (services)
+        {
+            await services.GetRequiredService<IDatabaseInitializer>().InitializeAsync(TestContext.Current.CancellationToken);
+            _ = await services.GetRequiredService<IQuickChatRepository>().ListAsync(TestContext.Current.CancellationToken);
+        }
+
+        var log = await File.ReadAllTextAsync(Path.Combine(paths.LogsFolder, "app-20261211.log"), TestContext.Current.CancellationToken);
+        Assert.Contains("[3001]", log, StringComparison.Ordinal);
+        Assert.DoesNotContain("Microsoft.EntityFrameworkCore", log, StringComparison.Ordinal);
     }
 }
