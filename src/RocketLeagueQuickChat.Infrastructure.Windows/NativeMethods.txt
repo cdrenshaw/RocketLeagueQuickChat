@@ -1,0 +1,37 @@
+// Hotkeys
+RegisterHotKey
+UnregisterHotKey
+WM_HOTKEY
+
+// The message-only window and the message loop
+CreateWindowEx
+DestroyWindow
+GetMessage
+DispatchMessage
+PostMessage
+SetTimer
+GetTickCount
+HWND_MESSAGE
+WM_TIMER
+WM_APP
+
+// The window in front
+SetWinEventHook
+UnhookWinEvent
+GetForegroundWindow
+GetWindowThreadProcessId
+IsIconic
+GetWindowText
+GetClassName
+EVENT_SYSTEM_FOREGROUND
+EVENT_SYSTEM_MINIMIZESTART
+EVENT_SYSTEM_MINIMIZEEND
+WINEVENT_OUTOFCONTEXT
+
+// The process snapshot
+CreateToolhelp32Snapshot
+Process32FirstW
+Process32NextW
+
+// Caps Lock
+GetKeyState

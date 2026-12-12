@@ -6,6 +6,6 @@ namespace RocketLeagueQuickChat.Application.Input;
 /// </summary>
 public sealed record HotkeyStatus(ArmingVerdict Verdict, int Registered, IReadOnlyList<HotkeyBinding> Failed)
 {
-    /// <summary>Before the input loop has started.</summary>
+    /// <summary>Before the input loop has started, and after it has stopped.</summary>
     public static HotkeyStatus Initial { get; } = new(ArmingVerdict.SetupNotFinished, 0, []);
 }

@@ -8,7 +8,8 @@ namespace RocketLeagueQuickChat.Application.Tests.Fakes;
 /// <see cref="SuspendResult"/>; probes answer from <see cref="ProbeResults"/>, <see cref="ProbeResult.Free"/> by
 /// default. "SuspendColliding" and "ResumeSuspended" go to the call log. Given a clock, each
 /// <see cref="ResumeSuspended"/> is stamped in <see cref="ResumeTimestamps"/>. <see cref="RegistrationFailedSubscribed"/>
-/// and <see cref="BindingsSet"/> let a test act at those two moments.
+/// and <see cref="BindingsSet"/> let a test act at those two moments. As with the real input thread, a cancelled token
+/// cancels only the wait for a capture call, not the call itself.
 /// </summary>
 internal sealed class FakeHotkeySource(CallLog? log = null, TimeProvider? time = null) : IHotkeySource
 {
@@ -153,21 +154,23 @@ internal sealed class FakeHotkeySource(CallLog? log = null, TimeProvider? time =
 
     public Task SuspendForCaptureAsync(CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
         Interlocked.Increment(ref suspendForCaptureCount);
-        return Task.CompletedTask;
+        return Waited(cancellationToken);
     }
 
     public Task ResumeAfterCaptureAsync(CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
         Interlocked.Increment(ref resumeAfterCaptureCount);
-        return Task.CompletedTask;
+        return Waited(cancellationToken);
     }
 
     public Task<ProbeResult> ProbeAsync(KeyChord chord, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return Task.FromCanceled<ProbeResult>(cancellationToken);
+        }
+
         lock (gate)
         {
             return Task.FromResult(ProbeResults.GetValueOrDefault(chord, ProbeResult.Free));
@@ -221,4 +224,7 @@ internal sealed class FakeHotkeySource(CallLog? log = null, TimeProvider? time =
         Status = status;
         StatusChanged?.Invoke(this, status);
     }
+
+    private static Task Waited(CancellationToken cancellationToken) =>
+        cancellationToken.IsCancellationRequested ? Task.FromCanceled(cancellationToken) : Task.CompletedTask;
 }

@@ -2,10 +2,16 @@
 
     <PropertyGroup>
         <TargetFramework>net11.0-windows</TargetFramework>
+        <!-- The tests call the adapter's internal CsWin32 imports, which use pointers. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     </PropertyGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\RocketLeagueQuickChat.Infrastructure.Windows\RocketLeagueQuickChat.Infrastructure.Windows.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     </ItemGroup>
 
 </Project>

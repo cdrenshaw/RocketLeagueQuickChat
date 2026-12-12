@@ -1,9 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-    <!-- The only project that calls Win32 (ADR 0005), so the only one that needs unsafe code. The UI project needs the Windows TFM for WPF (ADR 0007). -->
     <PropertyGroup>
         <TargetFramework>net11.0-windows</TargetFramework>
+        <!-- CsWin32's output and the code that calls it use pointers. -->
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <!-- Runs CsWin32 before the compile, so the .NET source generators (logging) see the code it writes. -->
+        <CsWin32RunAsBuildTask>true</CsWin32RunAsBuildTask>
+        <!-- Every import is blittable (allowMarshaling is false in NativeMethods.json), so the runtime must never marshal. -->
+        <DisableRuntimeMarshalling>true</DisableRuntimeMarshalling>
     </PropertyGroup>
 
     <ItemGroup>
@@ -12,6 +16,11 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
+    </ItemGroup>
+
+    <!-- Tests reach the pure parts behind their Win32 seams: the hotkey table, the classifier, the layout. -->
+    <ItemGroup>
+        <InternalsVisibleTo Include="RocketLeagueQuickChat.Infrastructure.Windows.Tests" />
     </ItemGroup>
 
 </Project>

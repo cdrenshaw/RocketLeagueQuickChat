@@ -4,7 +4,8 @@ namespace RocketLeagueQuickChat.Application.Input;
 
 /// <summary>
 /// Which window is in front, and whether it's the game. It reads only what any program can: the window, its thread and
-/// process ids, its program's file name and its title. It never opens a handle to another process. No member throws.
+/// process ids, its program's file name, its title and its class name. It never opens a handle to another process. No
+/// member throws.
 /// </summary>
 public interface IForegroundMonitor
 {
@@ -23,7 +24,11 @@ public interface IForegroundMonitor
     /// </summary>
     bool IsInFront(ForegroundWindow target);
 
-    /// <summary>Raised on the input thread after <see cref="Current"/> changes; the argument is the new <see cref="Current"/>.</summary>
+    /// <summary>
+    /// Raised on the input thread after <see cref="Current"/> or <see cref="LastOtherWindow"/> changes; the argument is
+    /// <see cref="Current"/>. When another window had the front for a moment and the same one has it back, it's raised with
+    /// <see cref="ForegroundWindow.None"/> first, so a run that was typing doesn't go on.
+    /// </summary>
     event EventHandler<ForegroundWindow>? Changed;
 
     /// <summary>Queues new game detection settings; the current and last other windows are classified again.</summary>
