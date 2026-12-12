@@ -22,6 +22,18 @@ dotnet test --solution RocketLeagueQuickChat.slnx --no-build -c Release
 
 Tests that need a desktop session (hotkey registration, timer accuracy) run only with `$env:RLQC_DESKTOP_TESTS = "1"`. CI doesn't set it.
 
+Tests that press real keys run only with the value `type`, which runs the others too. **Only the person at the PC starts them, on purpose. An agent never does, and never sets `type`.** This sets it for one run and leaves nothing behind in the terminal:
+
+```powershell
+dotnet test --project tests/RocketLeagueQuickChat.Infrastructure.Windows.Tests -c Release --filter-class "*DesktopTypingTests" -e RLQC_DESKTOP_TESTS=type
+```
+
+- First close the game, every chat app, and anything else that stray text and Enter could harm.
+- Each test opens its own window and waits 30 seconds. Click in its box, then leave the keyboard and mouse alone until it closes.
+- A window that takes the front while a batch is going in gets the rest of that batch, Enter included.
+- Some tests change Caps Lock and change it back. Check it after a run that failed or was stopped.
+- A skipped test proved nothing, even when the run says it passed.
+
 ## Layout
 
 Six projects, innermost first (ADR 0002):

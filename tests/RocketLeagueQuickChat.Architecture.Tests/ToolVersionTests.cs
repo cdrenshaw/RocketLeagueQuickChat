@@ -10,7 +10,7 @@ namespace RocketLeagueQuickChat.Architecture.Tests;
 /// </summary>
 public class ToolVersionTests
 {
-    private static readonly DirectoryInfo Root = FindRoot();
+    internal static readonly DirectoryInfo Root = FindRoot();
 
     [Theory]
     [InlineData("vpk", "Velopack")]

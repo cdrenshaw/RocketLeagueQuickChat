@@ -3,8 +3,8 @@ using RocketLeagueQuickChat.Application.Typing;
 namespace RocketLeagueQuickChat.Application.Tests.Fakes;
 
 /// <summary>
-/// Keys held down by the test: until released, or until a time on the shared fake clock. Counts every poll. Keys the
-/// executor injects don't show here, as they wouldn't for the player's own keys either.
+/// Keys held down by the test: until released, or until a time on the shared fake clock. Counts every poll. Unlike
+/// Windows, keys the executor injects don't show here.
 /// </summary>
 internal sealed class FakeKeyboardState(TimeProvider time) : IKeyboardState
 {

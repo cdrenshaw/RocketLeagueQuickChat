@@ -2,10 +2,26 @@
 
     <PropertyGroup>
         <TargetFramework>net11.0-windows</TargetFramework>
+        <!-- The tests call the adapter's internal CsWin32 imports, which use pointers. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <!-- For the text box that typing tests type into. -->
+        <UseWindowsForms>true</UseWindowsForms>
     </PropertyGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\RocketLeagueQuickChat.Infrastructure.Windows\RocketLeagueQuickChat.Infrastructure.Windows.csproj" />
+    </ItemGroup>
+
+    <!-- Only InputTestWindow uses Windows Forms, so its namespaces are not imported everywhere. -->
+    <ItemGroup>
+        <Using Remove="System.Drawing" />
+        <Using Remove="System.Windows.Forms" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- For its service container, in RegistrationTests. The adapter itself needs only what the runtime ships. -->
+        <PackageReference Include="Microsoft.Extensions.Hosting" />
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     </ItemGroup>
 
 </Project>

@@ -7,15 +7,15 @@ namespace RocketLeagueQuickChat.Architecture.Tests;
 /// Our async methods are the compiler's state machines, never .NET 11's runtime async (ADR 0007). The compiler marks a
 /// method it builds for runtime async with <see cref="MethodImplAttributes.Async"/> and gives it no state machine; one it
 /// lowers itself carries <see cref="AsyncStateMachineAttribute"/> and a nested <see cref="IAsyncStateMachine"/>. So none
-/// may carry the flag. Each layer's milestone that brings async code adds the layer to
-/// <see cref="LayersWithAsyncCode"/>, so the flag check can't pass on a layer with nothing to check.
+/// may carry the flag. Each layer that gains async code is added to <see cref="LayersWithAsyncCode"/>, so the flag check
+/// can't pass on a layer with nothing to check.
 /// </summary>
 public class RuntimeAsyncTests
 {
     private const BindingFlags Declared =
         BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
-    private static readonly Assembly[] LayersWithAsyncCode = [Layers.Application, Layers.Infrastructure];
+    private static readonly Assembly[] LayersWithAsyncCode = [Layers.Application, Layers.Infrastructure, Layers.InfrastructureWindows];
 
     public static TheoryData<string> Assemblies =>
     [

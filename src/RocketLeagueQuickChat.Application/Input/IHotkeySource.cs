@@ -8,7 +8,10 @@ namespace RocketLeagueQuickChat.Application.Input;
 /// </summary>
 public interface IHotkeySource
 {
-    /// <summary>The latest status. Readable from any thread; <see cref="HotkeyStatus.Initial"/> before the loop starts.</summary>
+    /// <summary>
+    /// The latest status. Readable from any thread; <see cref="HotkeyStatus.Initial"/> before the loop starts and after it
+    /// stops.
+    /// </summary>
     HotkeyStatus Status { get; }
 
     /// <summary>Copies the bindings and queues them for the input thread. Any thread; never blocks or throws.</summary>
@@ -42,8 +45,9 @@ public interface IHotkeySource
     bool SuspendColliding(IReadOnlySet<ushort> virtualKeys, TimeSpan timeout);
 
     /// <summary>
-    /// Queues "clear the suspended set and reconcile", so only chords still wanted come back. Commands apply in call
-    /// order, so this undoes a timed-out <see cref="SuspendColliding"/> too. The typing thread; non-blocking; never throws.
+    /// Queues "clear the suspended set and reconcile", so only chords still wanted come back, each once its key is up.
+    /// Commands apply in call order, so this undoes a timed-out <see cref="SuspendColliding"/> too. The typing thread;
+    /// non-blocking; never throws.
     /// </summary>
     void ResumeSuspended();
 
@@ -51,6 +55,9 @@ public interface IHotkeySource
 
     event EventHandler<RegistrationFailure>? RegistrationFailed;
 
-    /// <summary>Raised when the status changes by value.</summary>
+    /// <summary>
+    /// Raised when the status changes by value, and when the loop ends without being asked to. Not raised for a requested
+    /// stop.
+    /// </summary>
     event EventHandler<HotkeyStatus>? StatusChanged;
 }

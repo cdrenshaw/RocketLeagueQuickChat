@@ -14,15 +14,16 @@ The first plan typed with human-like random timing, about 70–130 ms per key ho
 ### Triggers
 
 - Triggers are `RegisterHotKey` hotkeys with `MOD_NOREPEAT`. They fire while the game is in front. The trigger presses the probe observed arrived as hardware input, not injected input.
+  - A key that the message types is no hotkey while the message goes in. A key that's already down becomes a hotkey once it comes up. Otherwise Windows takes its next repeat for a new press, even with `MOD_NOREPEAT`: a trigger that its own message types, held past the limit below, would fire again and type the message when it's let go.
 - Typing starts on the trigger's key-down, once no modifier (Shift, Ctrl, Alt, Win) is held. There is no settle wait.
   - When the message itself types the trigger's key, typing also waits for that key to come up. Otherwise a held trigger repeats into the chat box. The app already warns against triggers on typing keys.
-  - A press that is more than 450 ms old by the time the app can start on it types nothing, because the player has moved on by then. The age is checked before the wait for held keys above, and that wait still allows up to 1000 ms before the press types nothing.
+  - A press that is more than 450 ms old by the time the app can start on it, counted from when Windows queued it, types nothing, because the player has moved on by then. The age is checked before the wait for held keys above, and that wait still allows up to 1000 ms before the press types nothing.
 - The app installs **no keyboard hook**. Every app's low-level keyboard hook runs inside `SendInput`, so a hook would make every injected key slower.
 
 ### What the game accepts
 
 - **Characters as scan codes** (`wVk = 0`, `KEYEVENTF_SCANCODE`), mapped through the game's keyboard layout, with Shift where needed.
-- **End as a virtual-key code** (with its scan code). The game reads injected scan codes without their extended marker, so End sent by scan code types `1` and Left types `4`.
+- **End as a virtual-key code** (with its scan code). End and Left share their scan codes with the number pad's 1 and 4, and Windows' own key mapping (`MapVirtualKeyExW`) gives them without the extended marker that tells them apart. Sent by scan code, End types `1` and Left types `4`. Sent by virtual-key code, still without the marker, both move the caret.
 - **Not Unicode input and not paste.** `KEYEVENTF_UNICODE` opens chat but types nothing. Ctrl+V does nothing in the chat box, even pressed by hand. Characters that need AltGr or a dead key therefore can't be typed, and there is no fallback.
 
 ### The sequence
@@ -57,11 +58,12 @@ The waits are plain numbers the player can raise or lower at their own risk. Not
 
 The app does only what any program the player runs could do, through documented user-mode Windows APIs:
 
-- It **never opens a handle to the game's process,** reads or writes its memory, or injects code into it. It recognizes the game from a process snapshot (Toolhelp32) and the window in front: the program's file name and the window's title. Only the UI project may use `System.Diagnostics.Process`, to open a folder or a link.
+- It **never opens a handle to the game's process,** reads or writes its memory, or injects code into it. It recognizes the game from a process snapshot (Toolhelp32) and the window in front: the program's file name and the window's title. It also reads that window's class name, to show in Settings. Only the UI project may use `System.Diagnostics.Process`, to open a folder or a link.
+- It **loads no code into another program.** It hears about window changes through `SetWinEventHook`, always out of context, so its callback runs in the app and nowhere else.
 - It **installs no keyboard hook and never blocks input.** The only input it produces goes through `SendInput` to the window in front, and Windows marks every key it sends as injected.
 - It **runs as the player, never elevated.** Its manifest asks for `asInvoker` with `uiAccess="false"`. It uses no driver and no overlay.
 
-`TransparencyTests` fails if any layer imports `OpenProcess`, `ReadProcessMemory`, `WriteProcessMemory`, `VirtualAllocEx`, `CreateRemoteThread`, `QueryFullProcessImageName`, `SetWindowsHookEx`, `LoadLibrary` or `BlockInput`, or if any project but the Windows adapter declares a native import. `DependencyRuleTests` keeps `System.Diagnostics.Process` out of every project but the UI project. Changing any of this needs an ADR first.
+`TransparencyTests` fails if any layer imports `OpenProcess`, `ReadProcessMemory`, `WriteProcessMemory`, `VirtualAllocEx`, `CreateRemoteThread`, `QueryFullProcessImageName`, `SetWindowsHookEx`, `LoadLibrary` or `BlockInput`, or if any project but the Windows adapter declares a native import. It also holds the exact list of Windows functions the app imports, so adding any function to it is a deliberate, reviewed change, and it fails if any layer looks a function up at run time instead of importing it. `DependencyRuleTests` keeps `System.Diagnostics.Process` out of every project but the UI project. Changing any of this needs an ADR first.
 
 ## Evidence
 
@@ -86,9 +88,12 @@ The app does only what any program the player runs could do, through documented 
 - "GG go!" with the defaults took 38–53 ms from the hotkey message to Enter (round 8), including the 25 ms wait for chat. The controller software's own delay comes on top.
 - There is no human-like timing. Windows marks every injected key as synthetic either way, which the first-run disclosure says plainly.
 - The app knows only what any program can see: which program's window is in front, and its title. It can't tell whether chat opened or a message posted, so the activity log says a message was "typed", not "sent".
-- Fast typing has been tested only at high frame rates. The manual checklist covers 60 fps, and the README tells players how to turn it off.
+- Fast typing has been tested only at high frame rates; 60 fps is still to be tested. The README tells players how to turn it off.
 - Characters that need AltGr or a dead key can't be typed.
-- `QuickChat.MaxMessageLength` is 250. The chat box took more than 260 characters, but where the game cuts off a posted message isn't measured yet. The manual checklist covers it.
+- On some layouts, Caps Lock gives a key a third character: on Swiss German, the ü key types Ü. While Caps Lock is on, such a key types that character instead of the one in the message, and the app doesn't notice.
+- `QuickChat.MaxMessageLength` is 250. The chat box took more than 260 characters, but where the game cuts off a posted message isn't measured yet.
+- The app checks which window is in front right before each `SendInput` call, but a call of 56 events takes about 17 to 95 ms. A window that takes the front inside a call gets the rest of it, Enter included, and no allowed function closes that gap. Once the app hears of the change, it types nothing more.
+- While a trigger that the message or the chat key types is held, it's no hotkey, so its repeats reach the game as ordinary key presses until it's let go. Triggers on keys that no message types, such as F13, aren't affected.
 - The app warms up its typing path at startup, so the first press isn't slower than the rest.
 - The time per key event depends on other apps' keyboard hooks, which the app can't control.
 - A new game engine could change any of this. The probe was a throwaway tool on an unmerged branch; testing one question per key and per round, the way it did, is how to re-establish the rules.

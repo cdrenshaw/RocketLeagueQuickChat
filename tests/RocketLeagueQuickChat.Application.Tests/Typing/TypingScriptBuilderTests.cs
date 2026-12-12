@@ -16,7 +16,7 @@ public class TypingScriptBuilderTests
     private const string Pangram = "The quick brown fox jumps over the lazy dog! ";
     private const ushort EndVirtualKey = 0x23;
 
-    private static readonly PhysicalKey End = new(EndVirtualKey, 0x4F, true);
+    private static readonly PhysicalKey End = new(EndVirtualKey, 0x4F, false);
     private static readonly PhysicalKey Enter = new(VirtualKeys.Enter, 0x1C, false);
     private static readonly PhysicalKey Shift = new(VirtualKeys.LeftShift, 0x2A, false);
 
@@ -260,7 +260,7 @@ public class TypingScriptBuilderTests
     }
 
     [Fact]
-    public void End_goes_by_virtual_key_as_an_extended_key()
+    public void End_goes_by_virtual_key_as_Windows_maps_it()
     {
         var ends = Script(Message("pangram", 250)).Batches.SelectMany(b => b.Events).Where(e => e.Key.VirtualKey == EndVirtualKey).ToList();
 

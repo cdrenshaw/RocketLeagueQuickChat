@@ -11,7 +11,7 @@ namespace RocketLeagueQuickChat.Application.Tests.Typing;
 public class TypingScriptTests
 {
     private static readonly PhysicalKey T = new(VirtualKeys.T, 0x14, false);
-    private static readonly PhysicalKey End = new(0x23, 0x4F, true);
+    private static readonly PhysicalKey End = new(0x23, 0x4F, false);
     private static readonly PhysicalKey Enter = new(VirtualKeys.Enter, 0x1C, false);
     private static readonly PhysicalKey EnterByScanCode = new(0, 0x1C, false);
     private static readonly PhysicalKey Escape = new(VirtualKeys.Escape, 0x01, false);

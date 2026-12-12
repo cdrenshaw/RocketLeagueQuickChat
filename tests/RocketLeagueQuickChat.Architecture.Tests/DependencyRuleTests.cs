@@ -86,6 +86,19 @@ public class DependencyRuleTests
         Assert.Empty(foreign);
     }
 
+    // The Windows adapter needs no package at run time: CsWin32 only generates code. So the allowlist is the inner layers, the
+    // base library, the registry and the two extension abstractions that ship with the runtime. It never references
+    // Hosting, WPF, Windows Forms or process APIs. System.Drawing.Primitives passes: a window message's point comes from it.
+    [Fact]
+    public void The_Windows_adapter_references_only_inner_layers_the_base_library_the_registry_and_extension_abstractions()
+    {
+        var foreign = Layers.InfrastructureWindows.GetReferencedAssemblies()
+            .Select(a => a.Name!)
+            .Where(name => !IsAllowedInTheWindowsAdapter(name));
+
+        Assert.Empty(foreign);
+    }
+
     [Theory]
     [InlineData("Microsoft.EntityFrameworkCore")]
     [InlineData("Microsoft.Data.Sqlite")]
@@ -171,7 +184,15 @@ public class DependencyRuleTests
         || name == Layers.Domain.GetName().Name
         || (name.StartsWith("System.", StringComparison.Ordinal) && name is not ("System.Text.Json" or "System.Diagnostics.Process"));
 
-    // M7 adds "Velopack".
+    private static bool IsAllowedInTheWindowsAdapter(string name) =>
+        name is "netstandard" or "mscorlib" or "System" or "Microsoft.Win32.Primitives" or "Microsoft.Win32.Registry"
+            or "Microsoft.Extensions.DependencyInjection.Abstractions" or "Microsoft.Extensions.Logging.Abstractions"
+        || name == Layers.Domain.GetName().Name
+        || name == Layers.Application.GetName().Name
+        || (name.StartsWith("System.", StringComparison.Ordinal)
+            && !name.StartsWith("System.Windows.", StringComparison.Ordinal)
+            && name is not ("System.Diagnostics.Process" or "System.Drawing" or "System.Drawing.Common" or "System.Xaml"));
+
     private static bool IsAllowedInInfrastructure(string name) =>
         name is "netstandard" or "mscorlib" or "System" or "Microsoft.Data.Sqlite"
             or "Microsoft.Extensions.DependencyInjection.Abstractions" or "Microsoft.Extensions.Logging.Abstractions"

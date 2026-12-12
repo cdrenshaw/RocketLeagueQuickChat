@@ -4,7 +4,7 @@ namespace RocketLeagueQuickChat.Application;
 /// Raises an event so that one subscriber's bug can't break the code raising it: the typing engine must still release
 /// its keys and clear its state, and the activity feed must still keep the entry, whatever a handler does.
 /// </summary>
-internal static class EventRaiser
+public static class EventRaiser
 {
     /// <summary>
     /// Calls each handler of the invocation list in its own try/catch. A throwing handler goes to

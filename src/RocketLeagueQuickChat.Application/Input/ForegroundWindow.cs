@@ -1,9 +1,9 @@
 namespace RocketLeagueQuickChat.Application.Input;
 
 /// <summary>
-/// The window in front, as far as any program can see it: its handle, thread and process ids, its program's file name
-/// and its title. <see cref="IsGame"/> is false when <see cref="IsMinimized"/>. For RL Quick Chat's own window,
-/// <see cref="IsSelf"/> is true and <see cref="Title"/> and <see cref="ClassName"/> are empty (never read).
+/// The window in front, as far as any program can see it: its handle, thread and process ids, its program's file name,
+/// its title and its class name. <see cref="IsGame"/> is false when <see cref="IsMinimized"/>. For RL Quick Chat's own
+/// window, <see cref="IsSelf"/> is true and <see cref="Title"/> and <see cref="ClassName"/> are empty (never read).
 /// </summary>
 public sealed record ForegroundWindow(
     nint Handle,
