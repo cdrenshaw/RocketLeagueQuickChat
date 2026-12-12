@@ -876,6 +876,8 @@ public sealed class InputMessageLoopTests
 
         Assert.True(SpinWait.SpinUntil(() => loop.Current.Handle == (nint)PInvoke.GetForegroundWindow(), Generous));
         loop.Stop();
-        Assert.Equal([4001, 4002], logger.EventIds);
+
+        // Its first verdict, "setup not finished", is news: until then the loop wasn't running.
+        Assert.Equal([4012, 4001, 4002], logger.EventIds);
     }
 }

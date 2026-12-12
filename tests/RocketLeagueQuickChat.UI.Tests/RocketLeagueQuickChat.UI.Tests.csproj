@@ -9,4 +9,20 @@
         <ProjectReference Include="..\..\src\RocketLeagueQuickChat.UI\RocketLeagueQuickChat.UI.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    </ItemGroup>
+
+    <!-- WPF projects leave it out because of System.Windows.Shapes.Path. The shared files expect it. -->
+    <ItemGroup>
+        <Using Include="System.IO" />
+    </ItemGroup>
+
+    <!-- Shared with the tests of the layers below. -->
+    <ItemGroup>
+        <Compile Include="..\RocketLeagueQuickChat.Infrastructure.Tests\Support\TempFolder.cs" LinkBase="Support" />
+        <Compile Include="..\RocketLeagueQuickChat.Infrastructure.Windows.Tests\Support\DesktopFactAttribute.cs" LinkBase="Support" />
+        <Compile Include="..\RocketLeagueQuickChat.Infrastructure.Windows.Tests\Support\DesktopTests.cs" LinkBase="Support" />
+    </ItemGroup>
+
 </Project>

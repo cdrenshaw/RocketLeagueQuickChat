@@ -34,6 +34,12 @@ dotnet test --project tests/RocketLeagueQuickChat.Infrastructure.Windows.Tests -
 - Some tests change Caps Lock and change it back. Check it after a run that failed or was stopped.
 - A skipped test proved nothing, even when the run says it passed.
 
+To run a build without touching the player's own quick chats, give it a data folder of its own (ADR 0004). Exit a running copy first, because only one runs at a time:
+
+```powershell
+$env:RLQC_DATA_FOLDER = "$env:TEMP\rlqc-dev"; dotnet run --project src/RocketLeagueQuickChat.UI -c Release
+```
+
 ## Layout
 
 Six projects, innermost first (ADR 0002):

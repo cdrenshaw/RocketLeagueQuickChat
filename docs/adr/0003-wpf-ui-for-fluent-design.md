@@ -15,8 +15,9 @@ WPF has a built-in Fluent theme (`ThemeMode`), but in .NET 11:
 
 - **Use WPF-UI** (`WPF-UI` 4.3.0) for the Fluent window, theme and controls.
 - **One `FluentWindow`.** A two-way segmented selector switches between *Quick chats* and *Settings*. With no navigation framework there's no page provider, so `WPF-UI.DependencyInjection` isn't used.
-- **Tray icon from `H.NotifyIcon.Wpf`,** not `WPF-UI.Tray`. H.NotifyIcon documents windowless creation and lets the app opt out of Windows Efficiency Mode, which would otherwise throttle its timers.
-- **Closing the window hides it to the tray.** The app never shows, activates or toasts anything on its own.
+- **Tray icon from `H.NotifyIcon.Wpf`,** not `WPF-UI.Tray`. H.NotifyIcon documents windowless creation and lets the app opt out of Windows Efficiency Mode. The icon is always created with Efficiency Mode off: with it on, Windows would slow the app down whenever its window is hidden, which is nearly always, and messages would be typed late or unevenly.
+- **The window is created the first time it's shown,** not at startup. Started with Windows, the app often runs for days without one.
+- **Closing the window hides it to the tray.** *Exit*, in the window or the tray menu, ends the app. The app never shows, activates or toasts anything on its own.
 
 ## Consequences
 
