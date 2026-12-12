@@ -17,7 +17,7 @@ internal sealed class TestLoop : IDisposable
 
     public TestLoop()
     {
-        Loop = new InputMessageLoop(Time, Logger, Registrar, Windows, Windows, () => CapsLockOn, followWindowEvents: false);
+        Loop = new InputMessageLoop(Time, Logger, Registrar, Windows, Windows, Keyboard, () => CapsLockOn, followWindowEvents: false);
         Loop.Pressed += (_, press) =>
         {
             Presses.Enqueue(press);
@@ -33,6 +33,8 @@ internal sealed class TestLoop : IDisposable
     public FakeWindows Windows { get; } = new();
 
     public FakeHotkeyRegistrar Registrar { get; } = new();
+
+    public FakeKeyboard Keyboard { get; } = new();
 
     public ListLogger<InputMessageLoop> Logger { get; } = new();
 

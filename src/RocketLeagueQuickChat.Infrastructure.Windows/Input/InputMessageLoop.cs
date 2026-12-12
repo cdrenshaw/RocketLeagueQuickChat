@@ -4,8 +4,10 @@ using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using RocketLeagueQuickChat.Application;
 using RocketLeagueQuickChat.Application.Input;
+using RocketLeagueQuickChat.Application.Typing;
 using RocketLeagueQuickChat.Domain.Keys;
 using RocketLeagueQuickChat.Domain.Settings;
+using RocketLeagueQuickChat.Infrastructure.Windows.Typing;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Accessibility;
@@ -34,6 +36,10 @@ public sealed class InputMessageLoop : IHotkeySource, IForegroundMonitor, IDispo
 
     private const nuint TickTimer = 1;
     private const uint TickMilliseconds = 1000;
+
+    /// <summary>The tick while a key that should be a hotkey is still down, so it works again as soon as it's let go.</summary>
+    private const uint ReleaseTickMilliseconds = 20;
+
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(2);
 
     /// <summary>
@@ -68,10 +74,11 @@ public sealed class InputMessageLoop : IHotkeySource, IForegroundMonitor, IDispo
     private GameDetection detection = GameDetection.Default;
     private bool foregroundMoved;
     private bool leftTheFront;
+    private bool waitingForRelease;
     private bool stopping;
 
     public InputMessageLoop(TimeProvider time, ILogger<InputMessageLoop> logger)
-        : this(time, logger, new Win32HotkeyRegistrar(), new Win32WindowReader(), new ToolhelpProcessDirectory(), ReadCapsLock, followWindowEvents: true)
+        : this(time, logger, new Win32HotkeyRegistrar(), new Win32WindowReader(), new ToolhelpProcessDirectory(), new Win32KeyboardState(), ReadCapsLock, followWindowEvents: true)
     {
     }
 
@@ -82,6 +89,7 @@ public sealed class InputMessageLoop : IHotkeySource, IForegroundMonitor, IDispo
         IHotkeyRegistrar registrar,
         IWindowReader windows,
         IProcessDirectory processes,
+        IKeyboardState keyboard,
         Func<bool> readCapsLock,
         bool followWindowEvents)
     {
@@ -90,7 +98,7 @@ public sealed class InputMessageLoop : IHotkeySource, IForegroundMonitor, IDispo
         this.readCapsLock = readCapsLock;
         this.followWindowEvents = followWindowEvents;
         classifier = new GameWindowClassifier(windows, processes);
-        hotkeys = new HotkeyTable(registrar, logger);
+        hotkeys = new HotkeyTable(registrar, keyboard, logger);
     }
 
     public event EventHandler<HotkeyPress>? Pressed;
@@ -568,7 +576,7 @@ public sealed class InputMessageLoop : IHotkeySource, IForegroundMonitor, IDispo
         }
 
         leftTheFront = false;
-        Publish(now, now is { Handle: not 0, IsSelf: false } ? now : lastOther);
+        Publish(now, GameWindowClassifier.IsOtherWindow(now) ? now : lastOther);
         Reconcile();
     }
 
@@ -594,6 +602,7 @@ public sealed class InputMessageLoop : IHotkeySource, IForegroundMonitor, IDispo
         var failures = hotkeys.Reconcile(current.IsGame);
         var after = hotkeys.Status;
         status = after;
+        FollowRelease();
         foreach (var failure in failures)
         {
             Raise(RegistrationFailed, failure);
@@ -613,6 +622,22 @@ public sealed class InputMessageLoop : IHotkeySource, IForegroundMonitor, IDispo
         }
 
         Raise(StatusChanged, after);
+    }
+
+    /// <summary>Changes the pace of the tick. If Windows refuses, it stays at the one it had.</summary>
+    private unsafe void FollowRelease()
+    {
+        if (hotkeys.IsWaitingForRelease == waitingForRelease)
+        {
+            return;
+        }
+
+        waitingForRelease = hotkeys.IsWaitingForRelease;
+        _ = PInvoke.SetTimer(window, TickTimer, waitingForRelease ? ReleaseTickMilliseconds : TickMilliseconds, null);
+        if (waitingForRelease)
+        {
+            InputLoopLog.WaitingForRelease(logger);
+        }
     }
 
     private void Raise<T>(EventHandler<T>? handler, T args) =>

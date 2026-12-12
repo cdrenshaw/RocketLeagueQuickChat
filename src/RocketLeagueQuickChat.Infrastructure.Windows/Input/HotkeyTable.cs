@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using RocketLeagueQuickChat.Application.Input;
+using RocketLeagueQuickChat.Application.Typing;
 using RocketLeagueQuickChat.Domain.Keys;
 
 namespace RocketLeagueQuickChat.Infrastructure.Windows.Input;
@@ -8,7 +9,7 @@ namespace RocketLeagueQuickChat.Infrastructure.Windows.Input;
 /// Which hotkeys are registered, and everything that decides it. The input thread only; it raises nothing itself, so
 /// <see cref="InputMessageLoop"/> publishes its results once the table is consistent again.
 /// </summary>
-internal sealed class HotkeyTable(IHotkeyRegistrar registrar, ILogger logger)
+internal sealed class HotkeyTable(IHotkeyRegistrar registrar, IKeyboardState keyboard, ILogger logger)
 {
     /// <summary>The highest id meant for applications. 0xC000 and up are for shared DLLs, though Windows doesn't check.</summary>
     internal const int MaxId = 0xBFFF;
@@ -34,6 +35,9 @@ internal sealed class HotkeyTable(IHotkeyRegistrar registrar, ILogger logger)
     /// wouldn't let one go.
     /// </summary>
     public bool SuspendedAreFree => !registered.Values.Any(b => suspended.Contains(b.Chord.Key));
+
+    /// <summary>Whether a wanted chord's key was still down, so <see cref="Reconcile"/> has to run again soon.</summary>
+    public bool IsWaitingForRelease { get; private set; }
 
     public void SetBindings(IReadOnlyList<HotkeyBinding> value) => bindings = value;
 
@@ -68,8 +72,16 @@ internal sealed class HotkeyTable(IHotkeyRegistrar registrar, ILogger logger)
         _ = failed.RemoveAll(changes.ForgetFailed.Contains);
 
         List<RegistrationFailure> failures = [];
+        IsWaitingForRelease = false;
         foreach (var binding in changes.Register)
         {
+            // Windows takes the next repeat of a key that's already down for a press of its new hotkey, MOD_NOREPEAT or not.
+            if (keyboard.IsDown(binding.Chord.Key))
+            {
+                IsWaitingForRelease = true;
+                continue;
+            }
+
             var id = NextId();
             var error = registrar.Register(id, binding.Chord);
             if (error == 0)

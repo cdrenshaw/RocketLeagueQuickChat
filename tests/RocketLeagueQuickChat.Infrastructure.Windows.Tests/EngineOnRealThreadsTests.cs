@@ -31,6 +31,33 @@ public sealed class EngineOnRealThreadsTests
         Assert.True(SpinWait.SpinUntil(() => test.Input.Loop.Status.Registered == 2, Generous));
     }
 
+    // The press is given up after a second. If the key were a hotkey again while it's still down, Windows would take its next
+    // repeat for a new press, and the app would type the message once it's let go.
+    [Fact]
+    public async Task A_trigger_held_too_long_types_nothing_and_works_again_once_its_let_go()
+    {
+        using var test = new TestEngine(TestEngine.Chat("gag", G, 0));
+        var sends = 0;
+        test.Injector.OnSend = _ => Interlocked.Increment(ref sends);
+        test.Input.Keyboard.Press(G.Key);
+
+        test.Input.Press(test.Input.Registrar.IdOf(G));
+        Assert.True(SpinWait.SpinUntil(() => test.Input.Loop.Status.Registered == 0, Generous));
+        var polls = test.Input.Keyboard.Polls;
+        Assert.True(SpinWait.SpinUntil(() => test.Input.Keyboard.Polls > polls, Generous));
+        test.Input.Time.Advance(TypingLimits.ModifierReleaseTimeout);
+        Assert.True(SpinWait.SpinUntil(() => test.Activity.Latest is not null, Generous));
+        await test.Input.SettleAsync();
+        Assert.Equal(ActivityKind.Skipped, test.Activity.Latest!.Kind);
+        Assert.Empty(test.Input.Registrar.Held);
+
+        test.Input.Keyboard.Release(G.Key);
+        Assert.True(SpinWait.SpinUntil(() => test.Input.Loop.Status.Registered == 1, Generous));
+        Assert.Equal(0, Volatile.Read(ref sends));
+        test.Input.Press(test.Input.Registrar.IdOf(G));
+        Assert.True(SpinWait.SpinUntil(() => test.Activity.Latest?.Kind == ActivityKind.Typed, Generous));
+    }
+
     // Some of the batch may have gone to the other window, so nothing more is typed, and Enter least of all.
     [Fact]
     public void Leaving_the_game_and_coming_back_while_a_batch_goes_in_stops_the_message()

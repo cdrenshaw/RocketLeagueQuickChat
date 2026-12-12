@@ -18,7 +18,8 @@ internal sealed class Win32HotkeyRegistrar : IHotkeyRegistrar
 
     /// <summary>
     /// Windows' modifier bits aren't ours (Alt is 1 there and Control is 2), so each is mapped by name. MOD_NOREPEAT
-    /// always: a held trigger fires once.
+    /// always: a held trigger fires once while it stays registered. It doesn't cover a key that's already down, so
+    /// <see cref="HotkeyTable"/> waits for it to come up.
     /// </summary>
     internal static HOT_KEY_MODIFIERS ModifiersOf(KeyModifiers modifiers)
     {

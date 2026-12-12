@@ -45,8 +45,9 @@ public interface IHotkeySource
     bool SuspendColliding(IReadOnlySet<ushort> virtualKeys, TimeSpan timeout);
 
     /// <summary>
-    /// Queues "clear the suspended set and reconcile", so only chords still wanted come back. Commands apply in call
-    /// order, so this undoes a timed-out <see cref="SuspendColliding"/> too. The typing thread; non-blocking; never throws.
+    /// Queues "clear the suspended set and reconcile", so only chords still wanted come back, each once its key is up.
+    /// Commands apply in call order, so this undoes a timed-out <see cref="SuspendColliding"/> too. The typing thread;
+    /// non-blocking; never throws.
     /// </summary>
     void ResumeSuspended();
 

@@ -13,8 +13,9 @@ public interface IForegroundMonitor
     ForegroundWindow Current { get; }
 
     /// <summary>
-    /// The last window in front that was neither RL Quick Chat's nor <see cref="ForegroundWindow.None"/>: the Settings
-    /// readout and "Use this window". Any thread.
+    /// The last window the player used other than RL Quick Chat's: the Settings readout and "Use this window". Windows' own
+    /// task switcher, taskbar, Start menu and File Explorer don't count, nor does a minimized window, because the player
+    /// passes through them on the way from the game. <see cref="ForegroundWindow.None"/> until there is one. Any thread.
     /// </summary>
     ForegroundWindow LastOtherWindow { get; }
 

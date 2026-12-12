@@ -34,7 +34,7 @@ internal sealed class TestEngine : IDisposable
         Input.Windows.Foreground = FakeWindows.Game;
         Activity = new ActivityFeed(Input.Time, NullLogger<ActivityFeed>.Instance);
         var executor = new TypingScriptExecutor(
-            Injector, new NoKeyHeld(), Input.Loop, delay, Input.Time, NullLogger<TypingScriptExecutor>.Instance);
+            Injector, Input.Keyboard, Input.Loop, delay, Input.Time, NullLogger<TypingScriptExecutor>.Instance);
         Engine = new QuickChatEngine(
             configuration, Input.Loop, Input.Loop, new Win32KeyboardLayoutMapper(), worker, executor, delay, Activity, Input.Time, NullLogger<QuickChatEngine>.Instance);
         sync = new InputConfigurationSync(configuration, Input.Loop, Input.Loop, Activity, NullLogger<InputConfigurationSync>.Instance);
@@ -92,10 +92,5 @@ internal sealed class TestEngine : IDisposable
         public void WarmUp()
         {
         }
-    }
-
-    private sealed class NoKeyHeld : IKeyboardState
-    {
-        public bool IsDown(ushort virtualKey) => false;
     }
 }

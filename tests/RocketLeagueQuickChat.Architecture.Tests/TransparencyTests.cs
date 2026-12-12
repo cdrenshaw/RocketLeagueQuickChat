@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Runtime.InteropServices;
+using System.Xml.Linq;
 
 namespace RocketLeagueQuickChat.Architecture.Tests;
 
@@ -12,6 +13,7 @@ namespace RocketLeagueQuickChat.Architecture.Tests;
 /// [DllImport]s, [LibraryImport]s (whose generated code declares a [DllImport]) and CsWin32's output alike. None of the
 /// forbidden imports may exist, and the whole list must match <see cref="ExpectedFunctions"/>, which also proves the scan
 /// sees the real imports. Nor may any layer look a function up by name at run time, which would need no import.
+/// And the app's manifest must ask to run as the player, never elevated.
 /// </summary>
 public class TransparencyTests
 {
@@ -121,6 +123,16 @@ public class TransparencyTests
 
         Assert.True(seen > 0);
         Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void The_app_asks_to_run_as_the_player_never_elevated()
+    {
+        var manifest = Path.Combine(ToolVersionTests.Root.FullName, "src", "RocketLeagueQuickChat.UI", "app.manifest");
+        var level = XDocument.Load(manifest).Descendants().Single(e => e.Name.LocalName == "requestedExecutionLevel");
+
+        Assert.Equal("asInvoker", (string?)level.Attribute("level"));
+        Assert.Equal("false", (string?)level.Attribute("uiAccess"));
     }
 
     internal static IEnumerable<(MethodInfo Method, string EntryPoint)> NativeImports() =>

@@ -66,6 +66,10 @@ public sealed class DesktopTypingTests : IDisposable
         {
             injector.Tap(trigger);
             Assert.True(presses.TryTake(out var press, Generous));
+
+            // Other tests post WM_HOTKEY themselves. Only a real key shows that Windows' own carries a usable time, and typing
+            // refuses a press that's too old.
+            Assert.InRange(TimeProvider.System.GetElapsedTime(press.Timestamp), TimeSpan.Zero, TypingLimits.MaxStartDelay);
             var capsLockOn = window.CapsLockOn;
             seen.Add((press.CapsLockOn, CapsLockOnANewThread(), capsLockOn));
             injector.TapCapsLock();
@@ -175,34 +179,37 @@ public sealed class DesktopTypingTests : IDisposable
         Assert.Equal(Cased("a"), window.Text);
     }
 
-    // The player may still be holding the key when its hotkey comes back. Its repeats must not fire it.
+    // What happens when the player holds a trigger that the message types: the press fires, the key is suspended, typing gives
+    // up waiting for it, and it comes back still held. Windows would take its next repeat for a new press.
     [TypingFact]
-    public void A_key_held_while_its_hotkey_comes_back_doesnt_fire()
+    public async Task A_key_held_while_its_hotkey_comes_back_fires_only_when_pressed_again()
     {
         window.WaitForClick();
         using var loop = StartLoop(TestBindings.Bind(1, new KeyChord(VirtualKeys.A)));
         var presses = new BlockingCollection<HotkeyPress>();
         loop.Pressed += (_, press) => presses.Add(press);
         var a = KeyOf(VirtualKeys.A);
-        Assert.True(loop.SuspendColliding(new HashSet<ushort> { VirtualKeys.A }, TypingLimits.SuspendConfirmTimeout));
-
-        // Typed, so it did go down while it was no hotkey.
         _ = injector.Send([KeyEvent.Down(a, KeySendMode.VirtualKey)]);
-        Assert.True(SpinWait.SpinUntil(() => window.Text.Length == 1, Generous));
+        Assert.True(presses.TryTake(out _, Generous));
+        Assert.True(loop.SuspendColliding(new HashSet<ushort> { VirtualKeys.A }, TypingLimits.SuspendConfirmTimeout));
         loop.ResumeSuspended();
-        Assert.True(SpinWait.SpinUntil(() => loop.Status.Registered == 1, Generous));
-        for (var i = 0; i < 5; i++)
+
+        // Commands run in order, so once this is answered, the key has been resumed.
+        _ = await loop.ProbeAsync(F24, TestContext.Current.CancellationToken);
+
+        // Every repeat is typed, so none of them was the hotkey's.
+        for (var i = 1; i <= 5; i++)
         {
             _ = injector.Send([KeyEvent.Down(a, KeySendMode.VirtualKey)]);
+            Assert.True(SpinWait.SpinUntil(() => window.Text.Length == i, Generous));
         }
 
+        Assert.Empty(presses);
         _ = injector.Send([KeyEvent.Up(a, KeySendMode.VirtualKey)]);
-
-        Assert.False(presses.TryTake(out _, TimeSpan.FromMilliseconds(200)));
-
-        // Once let go, the same key does fire, so the silence above wasn't a dead hotkey or refused keys.
+        Assert.True(SpinWait.SpinUntil(() => loop.Status.Registered == 1, Generous));
         injector.Tap(a);
         Assert.True(presses.TryTake(out _, Generous));
+        Assert.Equal(5, window.Text.Length);
     }
 
     // Presses no key. The loop checks the window in front once a second anyway, so only a fast answer proves the events.

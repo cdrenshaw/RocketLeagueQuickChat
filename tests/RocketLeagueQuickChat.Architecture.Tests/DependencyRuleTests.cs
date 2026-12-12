@@ -193,7 +193,6 @@ public class DependencyRuleTests
             && !name.StartsWith("System.Windows.", StringComparison.Ordinal)
             && name is not ("System.Diagnostics.Process" or "System.Drawing" or "System.Drawing.Common" or "System.Xaml"));
 
-    // M7 adds "Velopack".
     private static bool IsAllowedInInfrastructure(string name) =>
         name is "netstandard" or "mscorlib" or "System" or "Microsoft.Data.Sqlite"
             or "Microsoft.Extensions.DependencyInjection.Abstractions" or "Microsoft.Extensions.Logging.Abstractions"

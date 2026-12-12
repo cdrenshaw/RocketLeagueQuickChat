@@ -11,7 +11,7 @@ namespace RocketLeagueQuickChat.Infrastructure.Windows.Typing;
 
 /// <summary>
 /// Waits on a high-resolution waitable timer together with the token's own handle. Windows' ordinary waits end on its
-/// 15.6 ms clock tick, and raising that rate for the whole PC (timeBeginPeriod) isn't needed.
+/// 15.6 ms clock tick, and raising that rate (timeBeginPeriod) isn't needed.
 /// <para>
 /// It owns one timer, so one thread at a time may wait: the typing thread. Dispose it once that thread has stopped.
 /// </para>

@@ -51,4 +51,7 @@ internal static partial class InputLoopLog
 
     [LoggerMessage(EventId = 4014, Level = LogLevel.Debug, Message = "Windows refused to try {Chord} for another reason than that it's taken (error {ErrorCode})")]
     public static partial void ProbeRefused(ILogger logger, KeyChord chord, int errorCode);
+
+    [LoggerMessage(EventId = 4015, Level = LogLevel.Debug, Message = "A quick chat key is down, so it's registered once it comes up")]
+    public static partial void WaitingForRelease(ILogger logger);
 }

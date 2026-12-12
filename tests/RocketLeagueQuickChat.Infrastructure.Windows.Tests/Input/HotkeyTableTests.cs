@@ -9,10 +9,11 @@ namespace RocketLeagueQuickChat.Infrastructure.Windows.Tests.Input;
 public sealed class HotkeyTableTests
 {
     private readonly FakeHotkeyRegistrar registrar = new();
+    private readonly FakeKeyboard keyboard = new();
     private readonly ListLogger<HotkeyTable> logger = new();
     private readonly HotkeyTable table;
 
-    public HotkeyTableTests() => table = new HotkeyTable(registrar, logger);
+    public HotkeyTableTests() => table = new HotkeyTable(registrar, keyboard, logger);
 
     [Fact]
     public void Nothing_is_registered_until_the_rule_is_armed()
@@ -118,6 +119,43 @@ public sealed class HotkeyTableTests
         table.ClearSuspended();
         _ = table.Reconcile(gameInFront: true);
         Assert.Equal(3, table.Status.Registered);
+    }
+
+    [Fact]
+    public void A_key_that_is_down_becomes_a_hotkey_once_its_up()
+    {
+        keyboard.Press(F13.Key);
+        Arm(Bind(1, F13), Bind(2, CtrlF13), Bind(3, F14));
+        Assert.Equal([F14], registrar.Held.Values);
+        Assert.True(table.IsWaitingForRelease);
+
+        keyboard.Release(F13.Key);
+        Assert.Empty(table.Reconcile(gameInFront: true));
+        Assert.Equal(3, table.Status.Registered);
+        Assert.False(table.IsWaitingForRelease);
+    }
+
+    [Fact]
+    public void Pressing_a_hotkey_doesnt_take_it_away()
+    {
+        Arm(Bind(1, F13));
+
+        keyboard.Press(F13.Key);
+        _ = table.Reconcile(gameInFront: true);
+
+        Assert.Equal(["+1 F13"], registrar.Log);
+        Assert.False(table.IsWaitingForRelease);
+    }
+
+    [Fact]
+    public void Nothing_waits_for_a_key_that_isnt_wanted_any_more()
+    {
+        keyboard.Press(F13.Key);
+        Arm(Bind(1, F13));
+
+        _ = table.Reconcile(gameInFront: false);
+
+        Assert.False(table.IsWaitingForRelease);
     }
 
     [Fact]

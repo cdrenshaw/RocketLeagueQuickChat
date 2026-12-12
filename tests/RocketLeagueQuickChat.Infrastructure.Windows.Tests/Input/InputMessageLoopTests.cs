@@ -260,6 +260,53 @@ public sealed class InputMessageLoopTests
         Assert.Equal(1, test.Loop.Status.Registered);
     }
 
+    // The player gets from the game to RL Quick Chat through one of these, and "Use this window" has to mean the game.
+    [Theory]
+    [InlineData("explorer.exe")]
+    [InlineData("Explorer.EXE")]
+    [InlineData("StartMenuExperienceHost.exe")]
+    [InlineData("SearchHost.exe")]
+    [InlineData("SearchApp.exe")]
+    [InlineData("ShellExperienceHost.exe")]
+    [InlineData("ShellHost.exe")]
+    [InlineData("LockApp.exe")]
+    public async Task Windows_own_switcher_taskbar_and_Start_are_never_the_last_other_window(string shell)
+    {
+        const nint Shell = 40;
+        using var test = TestLoop.StartArmed(Bind(1, F13));
+        test.Windows[Shell] = new(4, 400, shell, "Task Switching");
+        test.Changes.Clear();
+
+        foreach (var window in (nint[])[Shell, FakeWindows.Own])
+        {
+            test.Windows.Foreground = window;
+            test.Tick();
+            await test.SettleAsync();
+        }
+
+        Assert.Equal([Shell, FakeWindows.Own], test.Changes.Select(c => c.Handle));
+        Assert.Equal(FakeWindows.Game, test.Loop.LastOtherWindow.Handle);
+        Assert.Empty(test.Registrar.Held);
+    }
+
+    // Kept minimized, it would never read as the game, whatever the settings.
+    [Fact]
+    public async Task The_game_is_still_the_last_other_window_as_it_was_before_it_was_minimized()
+    {
+        using var test = TestLoop.StartArmed(Bind(1, F13));
+
+        test.Windows[FakeWindows.Game] = test.Windows[FakeWindows.Game] with { IsMinimized = true };
+        test.Tick();
+        await test.SettleAsync();
+        Assert.True(test.Loop.Current.IsMinimized);
+        Assert.Empty(test.Registrar.Held);
+
+        test.Windows.Foreground = FakeWindows.Own;
+        test.Tick();
+        await test.SettleAsync();
+        Assert.Equal((FakeWindows.Game, true), (test.Loop.LastOtherWindow.Handle, test.Loop.LastOtherWindow.IsGame));
+    }
+
     // Both window changes can be waiting by the time the thread looks, and then it finds the same window as before. The
     // keys typed meanwhile went to the other one.
     [Fact]
@@ -468,6 +515,51 @@ public sealed class InputMessageLoopTests
         test.Loop.ResumeSuspended();
         await test.SettleAsync();
         Assert.Equal(3, test.Loop.Status.Registered);
+    }
+
+    // At the usual pace, one look a second, every round after the first would take about a second. Only the fastest counts, so
+    // a busy PC can't fail this.
+    [Fact]
+    public async Task A_held_key_is_a_hotkey_again_soon_after_its_let_go()
+    {
+        using var test = TestLoop.StartArmed(Bind(1, F13));
+        List<TimeSpan> waits = [];
+        for (var i = 0; i < 5; i++)
+        {
+            test.Keyboard.Press(F13.Key);
+            Assert.True(test.Loop.SuspendColliding(new HashSet<ushort> { F13.Key }, Generous));
+            test.Loop.ResumeSuspended();
+            await test.SettleAsync();
+            Assert.Equal(0, test.Loop.Status.Registered);
+
+            var released = Stopwatch.GetTimestamp();
+            test.Keyboard.Release(F13.Key);
+            Assert.True(SpinWait.SpinUntil(() => test.Loop.Status.Registered == 1, Generous));
+            waits.Add(Stopwatch.GetElapsedTime(released));
+        }
+
+        Assert.True(waits.Skip(1).Min() < TimeSpan.FromMilliseconds(500));
+        Assert.Equal(5, test.Logger.EventIds.Count(id => id == 4015));
+    }
+
+    [Fact]
+    public void The_tick_slows_down_again_once_no_key_is_waited_for()
+    {
+        using var test = new TestLoop();
+        test.Keyboard.Press(F13.Key);
+        test.Windows.Foreground = FakeWindows.Game;
+        test.Loop.SetArmingInputs(InGame);
+        test.Loop.SetBindings([Bind(1, F13)]);
+        test.Loop.Start();
+        test.Keyboard.Release(F13.Key);
+        Assert.True(SpinWait.SpinUntil(() => test.Loop.Status.Registered == 1, Generous));
+
+        var looks = 0;
+        test.Windows.OnRead = () => Interlocked.Increment(ref looks);
+        Thread.Sleep(500);
+
+        // None at the usual pace, or one that was due anyway. At the faster one, about 16.
+        Assert.InRange(Volatile.Read(ref looks), 0, 5);
     }
 
     [Fact]
