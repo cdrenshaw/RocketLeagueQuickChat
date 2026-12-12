@@ -194,6 +194,24 @@ public sealed class UndoDeleteViewModelTests
     }
 
     [Fact]
+    public void A_second_press_during_an_undo_is_ignored() => UiThread.Run(async () =>
+    {
+        using var app = await StartAsync();
+        await DeleteAsync(app, "One");
+        app.Repository.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var undo = app.Undo.UndoCommand.ExecuteAsync(null);
+        Assert.True(app.Undo.UndoCommand.CanExecute(null));
+        await app.Undo.UndoCommand.ExecuteAsync(null);
+        app.Repository.Gate.SetResult();
+        await undo;
+
+        Assert.Equal(["One", "Two", "Three"], app.Stored.Select(c => c.Message));
+        Assert.False(app.Undo.IsOpen);
+        Assert.False(app.Notice.IsOpen);
+    });
+
+    [Fact]
     public async Task Dismissing_lets_go_of_them()
     {
         using var app = await StartAsync();

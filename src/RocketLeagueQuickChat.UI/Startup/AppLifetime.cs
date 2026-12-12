@@ -31,6 +31,9 @@ internal sealed class AppLifetime(App app, IHost host, StartOptions options) : I
     private bool hasStarted;
     private bool hasFailed;
 
+    /// <summary>Why the app couldn't start, for the player, or null.</summary>
+    public string? Problem { get; private set; }
+
     /// <summary>Runs until the app ends, and returns its exit code.</summary>
     public int Run()
     {
@@ -105,7 +108,7 @@ internal sealed class AppLifetime(App app, IHost host, StartOptions options) : I
     }
 
     /// <summary>
-    /// The app can't start. Everything is stopped first, so no key types a message behind the box. A
+    /// The app can't start, so it stops everything and ends. <see cref="Program"/> says why when that's done. A
     /// <see cref="UserFacingException"/> was logged where it was thrown, without its text.
     /// </summary>
     private async Task FailAsync(Exception exception)
@@ -116,6 +119,7 @@ internal sealed class AppLifetime(App app, IHost host, StartOptions options) : I
         }
 
         hasFailed = true;
+        Problem = exception is UserFacingException ? exception.Message : CouldNotStartMessage;
         if (exception is not UserFacingException)
         {
             UiLog.StartFailed(logger, exception);
@@ -130,7 +134,6 @@ internal sealed class AppLifetime(App app, IHost host, StartOptions options) : I
             UiLog.StopFailed(logger, stopException);
         }
 
-        Program.Tell(exception is UserFacingException ? exception.Message : CouldNotStartMessage);
         app.Shutdown(1);
     }
 

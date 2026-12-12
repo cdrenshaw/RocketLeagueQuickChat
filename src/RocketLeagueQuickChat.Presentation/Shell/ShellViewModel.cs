@@ -41,7 +41,10 @@ public sealed partial class ShellViewModel(
     [RelayCommand]
     private void Open() => app.ShowWindow();
 
-    /// <summary>The player may be asked about unsaved changes first, so the window has to be there for that.</summary>
+    /// <summary>
+    /// The player may be asked about unsaved changes first, so the window has to be there for that. If they were already being
+    /// asked, that answer counts here too.
+    /// </summary>
     [RelayCommand]
     private async Task ExitAsync()
     {
@@ -50,7 +53,7 @@ public sealed partial class ShellViewModel(
             app.ShowWindow();
         }
 
-        if (await QuickChats.TryCloseEditorAsync())
+        if (await QuickChats.FinishClosingEditorAsync() && await QuickChats.TryCloseEditorAsync())
         {
             await app.ExitAsync();
         }

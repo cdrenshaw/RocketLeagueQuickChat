@@ -18,6 +18,19 @@ public sealed class FirstRunNoticeViewModelTests
         Assert.Equal(Disclosure.CurrentVersion, app.SettingsRepository.Stored.DisclosureAcceptedVersion);
     }
 
+    /// <summary>A button that goes gray under the player's finger takes the keyboard focus with it.</summary>
+    [Fact]
+    public void Its_button_stays_usable_while_the_answer_is_stored() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync(AppSettings.Default);
+
+        var accept = app.FirstRun.AcceptCommand.ExecuteAsync(null);
+
+        Assert.False(accept.IsCompleted);
+        Assert.True(app.FirstRun.AcceptCommand.CanExecute(null));
+        await accept;
+    });
+
     [Fact]
     public async Task It_stays_away_once_accepted()
     {

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -22,7 +23,7 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
     private readonly IDialogService dialogs;
     private readonly ILogger<KeyRecorderViewModel> recorderLogger;
     private readonly HashSet<Guid> beingDeleted = [];
-    private bool isClosingEditor;
+    private Task<bool> closing = Task.FromResult(true);
 
     public QuickChatListViewModel(
         QuickChatOverview overview,
@@ -58,11 +59,6 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
     [ObservableProperty]
     public partial bool IsEmpty { get; private set; }
 
-    /// <summary>There is room for one more.</summary>
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(AddCommand))]
-    public partial bool CanAdd { get; private set; }
-
     /// <summary>The quick chat being added or changed, or null.</summary>
     [ObservableProperty]
     public partial QuickChatEditorViewModel? Editor { get; private set; }
@@ -78,23 +74,14 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
     /// Closes the editor, asking about unsaved changes first. False when it has to stay open: the player went back to it, the
     /// save was refused, or the question is already on screen.
     /// </summary>
-    public async Task<bool> TryCloseEditorAsync()
-    {
-        if (isClosingEditor)
-        {
-            return false;
-        }
+    public Task<bool> TryCloseEditorAsync() =>
+        closing.IsCompleted ? closing = CloseEditorAfterAskingAsync() : Task.FromResult(false);
 
-        isClosingEditor = true;
-        try
-        {
-            return await CloseEditorAfterAskingAsync();
-        }
-        finally
-        {
-            isClosingEditor = false;
-        }
-    }
+    /// <summary>
+    /// Waits for the answer to a question that is already on screen. False when it keeps the editor open. True at once when
+    /// there is none.
+    /// </summary>
+    internal Task<bool> FinishClosingEditorAsync() => closing.IsCompleted ? Task.FromResult(true) : closing;
 
     internal void CloseEditor(QuickChatEditorViewModel editor)
     {
@@ -178,10 +165,15 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
         overview.Refresh();
     }
 
-    [RelayCommand(CanExecute = nameof(CanAdd))]
+    /// <summary>It can always be used, because a button that goes gray loses the keyboard focus and can't say why.</summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task AddAsync()
     {
-        if (await TryCloseEditorAsync())
+        if (Cards.Count >= QuickChatSet.MaxCount)
+        {
+            notice.ShowProblem(string.Create(CultureInfo.InvariantCulture, $"You can have up to {QuickChatSet.MaxCount} quick chats."));
+        }
+        else if (await TryCloseEditorAsync())
         {
             Open(null);
         }
@@ -278,7 +270,6 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
         }
 
         IsEmpty = Cards.Count == 0;
-        CanAdd = Cards.Count < QuickChatSet.MaxCount;
         Editor?.Refresh();
         MarkEdited();
     }

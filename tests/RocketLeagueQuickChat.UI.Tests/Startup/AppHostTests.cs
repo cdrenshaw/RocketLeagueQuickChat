@@ -90,11 +90,28 @@ public sealed class AppHostTests : IDisposable
             await host.StopAsync(TestContext.Current.CancellationToken);
             host.Services.GetRequiredService<StartupSequence>().Stop();
 
-            Assert.Equal(0, hotkeys.Status.Registered);
+            // The keys were given back: the thread that listens has ended.
+            Assert.Equal(HotkeyStatus.Initial, hotkeys.Status);
         }
 
         var log = string.Concat(Directory.GetFiles(Path.Combine(folder.Path, AppPaths.LogsFolderName)).Select(File.ReadAllText));
         Assert.Contains("Stopped", log, StringComparison.Ordinal);
+    }
+
+    /// <summary>Windows gives the app a few seconds, and the rest of the way out still has to work after that.</summary>
+    [DesktopFact]
+    public async Task When_Windows_shuts_down_it_stops_listening_at_once()
+    {
+        using var host = Build();
+        await host.StartAsync(TestContext.Current.CancellationToken);
+        var hotkeys = host.Services.GetRequiredService<IHotkeySource>();
+        var sequence = host.Services.GetRequiredService<StartupSequence>();
+        Assert.NotEqual(HotkeyStatus.Initial, hotkeys.Status);
+
+        sequence.StopForWindows();
+        Assert.Equal(HotkeyStatus.Initial, hotkeys.Status);
+
+        sequence.Stop();
     }
 
     private IHost Build() =>

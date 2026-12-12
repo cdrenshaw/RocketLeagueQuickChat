@@ -83,11 +83,13 @@ public sealed class QuickChatListViewModelTests
     public async Task There_is_room_for_two_hundred()
     {
         using var app = await Harness.StartAsync([.. Enumerable.Range(0, QuickChatSet.MaxCount).Select(i => TestChats.Chat($"Chat {i}", sortOrder: i))]);
-        Assert.False(app.List.AddCommand.CanExecute(null));
+
+        await app.List.AddCommand.ExecuteAsync(null);
+        Assert.Null(app.List.Editor);
+        Assert.Equal("You can have up to 200 quick chats.", app.Notice.Text);
 
         await app.Card("Chat 7").DeleteCommand.ExecuteAsync(null);
-
-        Assert.True(app.List.AddCommand.CanExecute(null));
+        Assert.NotNull(await app.AddAsync());
     }
 
     // Adding and editing
@@ -219,17 +221,40 @@ public sealed class QuickChatListViewModelTests
         app.Repository.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var close = app.List.TryCloseEditorAsync();
-        while (app.Dialogs.AskedCount == 0)
-        {
-            await Task.Yield();
-        }
-
+        Assert.Equal(1, app.Dialogs.AskedCount);
         editor.Message = "GG go everyone!";
         app.Repository.Gate.SetResult();
 
         Assert.True(await close);
         Assert.Equal(2, app.Dialogs.AskedCount);
         Assert.Equal("GG go everyone!", Assert.Single(app.Stored).Message);
+    });
+
+    [Fact]
+    public void Adding_twice_asks_once_and_opens_one_editor() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG"));
+        (await app.EditAsync("GG")).Message = "Changed";
+        app.Dialogs.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.Dialogs.Answer = SaveChoice.Discard;
+        List<QuickChatEditorViewModel?> editors = [];
+        app.List.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(QuickChatListViewModel.Editor))
+            {
+                editors.Add(app.List.Editor);
+            }
+        };
+
+        var first = app.List.AddCommand.ExecuteAsync(null);
+        Assert.True(app.List.AddCommand.CanExecute(null));
+        await app.List.AddCommand.ExecuteAsync(null);
+        app.Dialogs.Gate.SetResult();
+        await first;
+
+        Assert.Equal(1, app.Dialogs.AskedCount);
+        Assert.Equal([null, app.List.Editor], editors);
+        Assert.Equal("New quick chat", app.List.Editor?.Heading);
     });
 
     [Fact]

@@ -23,4 +23,5 @@ WPF has a built-in Fluent theme (`ThemeMode`), but in .NET 11:
 
 - WPF-UI is a third-party dependency. NuGetAudit and Dependabot watch it.
 - A few known WPF-UI issues have workarounds in the views: title-bar caption buttons (#1760), NumberBox caret jumps (#1770) and following theme changes (#1735).
+- The window follows the display scale but not the Windows *Text size* setting, which WPF doesn't apply by itself. Someone who needs larger text has to raise the display scale for now.
 - If the built-in Fluent theme becomes stable and complete, moving to it gets its own ADR.

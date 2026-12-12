@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using RocketLeagueQuickChat.Application.Tests.TestSupport;
+using RocketLeagueQuickChat.Domain.Keys;
 using RocketLeagueQuickChat.Presentation.Chats;
 using RocketLeagueQuickChat.Presentation.Tests.TestSupport;
 using RocketLeagueQuickChat.UI.Controls;
@@ -36,7 +37,7 @@ public sealed class KeyCaptureTests : IAsyncLifetime
         Assert.True(Recorder.IsRecording);
 
         // Still held: Windows repeats it.
-        Assert.True(Down(key));
+        Assert.True(capture.KeyDown(key, ModifierKeys.None, isRepeat: true));
         Assert.True(Recorder.IsRecording);
         Assert.True(Up(key));
 
@@ -52,7 +53,7 @@ public sealed class KeyCaptureTests : IAsyncLifetime
 
         Assert.True(Down(Key.F13));
         Assert.Equal(TestChats.F13, Recorder.Chord);
-        Assert.True(Down(Key.F13));
+        Assert.True(capture.KeyDown(Key.F13, ModifierKeys.None, isRepeat: true));
         Assert.Equal(0, released);
 
         Assert.True(Up(Key.F13));
@@ -84,6 +85,59 @@ public sealed class KeyCaptureTests : IAsyncLifetime
 
         // The next one is for the window.
         Assert.False(Down(Key.Escape));
+        Assert.Equal(0, released);
+    }
+
+    [Theory]
+    [InlineData(ModifierKeys.None, KeyModifiers.None)]
+    [InlineData(ModifierKeys.Control, KeyModifiers.Control)]
+    [InlineData(ModifierKeys.Alt, KeyModifiers.Alt)]
+    [InlineData(ModifierKeys.Shift, KeyModifiers.Shift)]
+    [InlineData(ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift, KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift)]
+    public void The_modifiers_held_with_the_key_belong_to_it(ModifierKeys held, KeyModifiers expected)
+    {
+        Recorder.StartCommand.Execute(null);
+
+        Assert.True(capture.KeyDown(Key.F13, held, isRepeat: false));
+
+        Assert.Equal(new KeyChord(VirtualKeys.F13, expected), Recorder.Chord);
+    }
+
+    /// <summary>Windows never sends it, so the quick chat would never be typed.</summary>
+    [Fact]
+    public void A_key_pressed_with_the_Windows_key_is_refused()
+    {
+        Recorder.StartCommand.Execute(null);
+
+        Assert.True(capture.KeyDown(Key.F13, ModifierKeys.Windows, isRepeat: false));
+
+        Assert.Null(Recorder.Chord);
+        Assert.Equal(KeyRecorderViewModel.WindowsKeyMessage, Recorder.Refusal);
+    }
+
+    [Fact]
+    public void A_key_held_since_before_the_recording_is_not_for_it()
+    {
+        Recorder.StartCommand.Execute(null);
+
+        Assert.True(capture.KeyDown(Key.N, ModifierKeys.Control, isRepeat: true));
+        Assert.True(capture.KeyUp(Key.N, ModifierKeys.Control));
+        Assert.True(Recorder.IsRecording);
+        Assert.Equal(0, released);
+
+        Assert.True(Down(Key.F13));
+        Assert.Equal(TestChats.F13, Recorder.Chord);
+    }
+
+    [Theory]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.Space)]
+    public void A_key_held_since_before_the_focus_came_here_starts_nothing(Key key)
+    {
+        Assert.True(capture.KeyDown(key, ModifierKeys.None, isRepeat: true));
+
+        Assert.False(Recorder.IsRecording);
+        Assert.False(Up(key));
     }
 
     [Theory]
@@ -93,7 +147,7 @@ public sealed class KeyCaptureTests : IAsyncLifetime
     {
         Recorder.StartCommand.Execute(null);
 
-        Assert.False(capture.KeyDown(Key.Tab, modifiers));
+        Assert.False(capture.KeyDown(Key.Tab, modifiers, isRepeat: false));
 
         Assert.False(Recorder.IsRecording);
         Assert.Null(Recorder.Chord);
@@ -104,7 +158,7 @@ public sealed class KeyCaptureTests : IAsyncLifetime
     {
         Recorder.StartCommand.Execute(null);
 
-        Assert.True(capture.KeyDown(Key.LeftCtrl, ModifierKeys.Control));
+        Assert.True(capture.KeyDown(Key.LeftCtrl, ModifierKeys.Control, isRepeat: false));
         Assert.StartsWith("Ctrl+", Recorder.Held, StringComparison.Ordinal);
         Assert.True(capture.KeyUp(Key.LeftCtrl, ModifierKeys.None));
         Assert.Equal("", Recorder.Held);
@@ -130,7 +184,7 @@ public sealed class KeyCaptureTests : IAsyncLifetime
         Assert.False(Down(Key.Tab));
         Assert.False(Down(Key.A));
         Assert.False(Up(Key.A));
-        Assert.False(capture.KeyDown(Key.Enter, ModifierKeys.Control));
+        Assert.False(capture.KeyDown(Key.Enter, ModifierKeys.Control, isRepeat: false));
         Assert.False(Recorder.IsRecording);
     }
 
@@ -160,7 +214,7 @@ public sealed class KeyCaptureTests : IAsyncLifetime
             reported == Key.ImeProcessed ? real : Key.None,
             reported == Key.DeadCharProcessed ? real : Key.None));
 
-    private bool Down(Key key) => capture.KeyDown(key, ModifierKeys.None);
+    private bool Down(Key key) => capture.KeyDown(key, ModifierKeys.None, isRepeat: false);
 
     private bool Up(Key key) => capture.KeyUp(key, ModifierKeys.None);
 }

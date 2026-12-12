@@ -20,6 +20,20 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        var ending = Run(args);
+
+        // Only now that nothing runs any more: no key types a message behind the box, and the player can start the app again
+        // while it's open.
+        if (ending.Message is not null)
+        {
+            _ = MessageBox.Show(ending.Message, AppName, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        return ending.ExitCode;
+    }
+
+    private static Ending Run(string[] args)
+    {
         IHost? host = null;
         IDisposable? guard = null;
         var mayDispose = true;
@@ -34,14 +48,9 @@ public static class Program
                 Thread.Sleep);
             var entry = gate.Enter(options, data);
             guard = entry.Guard;
-            if (entry.Message is not null)
-            {
-                Tell(entry.Message);
-            }
-
             if (guard is null)
             {
-                return entry.ExitCode;
+                return new Ending(entry.ExitCode, entry.Message);
             }
 
             var throttlingError = PowerThrottling.OptOut();
@@ -53,12 +62,11 @@ public static class Program
             using var lifetime = new AppLifetime(app, host, options);
             var exitCode = lifetime.Run();
             mayDispose = lifetime.Finish();
-            return exitCode;
+            return new Ending(exitCode, lifetime.Problem);
         }
         catch (UserFacingException exception)
         {
-            Tell(exception.Message);
-            return 1;
+            return new Ending(1, exception.Message);
         }
         catch (Exception exception)
         {
@@ -67,8 +75,7 @@ public static class Program
                 UiLog.StartFailed(LoggerOf(host), exception);
             }
 
-            Tell(host is null ? "RL Quick Chat couldn't start." : AppLifetime.CouldNotStartMessage);
-            return 1;
+            return new Ending(1, host is null ? "RL Quick Chat couldn't start." : AppLifetime.CouldNotStartMessage);
         }
         finally
         {
@@ -81,10 +88,6 @@ public static class Program
             guard?.Dispose();
         }
     }
-
-    /// <summary>For before the window exists, and for when it never will.</summary>
-    internal static void Tell(string message) =>
-        _ = MessageBox.Show(message, AppName, MessageBoxButton.OK, MessageBoxImage.Warning);
 
     private static void LogFailures(IHost host, int throttlingError)
     {
@@ -104,4 +107,8 @@ public static class Program
 
     private static ILogger LoggerOf(IHost host) =>
         host.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!);
+
+    /// <param name="ExitCode">For whoever started the app.</param>
+    /// <param name="Message">What to tell the player, if anything.</param>
+    private sealed record Ending(int ExitCode, string? Message);
 }

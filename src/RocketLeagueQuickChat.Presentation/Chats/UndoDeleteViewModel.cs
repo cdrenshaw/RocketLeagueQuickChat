@@ -78,9 +78,15 @@ public sealed partial class UndoDeleteViewModel : ObservableObject, IDisposable
         Update();
     }
 
-    [RelayCommand]
+    /// <summary>It ignores a second press while it's busy, instead of being disabled and losing the keyboard focus.</summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task UndoAsync()
     {
+        if (isUndoing)
+        {
+            return;
+        }
+
         isUndoing = true;
         timer.Stop();
         List<string> news = [];

@@ -83,6 +83,8 @@ public sealed partial class KeyRecorderViewModel : ObservableObject
             return;
         }
 
+        // Emptied first, so that a screen reader also says it when the same key is refused again.
+        Refusal = null;
         var chord = new KeyChord(key, modifiers);
         Refusal = isWindowsKeyDown ? WindowsKeyMessage : WhyNot(chord);
         if (Refusal is null)

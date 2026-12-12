@@ -63,7 +63,7 @@ public sealed partial class StatusViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string TrayText { get; private set; } = "";
 
-    /// <summary>"Quick chats on".</summary>
+    /// <summary>The master switch: "Quick chats", on or off.</summary>
     public SwitchViewModel Enabled { get; }
 
     /// <summary>"Listen in every app". Its caution follows the setting, so it also shows while quick chats are paused.</summary>

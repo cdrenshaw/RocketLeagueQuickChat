@@ -24,7 +24,7 @@ internal sealed class KeyRecorder : Button
         Unloaded += OnUnloaded;
     }
 
-    /// <summary>The key that ended the recording has come up.</summary>
+    /// <summary>The key that was picked has come up.</summary>
     public event EventHandler? KeyReleased;
 
     /// <summary>Takes the keyboard and records. Does nothing when this window isn't the one in use.</summary>
@@ -50,13 +50,13 @@ internal sealed class KeyRecorder : Button
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
-        e.Handled |= capture.KeyDown(RealKey(e), e.KeyboardDevice.Modifiers);
+        e.Handled |= capture.KeyDown(RealKey(e), Modifiers(e), e.IsRepeat);
     }
 
     protected override void OnPreviewKeyUp(KeyEventArgs e)
     {
         base.OnPreviewKeyUp(e);
-        e.Handled |= capture.KeyUp(RealKey(e), e.KeyboardDevice.Modifiers);
+        e.Handled |= capture.KeyUp(RealKey(e), Modifiers(e));
     }
 
     protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
@@ -64,6 +64,12 @@ internal sealed class KeyRecorder : Button
         base.OnLostKeyboardFocus(e);
         capture.Forget();
     }
+
+    /// <summary>WPF has a flag for the Windows key, but never sets it.</summary>
+    private static ModifierKeys Modifiers(KeyEventArgs e) =>
+        e.KeyboardDevice.IsKeyDown(Key.LWin) || e.KeyboardDevice.IsKeyDown(Key.RWin)
+            ? e.KeyboardDevice.Modifiers | ModifierKeys.Windows
+            : e.KeyboardDevice.Modifiers;
 
     private static Key RealKey(KeyEventArgs e) => KeyCapture.RealKey(e.Key, e.SystemKey, e.ImeProcessedKey, e.DeadCharProcessedKey);
 

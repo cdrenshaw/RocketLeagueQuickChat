@@ -7,8 +7,8 @@ namespace RocketLeagueQuickChat.UI.Controls;
 /// <summary>
 /// Turns key events into what the recorder understands. The key that starts or ends a recording is still down at that
 /// moment, so it's swallowed until it comes up: otherwise it would go on to type into the message box, or start another
-/// recording. It doesn't trust the events' repeat flag, which is also set for a key held since before the window was in
-/// front.
+/// recording. The events' repeat flag can't tell which key that is, because it's also set for a key held since before the
+/// window was in front. It's only good for ignoring such a key: whatever it was pressed for, it wasn't this.
 /// </summary>
 internal sealed class KeyCapture
 {
@@ -17,7 +17,7 @@ internal sealed class KeyCapture
     /// <summary>The recording this capture feeds.</summary>
     public KeyRecorderViewModel? Recorder { get; set; }
 
-    /// <summary>The key that ended the recording has come up, so the keyboard is the player's again.</summary>
+    /// <summary>The key that was picked has come up, so the keyboard is the player's again.</summary>
     public event EventHandler? Released;
 
     /// <summary>The real key. WPF puts it elsewhere for Alt combinations, dead keys and input methods.</summary>
@@ -30,7 +30,7 @@ internal sealed class KeyCapture
     };
 
     /// <summary>A key went down, or repeats. True when nobody else may have it.</summary>
-    public bool KeyDown(Key key, ModifierKeys modifiers)
+    public bool KeyDown(Key key, ModifierKeys modifiers, bool isRepeat)
     {
         if (swallowed != Key.None && key == swallowed)
         {
@@ -49,8 +49,12 @@ internal sealed class KeyCapture
                 return false;
             }
 
-            swallowed = key;
-            recorder.StartCommand.Execute(null);
+            if (!isRepeat)
+            {
+                swallowed = key;
+                recorder.StartCommand.Execute(null);
+            }
+
             return true;
         }
 
@@ -68,7 +72,7 @@ internal sealed class KeyCapture
         }
 
         var virtualKey = KeyInterop.VirtualKeyFromKey(key);
-        if (virtualKey is > 0 and <= ushort.MaxValue)
+        if (!isRepeat && virtualKey is > 0 and <= ushort.MaxValue)
         {
             recorder.Press((ushort)virtualKey, From(modifiers), modifiers.HasFlag(ModifierKeys.Windows));
             if (!recorder.IsRecording)
@@ -86,7 +90,9 @@ internal sealed class KeyCapture
         if (swallowed != Key.None && key == swallowed)
         {
             swallowed = Key.None;
-            if (Recorder is { IsRecording: false })
+
+            // Escape ends a recording without a key.
+            if (key != Key.Escape && Recorder is { IsRecording: false })
             {
                 Released?.Invoke(this, EventArgs.Empty);
             }

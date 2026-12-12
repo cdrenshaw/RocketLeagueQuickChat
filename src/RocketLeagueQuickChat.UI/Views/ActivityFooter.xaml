@@ -29,15 +29,19 @@
                 MaxHeight="440"
                 Margin="8"
                 Padding="16"
-                AutomationProperties.Name="Activity"
                 Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"
                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                 BorderThickness="1"
                 CornerRadius="8"
-                Focusable="True"
-                FocusVisualStyle="{x:Null}"
+                KeyDown="OnPanelShortcut"
                 PreviewKeyDown="OnPanelKeyDown">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <!-- It takes the keyboard focus, so that the arrow keys scroll it. -->
+                <ScrollViewer
+                    x:Name="Scroller"
+                    AutomationProperties.Name="Activity"
+                    Focusable="True"
+                    FocusVisualStyle="{x:Null}"
+                    VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Text="Activity" />
                         <TextBlock

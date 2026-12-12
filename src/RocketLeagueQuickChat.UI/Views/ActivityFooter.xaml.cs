@@ -12,7 +12,7 @@ internal sealed partial class ActivityFooter : UserControl
     private void OnOpen(object sender, RoutedEventArgs e)
     {
         Panel.IsOpen = true;
-        _ = PanelContent.Focus();
+        _ = Scroller.Focus();
     }
 
     private void OnPanelKeyDown(object sender, KeyEventArgs e)
@@ -23,6 +23,13 @@ internal sealed partial class ActivityFooter : UserControl
             e.Handled = true;
         }
     }
+
+    /// <summary>
+    /// The window's shortcuts wait until the panel is closed. An editor opened behind it would lose the keyboard again when it
+    /// closes.
+    /// </summary>
+    private void OnPanelShortcut(object sender, KeyEventArgs e) =>
+        e.Handled |= e.KeyboardDevice.Modifiers == ModifierKeys.Control;
 
     private void OnClosed(object? sender, EventArgs e)
     {

@@ -64,6 +64,6 @@ internal sealed class InstanceGate(Func<IDisposable?> tryAcquire, Func<bool> sig
 
     /// <param name="Guard">Not null: this copy runs, and holds it to the end.</param>
     /// <param name="ExitCode">For a copy that doesn't run.</param>
-    /// <param name="Message">What to tell the player first, if anything.</param>
+    /// <param name="Message">For a copy that doesn't run: what to tell the player, if anything.</param>
     internal sealed record Entry(IDisposable? Guard, int ExitCode, string? Message);
 }

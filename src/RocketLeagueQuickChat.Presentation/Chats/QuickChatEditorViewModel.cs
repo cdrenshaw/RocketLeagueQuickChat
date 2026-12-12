@@ -181,11 +181,14 @@ public sealed partial class QuickChatEditorViewModel : ObservableObject
         ShowKeyWarning();
     }
 
-    /// <summary>Saves, then closes, unless there's something left to read or the player has gone on editing meanwhile.</summary>
-    [RelayCommand]
+    /// <summary>
+    /// Saves, then closes, unless there's something left to read or the player has gone on editing meanwhile. It ignores a
+    /// second press while it's busy, instead of being disabled: a button that goes gray loses the keyboard focus.
+    /// </summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task SaveAsync()
     {
-        if (await StoreAsync() && SavedWarning is null && !IsDirty)
+        if (saving.IsCompleted && await StoreAsync() && SavedWarning is null && !IsDirty)
         {
             list.CloseEditor(this);
         }
@@ -195,7 +198,8 @@ public sealed partial class QuickChatEditorViewModel : ObservableObject
     [RelayCommand]
     private void Cancel() => list.CloseEditor(this);
 
-    [RelayCommand]
+    /// <summary>The list ignores a second press.</summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private Task DeleteAsync() => Id is { } id ? list.DeleteAsync(id) : Task.CompletedTask;
 
     private async Task<bool> StoreAsync(QuickChatDraft draft)

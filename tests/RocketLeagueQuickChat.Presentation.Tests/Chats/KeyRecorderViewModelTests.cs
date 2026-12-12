@@ -134,6 +134,26 @@ public sealed class KeyRecorderViewModelTests
         Assert.Equal("F13", recorder.Text);
     }
 
+    /// <summary>A screen reader hears only changes.</summary>
+    [Fact]
+    public void The_same_refusal_twice_is_a_change_both_times()
+    {
+        List<string?> said = [];
+        recorder.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(KeyRecorderViewModel.Refusal))
+            {
+                said.Add(recorder.Refusal);
+            }
+        };
+        Start();
+
+        recorder.Press(Taken.Key, KeyModifiers.None, isWindowsKeyDown: false);
+        recorder.Press(Taken.Key, KeyModifiers.None, isWindowsKeyDown: false);
+
+        Assert.Equal(["F4 is already used by \"GG\".", null, "F4 is already used by \"GG\"."], said);
+    }
+
     [Fact]
     public void Held_modifiers_show_while_no_key_is_down()
     {

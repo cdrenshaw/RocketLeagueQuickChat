@@ -19,7 +19,8 @@ internal static class WindowStates
         ["list"] = ListAsync,
         ["adding"] = AddingAsync,
         ["editing"] = EditingAsync,
-        ["problems"] = ProblemsAsync,
+        ["not saved"] = NotSavedAsync,
+        ["nothing typed"] = NothingTypedAsync,
         ["after a delete"] = AfterDeleteAsync,
     };
 
@@ -64,8 +65,8 @@ internal static class WindowStates
         return app;
     }
 
-    /// <summary>An editor with every message it has, and a notice.</summary>
-    private static async Task<Harness> ProblemsAsync()
+    /// <summary>Saving failed, the chat has no key yet, and the key just tried is taken. It still listens for another.</summary>
+    private static async Task<Harness> NotSavedAsync()
     {
         var app = await Harness.StartAsync(TestChats.Chat("GG go!", TestChats.F13), TestChats.Chat("Nice shot!", TestChats.F14, sortOrder: 1));
         var editor = await app.EditAsync("GG go!");
@@ -74,7 +75,14 @@ internal static class WindowStates
         await editor.SaveCommand.ExecuteAsync(null);
         editor.Key.StartCommand.Execute(null);
         editor.Key.Press(TestChats.F14.Key, KeyModifiers.None, isWindowsKeyDown: false);
-        editor.Message = "";
+        return app;
+    }
+
+    /// <summary>The message is missing, and there is a notice about something else.</summary>
+    private static async Task<Harness> NothingTypedAsync()
+    {
+        var app = await Harness.StartAsync();
+        var editor = await app.AddAsync();
         await editor.SaveCommand.ExecuteAsync(null);
         app.Notice.ShowProblem("The disk is full.");
         return app;

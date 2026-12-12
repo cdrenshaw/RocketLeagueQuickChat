@@ -159,6 +159,45 @@ public sealed class QuickChatEditorViewModelTests
         Assert.Null(editor.SavedWarning);
     }
 
+    /// <summary>The last check knows only the key it had before, and that one is free now as far as this editor can tell.</summary>
+    [Fact]
+    public async Task A_warning_about_a_new_key_outlives_what_the_last_check_saw()
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG", TestChats.F13));
+        app.Hotkeys.ProbeResults[TestChats.F13] = ProbeResult.InUse;
+        app.Hotkeys.ProbeResults[TestChats.F14] = ProbeResult.InUse;
+        await app.Overview.CheckKeysAsync();
+        var editor = await app.EditAsync("GG");
+        editor.Key.Chord = TestChats.F14;
+
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.Same(editor, app.List.Editor);
+        Assert.StartsWith("Saved. Another app is using F14", editor.SavedWarning, StringComparison.Ordinal);
+    }
+
+    /// <summary>The warning is there to be read, so the second press must neither save again nor close the editor.</summary>
+    [Fact]
+    public void A_second_press_during_a_save_is_ignored() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync();
+        app.Hotkeys.ProbeResults[TestChats.F13] = ProbeResult.InUse;
+        var editor = await app.AddAsync();
+        editor.Message = "GG";
+        editor.Key.Chord = TestChats.F13;
+        app.Repository.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var save = editor.SaveCommand.ExecuteAsync(null);
+        Assert.True(editor.SaveCommand.CanExecute(null));
+        await editor.SaveCommand.ExecuteAsync(null);
+        app.Repository.Gate.SetResult();
+        await save;
+
+        Assert.Single(app.Repository.Calls, "SaveAsync");
+        Assert.Same(editor, app.List.Editor);
+        Assert.StartsWith("Saved. Another app is using F13", editor.SavedWarning, StringComparison.Ordinal);
+    });
+
     [Fact]
     public async Task A_warning_already_under_the_key_is_not_repeated()
     {

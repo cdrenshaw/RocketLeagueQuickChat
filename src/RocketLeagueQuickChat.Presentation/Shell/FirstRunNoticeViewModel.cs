@@ -33,7 +33,8 @@ public sealed partial class FirstRunNoticeViewModel : ObservableObject, IDisposa
 
     public void Dispose() => overview.Changed -= OnOverviewChanged;
 
-    [RelayCommand]
+    /// <summary>Accepting twice changes nothing, and a button that goes gray meanwhile would lose the keyboard focus.</summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task AcceptAsync()
     {
         _ = await calls.TryAsync(() => settings.AcceptDisclosureAsync(CancellationToken.None));

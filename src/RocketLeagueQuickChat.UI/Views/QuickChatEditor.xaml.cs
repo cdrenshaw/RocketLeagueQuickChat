@@ -93,14 +93,17 @@ internal sealed partial class QuickChatEditor : UserControl
         _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => problem.BringIntoView());
     }
 
-    /// <summary>On to the message, but only after a key was picked: a cancelled recording leaves the focus where it is.</summary>
+    /// <summary>A key was picked, so on to the message.</summary>
     private void OnKeyReleased(object? sender, EventArgs e)
     {
-        if (editor is { Key.HasChord: true } && Recorder.IsKeyboardFocused)
+        if (Recorder.IsKeyboardFocused)
         {
             FocusMessage();
         }
     }
+
+    /// <summary>Before the button removes the key and goes gray, which would leave the keyboard focus nowhere.</summary>
+    private void OnRemoveKey(object sender, RoutedEventArgs e) => _ = Recorder.Focus();
 
     private void FocusMessage()
     {

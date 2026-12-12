@@ -37,7 +37,7 @@ internal sealed partial class QuickChatList : UserControl
     /// <summary>Before the list box, which would use Space and Enter to select.</summary>
     private void OnListKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.IsRepeat || Keyboard.Modifiers != ModifierKeys.None || CardOf(e) is not { } card)
+        if (e.IsRepeat || e.KeyboardDevice.Modifiers != ModifierKeys.None || CardOf(e) is not { } card)
         {
             return;
         }

@@ -50,6 +50,16 @@ internal sealed partial class MainWindow : FluentWindow
     }
 
     /// <summary>
+    /// Enter counts once for each press. Held a moment too long, it would go on to answer the question or press the button
+    /// that it has just brought up.
+    /// </summary>
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        e.Handled |= e is { Key: Key.Enter, IsRepeat: true };
+    }
+
+    /// <summary>
     /// Esc closes the editor, asking first if something changed. Whatever has its own use for Esc gets it before this, and a
     /// question on screen comes first.
     /// </summary>

@@ -33,30 +33,47 @@
                             Margin="8,0,0,0"
                             VerticalAlignment="Stretch"
                             AutomationProperties.Name="Remove the key"
+                            Click="OnRemoveKey"
                             Command="{Binding Key.ClearCommand}"
                             Icon="{ui:SymbolIcon Dismiss16}"
                             ToolTip="Remove the key" />
                     </Grid>
+                    <TextBlock Margin="0,6,0,0" Text="Nothing happening? Another app may already be using that key.">
+                        <TextBlock.Style>
+                            <Style BasedOn="{StaticResource Caption}" TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Key.IsRecording}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Setter Property="controls:Announce.Text" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <TextBlock Style="{StaticResource FieldProblem}" Text="{Binding Key.Refusal}" />
                     <TextBlock x:Name="KeyProblem" Style="{StaticResource FieldProblem}" Text="{Binding KeyProblem}" />
                     <TextBlock Style="{StaticResource FieldCaution}" Text="{Binding KeyWarning}" />
 
                     <TextBlock Margin="0,20,0,6" Style="{StaticResource FieldLabel}" Text="Chat" />
-                    <UniformGrid AutomationProperties.Name="Chat" Rows="1">
+                    <UniformGrid Rows="1">
                         <RadioButton
                             Margin="0,0,4,0"
+                            AutomationProperties.Name="All chat"
                             Content="All"
                             GroupName="Channel"
                             IsChecked="{Binding Channel, Converter={StaticResource IsChoice}, ConverterParameter={x:Static chats:Channel.All}}"
                             Style="{StaticResource Choice}" />
                         <RadioButton
                             Margin="4,0"
+                            AutomationProperties.Name="Team chat"
                             Content="Team"
                             GroupName="Channel"
                             IsChecked="{Binding Channel, Converter={StaticResource IsChoice}, ConverterParameter={x:Static chats:Channel.Team}}"
                             Style="{StaticResource Choice}" />
                         <RadioButton
                             Margin="4,0,0,0"
+                            AutomationProperties.Name="Party chat"
                             Content="Party"
                             GroupName="Channel"
                             IsChecked="{Binding Channel, Converter={StaticResource IsChoice}, ConverterParameter={x:Static chats:Channel.Party}}"

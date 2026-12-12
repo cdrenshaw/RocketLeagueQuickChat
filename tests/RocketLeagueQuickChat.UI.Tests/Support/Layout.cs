@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using RocketLeagueQuickChat.Infrastructure;
@@ -37,4 +38,8 @@ internal static class Layout
             .OfType<UIElement>()
             .Where(child => child.Visibility == Visibility.Visible)
             .SelectMany(child => Shown(child).Prepend(child));
+
+    /// <summary>Every text in it that isn't hidden.</summary>
+    public static IReadOnlyList<string> Texts(DependencyObject parent) =>
+        [.. Shown(parent).OfType<TextBlock>().Select(t => t.Text).Where(t => t.Length > 0)];
 }

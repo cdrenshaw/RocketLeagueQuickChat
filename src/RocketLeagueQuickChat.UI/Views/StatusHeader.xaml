@@ -11,8 +11,7 @@
                 <ui:ToggleSwitch
                     Margin="16,0,0,0"
                     VerticalAlignment="Center"
-                    AutomationProperties.Name="Quick chats on"
-                    Content="Quick chats on"
+                    Content="Quick chats"
                     DockPanel.Dock="Right"
                     IsChecked="{Binding Enabled.IsOn}" />
                 <ui:SymbolIcon
