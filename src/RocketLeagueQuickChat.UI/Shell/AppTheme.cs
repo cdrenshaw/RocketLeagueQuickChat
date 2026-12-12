@@ -11,6 +11,19 @@ internal sealed class AppTheme
 {
     private const WindowBackdropType Backdrop = WindowBackdropType.Mica;
 
+    /// <summary>
+    /// In a contrast theme WPF-UI makes every level the same pure red, and keeps the accent color it had. The text color is
+    /// right for each: the views always say the same thing with a symbol, a word or a thicker border too.
+    /// </summary>
+    private static readonly string[] MeaningfulBrushes =
+    [
+        "AccentTextFillColorPrimaryBrush",
+        "SystemFillColorAttentionBrush",
+        "SystemFillColorSuccessBrush",
+        "SystemFillColorCautionBrush",
+        "SystemFillColorCriticalBrush",
+    ];
+
     private Theme theme = Theme.System;
     private Window? window;
 
@@ -57,6 +70,27 @@ internal sealed class AppTheme
         else
         {
             ApplicationThemeManager.Apply(theme == Theme.Light ? ApplicationTheme.Light : ApplicationTheme.Dark, Backdrop);
+        }
+
+        UseReadableBrushes(System.Windows.Application.Current.Resources, SystemParameters.HighContrast);
+    }
+
+    /// <summary>
+    /// The application's own entries win over the theme's. WPF-UI sets the accent and attention brushes there too, at every
+    /// change.
+    /// </summary>
+    internal static void UseReadableBrushes(ResourceDictionary resources, bool isHighContrast)
+    {
+        foreach (var key in MeaningfulBrushes)
+        {
+            if (isHighContrast)
+            {
+                resources[key] = SystemColors.WindowTextBrush;
+            }
+            else if (ReferenceEquals(resources[key], SystemColors.WindowTextBrush))
+            {
+                resources.Remove(key);
+            }
         }
     }
 

@@ -40,6 +40,9 @@ public sealed partial class UndoDeleteViewModel : ObservableObject, IDisposable
         timer = new UiTimer(time, dispatcher, Dismiss);
     }
 
+    /// <summary>This quick chat is in the list again. After an undo of several, the last one.</summary>
+    internal event EventHandler<Guid>? Restored;
+
     [ObservableProperty]
     public partial bool IsOpen { get; private set; }
 
@@ -81,12 +84,14 @@ public sealed partial class UndoDeleteViewModel : ObservableObject, IDisposable
         isUndoing = true;
         timer.Stop();
         List<string> news = [];
+        Guid? last = null;
         foreach (var chat in deleted.ToArray())
         {
             try
             {
                 var restored = await service.RestoreAsync(chat, CancellationToken.None);
                 _ = deleted.Remove(chat);
+                last = chat.Id;
                 news.AddRange(restored.Warnings.Select(w => $"\"{chat.Label}\": {w.Message}"));
             }
             catch (Exception exception)
@@ -110,6 +115,10 @@ public sealed partial class UndoDeleteViewModel : ObservableObject, IDisposable
         overview.Refresh();
         isUndoing = false;
         Update();
+        if (last is { } id)
+        {
+            Restored?.Invoke(this, id);
+        }
     }
 
     private void Update()

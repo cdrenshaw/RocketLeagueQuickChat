@@ -1,0 +1,56 @@
+# Manual checklist
+
+What only a person at the PC can check: that the game takes what the app types, and that the window is pleasant to use. Run it after a change to the input engine or the window, and on the installed app before a release.
+
+Only a person starts these checks. They press real keys, so close anything that stray text and Enter could harm.
+
+## Before you start
+
+- Use a data folder of your own for the run, as `CLAUDE.md` shows, or your own quick chats are the test data.
+- In the controller's software, map a button to a key. F13 to F24 are best.
+- In Rocket League, Text Chat is set to Allow All, and the key you picked is unbound.
+- **Activity** in the window says what each press did. The log is in the data folder, under `logs`.
+
+## In Notepad
+
+Turn on **Listen in every app** in the ⋯ menu for these, and turn it off again after them.
+
+| # | Do this | Expect |
+|---|---|---|
+| N1 | Add a quick chat: press the controller button, then type "GG go!" | The button's key shows up, and the message box gets the focus |
+| N2 | In Notepad, press the button | "tGG go!" and a new line. The "t" is the chat key, which the game would use up. |
+| N3 | Type a few letters by hand | They come out as usual: no key is stuck |
+| N4 | Turn Caps Lock on, press the button, and turn it off | The message has the same upper and lower case |
+
+## In the game
+
+Use a private match or free play.
+
+| # | Do this | Expect |
+|---|---|---|
+| C1 | Press the button | The message posts, and Activity says it was typed |
+| C2 | Send a few different messages while driving | No missing or extra letters, right case, and the car doesn't react |
+| C3 | Switch to another window in the middle of a long message | No Enter, nothing more typed, and no stuck key. Chat may stay open in the game. |
+| C4 | Hold Ctrl in the middle of a long message | Typing stops. Chat closes once Ctrl is up, and the Start menu stays closed. |
+| C5 | Repeat C2 and C3 in fullscreen, borderless and windowed mode | The same |
+| C6 | On the installed app, started with Windows: repeat C1 and C2 without opening the window | The same |
+| C7 | Press several buttons in quick succession | The extra ones are skipped, Activity says so, and no letter reaches the car |
+| C8 | Post a message of 250 characters | It posts whole. If the game cuts it, `QuickChat.MaxMessageLength` must match. |
+| C9 | At 60 frames per second, post "GG" and "Nooo" while moving the stick | They post exactly |
+| C10 | Turn Caps Lock on with the game in front, then press the button | The case is right |
+| C11 | Send a message of two or more parts (about 60 characters) while moving the stick | The parts are in order and none is missing |
+| C12 | Set a chat to Insert or Home in the game and in the app, then use it | Chat opens |
+| C13 | Bring up a Windows administrator prompt during a long message, then go back | No key is stuck, and the next press works |
+| C14 | Leave the app in the tray for several minutes, then press the button | It types as fast as before: compare the times in the log |
+
+## The window
+
+| # | Do this | Expect |
+|---|---|---|
+| W1 | Switch Windows between light and dark | The window follows at once |
+| W2 | Turn on a Windows contrast theme | Everything stays readable, and you can still see what's selected |
+| W3 | Add, edit and delete a quick chat with the keyboard only | You always see where you are, and Undo can be reached |
+| W4 | Do the same with Narrator on | Every button has a name, and problems are read out when they appear |
+| W5 | Close the window, then start the app again | The window comes back, and there is still one tray icon |
+| W6 | Change a message, then choose **Exit** in the tray menu | It asks about the change before it exits |
+| W7 | Make the window as small as it goes, with the editor open | Save and Cancel stay in view, and the rest scrolls |

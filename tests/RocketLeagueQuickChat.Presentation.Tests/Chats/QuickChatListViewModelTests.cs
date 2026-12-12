@@ -391,6 +391,18 @@ public sealed class QuickChatListViewModelTests
     }
 
     [Fact]
+    public async Task Undo_puts_the_focus_on_what_came_back()
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("One", sortOrder: 0), TestChats.Chat("Two", sortOrder: 1));
+        await app.Card("Two").DeleteCommand.ExecuteAsync(null);
+        var focus = Focus(app);
+
+        await app.Undo.UndoCommand.ExecuteAsync(null);
+
+        Assert.Equal([app.Card("Two")], focus);
+    }
+
+    [Fact]
     public async Task Deleting_the_last_card_moves_the_focus_up_and_then_to_add()
     {
         using var app = await Harness.StartAsync(TestChats.Chat("One", sortOrder: 0), TestChats.Chat("Two", sortOrder: 1));

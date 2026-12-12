@@ -35,6 +35,7 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
         ILogger<KeyRecorderViewModel> recorderLogger)
     {
         ArgumentNullException.ThrowIfNull(overview);
+        ArgumentNullException.ThrowIfNull(undo);
 
         this.overview = overview;
         this.service = service;
@@ -45,6 +46,7 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
         this.dialogs = dialogs;
         this.recorderLogger = recorderLogger;
         overview.Changed += OnOverviewChanged;
+        undo.Restored += OnRestored;
         Refresh();
     }
 
@@ -68,6 +70,7 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
     public void Dispose()
     {
         overview.Changed -= OnOverviewChanged;
+        undo.Restored -= OnRestored;
         Editor?.Key.Cancel();
     }
 
@@ -242,6 +245,9 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
         Editor = editor;
         MarkEdited();
     }
+
+    /// <summary>The Undo button had the focus, and it's gone.</summary>
+    private void OnRestored(object? sender, Guid id) => FocusRequested?.Invoke(this, Cards.FirstOrDefault(c => c.Id == id));
 
     private void OnOverviewChanged(object? sender, EventArgs e) => Refresh();
 

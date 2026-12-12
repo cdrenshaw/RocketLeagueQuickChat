@@ -23,7 +23,7 @@ internal sealed class TrayIcon(AppTheme theme, ILogger<TrayIcon> logger) : IDisp
         shell = viewModel;
         icon = new TaskbarIcon
         {
-            IconSource = new BitmapImage(new Uri("pack://application:,,,/Assets/app.ico")),
+            IconSource = new BitmapImage(new Uri("pack://application:,,,/RLQC;component/Assets/app.ico")),
             ToolTipText = shell.Status.TrayText,
             LeftClickCommand = shell.OpenCommand,
             NoLeftClickDelay = true,

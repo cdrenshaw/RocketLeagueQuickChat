@@ -23,6 +23,10 @@
         <Compile Include="..\RocketLeagueQuickChat.Infrastructure.Tests\Support\TempFolder.cs" LinkBase="Support" />
         <Compile Include="..\RocketLeagueQuickChat.Infrastructure.Windows.Tests\Support\DesktopFactAttribute.cs" LinkBase="Support" />
         <Compile Include="..\RocketLeagueQuickChat.Infrastructure.Windows.Tests\Support\DesktopTests.cs" LinkBase="Support" />
+        <Compile Include="..\RocketLeagueQuickChat.Application.Tests\Fakes\*.cs" LinkBase="Fakes" />
+        <Compile Include="..\RocketLeagueQuickChat.Application.Tests\TestSupport\TestChats.cs" LinkBase="TestSupport" />
+        <Compile Include="..\RocketLeagueQuickChat.Application.Tests\TestSupport\TestWindows.cs" LinkBase="TestSupport" />
+        <Compile Include="..\RocketLeagueQuickChat.Presentation.Tests\TestSupport\*.cs" LinkBase="TestSupport" />
     </ItemGroup>
 
 </Project>

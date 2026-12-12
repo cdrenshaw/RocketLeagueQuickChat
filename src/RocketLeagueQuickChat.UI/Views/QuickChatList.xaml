@@ -1,0 +1,147 @@
+<UserControl
+    x:Class="RocketLeagueQuickChat.UI.Views.QuickChatList"
+    x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <UserControl.Resources>
+        <Style x:Key="CardContainer" TargetType="ListBoxItem">
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}" />
+            <Setter Property="AutomationProperties.HelpText" Value="Enter edits it, Space turns it on or off, Delete deletes it." />
+            <Setter Property="AutomationProperties.ItemStatus" Value="{Binding Problem, TargetNullValue=''}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+            <Setter Property="ContextMenu">
+                <Setter.Value>
+                    <ContextMenu>
+                        <MenuItem Command="{Binding EditCommand}" Header="_Edit" InputGestureText="Enter" />
+                        <MenuItem Command="{Binding DuplicateCommand}" Header="D_uplicate" />
+                        <MenuItem Command="{Binding DeleteCommand}" Header="_Delete" InputGestureText="Del" />
+                    </ContextMenu>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border
+                            x:Name="Surface"
+                            Padding="12,10"
+                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsBeingEdited}" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                <Setter TargetName="Surface" Property="BorderThickness" Value="2" />
+                                <Setter TargetName="Surface" Property="Padding" Value="11,9" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <ListBox
+            x:Name="List"
+            Background="Transparent"
+            BorderThickness="0"
+            AutomationProperties.Name="Quick chats"
+            Focusable="False"
+            ItemContainerStyle="{StaticResource CardContainer}"
+            ItemsSource="{Binding Cards}"
+            KeyboardNavigation.TabNavigation="Once"
+            MouseLeftButtonUp="OnListClick"
+            PreviewKeyDown="OnListKeyDown">
+            <ListBox.Template>
+                <!-- No scroll viewer of its own: it scrolls with everything above it. -->
+                <ControlTemplate TargetType="ListBox">
+                    <ItemsPresenter />
+                </ControlTemplate>
+            </ListBox.Template>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" MinWidth="76" />
+                            <ColumnDefinition Width="84" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Border Style="{StaticResource KeyCap}">
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                FontWeight="SemiBold"
+                                Text="{Binding KeyText}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasKey}" Value="False">
+                                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+
+                        <StackPanel
+                            Grid.Column="1"
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal">
+                            <ui:SymbolIcon Margin="0,0,6,0" Style="{StaticResource ChannelIcon}" />
+                            <TextBlock Style="{StaticResource BodyLine}" Text="{Binding Channel}" />
+                        </StackPanel>
+
+                        <TextBlock
+                            Grid.Column="2"
+                            Margin="12,0"
+                            VerticalAlignment="Center"
+                            FontSize="15"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Text="{Binding Message}"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTip="{Binding Message}" />
+
+                        <!-- The card's Space key turns it on or off, so Tab goes from the list straight to what follows. -->
+                        <ui:ToggleSwitch
+                            Grid.Column="3"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{Binding Name}"
+                            Focusable="False"
+                            IsChecked="{Binding Enabled.IsOn}" />
+
+                        <StackPanel
+                            Grid.Row="1"
+                            Grid.ColumnSpan="4"
+                            Margin="0,8,0,0"
+                            Orientation="Horizontal"
+                            Visibility="{Binding Problem, Converter={StaticResource VisibleWhen}}">
+                            <ui:SymbolIcon
+                                Margin="0,0,6,0"
+                                FontSize="16"
+                                Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                Symbol="Warning16" />
+                            <TextBlock Style="{StaticResource BodyLine}" Text="{Binding Problem}" />
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </StackPanel>
+</UserControl>
