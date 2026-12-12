@@ -491,20 +491,24 @@ public sealed class QuickChatListViewModelTests
     }
 
     [Fact]
-    public async Task A_second_delete_of_the_same_quick_chat_does_nothing()
+    public void A_second_delete_of_the_same_quick_chat_does_nothing() => UiThread.Run(async () =>
     {
         using var app = await Harness.StartAsync(TestChats.Chat("GG"));
         var editor = await app.EditAsync("GG");
         app.Repository.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var first = app.Card("GG").DeleteCommand.ExecuteAsync(null);
+        var first = editor.DeleteCommand.ExecuteAsync(null);
+
+        // A button that can't be pressed would lose the keyboard focus.
+        Assert.True(editor.DeleteCommand.CanExecute(null));
         await editor.DeleteCommand.ExecuteAsync(null);
+        await app.Card("GG").DeleteCommand.ExecuteAsync(null);
         app.Repository.Gate.SetResult();
         await first;
 
         Assert.Equal("Deleted \"GG\"", app.Undo.Text);
         Assert.Equal(1, app.Repository.Calls.Count(c => c == "DeleteAsync"));
-    }
+    });
 
     private static List<QuickChatCardViewModel?> Focus(Harness app)
     {

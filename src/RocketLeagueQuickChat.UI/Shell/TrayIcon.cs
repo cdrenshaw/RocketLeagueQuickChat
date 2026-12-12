@@ -33,6 +33,9 @@ internal sealed class TrayIcon(AppTheme theme, IUiDispatcher ui, ILogger<TrayIco
         icon.PreviewTrayContextMenuOpen += OnMenuOpening;
         icon.TrayKeyboardKeySelect += (_, _) => Open();
         icon.TrayKeyboardContextMenu += (_, _) => ui.Post(ShowMenuForKeyboard);
+
+        // The library puts the menu's window in front but the keyboard nowhere, so the arrow keys and Esc would do nothing.
+        icon.TrayContextMenuOpen += (_, _) => _ = icon?.ContextMenu?.Focus();
         try
         {
             // Efficiency Mode would slow the typing down whenever the window is hidden, which is nearly always.

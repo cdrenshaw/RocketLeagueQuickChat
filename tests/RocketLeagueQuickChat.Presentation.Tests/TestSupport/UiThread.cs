@@ -5,10 +5,13 @@ namespace RocketLeagueQuickChat.Presentation.Tests.TestSupport;
 /// <summary>
 /// Runs a test the way the app runs: on one thread, with everything after an await queued behind what is already waiting.
 /// Without it those parts run on the thread pool, two at a time if two calls overlap. Every queued part gets a context
-/// object of its own, as in WPF, so none of them jumps the queue.
+/// object of its own, as in WPF, so none of them jumps the queue. A test that waits for something that never comes fails
+/// instead of holding up the whole run.
 /// </summary>
 internal sealed class UiThread : SynchronizationContext
 {
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
     private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> queue;
 
     private UiThread(BlockingCollection<(SendOrPostCallback Callback, object? State)> queue) => this.queue = queue;
@@ -22,10 +25,15 @@ internal sealed class UiThread : SynchronizationContext
         {
             var task = test();
             _ = task.ContinueWith(_ => queue.CompleteAdding(), TaskScheduler.Default);
-            foreach (var (callback, state) in queue.GetConsumingEnumerable())
+            while (queue.TryTake(out var next, Patience))
             {
                 SetSynchronizationContext(new UiThread(queue));
-                callback(state);
+                next.Callback(next.State);
+            }
+
+            if (!queue.IsCompleted)
+            {
+                throw new TimeoutException("The test still waits for something, and nothing is left to do.");
             }
 
             task.GetAwaiter().GetResult();

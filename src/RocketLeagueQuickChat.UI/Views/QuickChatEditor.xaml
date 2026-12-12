@@ -38,10 +38,12 @@
                             Icon="{ui:SymbolIcon Dismiss16}"
                             ToolTip="Remove the key" />
                     </Grid>
-                    <TextBlock Margin="0,6,0,0" Text="Nothing happening? Another app may already be using that key.">
+
+                    <!-- Hidden rather than collapsed, so nothing below it moves when a recording starts or ends. -->
+                    <TextBlock Margin="0,4,0,0" Text="Nothing happening? Another app may be using that key.">
                         <TextBlock.Style>
                             <Style BasedOn="{StaticResource Caption}" TargetType="TextBlock">
-                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Setter Property="Visibility" Value="Hidden" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Key.IsRecording}" Value="True">
                                         <Setter Property="Visibility" Value="Visible" />
@@ -55,7 +57,7 @@
                     <TextBlock x:Name="KeyProblem" Style="{StaticResource FieldProblem}" Text="{Binding KeyProblem}" />
                     <TextBlock Style="{StaticResource FieldCaution}" Text="{Binding KeyWarning}" />
 
-                    <TextBlock Margin="0,20,0,6" Style="{StaticResource FieldLabel}" Text="Chat" />
+                    <TextBlock Margin="0,8,0,6" Style="{StaticResource FieldLabel}" Text="Chat" />
                     <UniformGrid Rows="1">
                         <RadioButton
                             Margin="0,0,4,0"

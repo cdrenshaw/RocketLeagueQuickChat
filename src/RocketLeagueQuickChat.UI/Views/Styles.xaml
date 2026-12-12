@@ -144,8 +144,12 @@
         </Style.Triggers>
     </Style>
 
-    <!-- One of a few choices side by side. -->
+    <!--
+        One of a few choices side by side. It's chosen when the mouse button goes down, not when it comes up: going down ends a
+        key recording, its messages disappear, and the choice may move away from under the mouse.
+    -->
     <Style x:Key="Choice" TargetType="RadioButton">
+        <Setter Property="ClickMode" Value="Press" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}" />
         <Setter Property="Template">
@@ -233,6 +237,7 @@
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsRecording}" Value="True">
                 <Setter Property="AutomationProperties.Name" Value="Press a key or controller button. Escape cancels." />
+                <Setter Property="AutomationProperties.HelpText" Value="" />
                 <Setter Property="controls:Announce.Text" Value="Press a key or controller button. Escape cancels." />
             </DataTrigger>
         </Style.Triggers>

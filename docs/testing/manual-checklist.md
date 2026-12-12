@@ -49,10 +49,10 @@ Use a private match or free play.
 |---|---|---|
 | W1 | Switch Windows between light and dark | The window follows at once |
 | W2 | Turn on a Windows contrast theme, then turn it off again | Everything stays readable, you can still see what's selected, and the usual colors come back |
-| W3 | Add, edit and delete a quick chat with the keyboard only | You always see where you are, and Undo can be reached |
+| W3 | Add a quick chat with Ctrl+N, holding N for a second, then edit and delete it, all with the keyboard | N isn't picked as its key, you always see where you are, and Undo can be reached |
 | W4 | Do the same with Narrator on | Every button has a name. The key you picked is read out, and so is a problem when it appears. |
 | W5 | Close the window, then start the app again | The window comes back, and there is still one tray icon |
 | W6 | Change a message, then choose **Exit** in the tray menu | It asks about the change before it exits |
 | W7 | Make the window as small as it goes, with the editor open | Save and Cancel stay in view, and the rest scrolls |
-| W8 | Press Win+B, go to the app's icon with the arrow keys, and press Enter. Go there again and press the menu key. | Enter opens the window, and the menu key opens the icon's menu |
+| W8 | Press Win+B, go to the app's icon with the arrow keys, and press Enter. Go there again, press the menu key, then Esc. Open the menu once more and choose **Exit** with the arrow keys and Enter. | Enter opens the window, Esc closes the menu, and the app exits |
 | W9 | Start with a new, empty data folder, add a quick chat, and press its button before you accept the notice | Nothing is typed until you accept it |

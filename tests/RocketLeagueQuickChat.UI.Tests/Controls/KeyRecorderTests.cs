@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using RocketLeagueQuickChat.Application.Tests.TestSupport;
+using RocketLeagueQuickChat.Domain.Keys;
 using RocketLeagueQuickChat.Presentation.Chats;
 using RocketLeagueQuickChat.Presentation.Tests.TestSupport;
 using RocketLeagueQuickChat.UI.Controls;
@@ -12,14 +13,19 @@ namespace RocketLeagueQuickChat.UI.Tests.Controls;
 [Collection(WpfApp.Collection)]
 public sealed class KeyRecorderTests
 {
+    /// <summary>Down when the recording starts.</summary>
+    private const Key HeldBefore = Key.N;
+
     [Theory]
     [InlineData("the focus goes elsewhere")]
     [InlineData("another window comes to the front")]
     [InlineData("the editor closes")]
+    [InlineData("nothing is being edited any more")]
     [InlineData("another quick chat is opened")]
     public Task However_the_player_leaves_it_the_hotkeys_come_back(string way) => WpfApp.RunAsync(async () =>
     {
         using var app = await Harness.StartAsync();
+        using var other = await Harness.StartAsync();
         var (window, recorder, model) = await StartAsync(app);
         Assert.Equal(["Suspend"], app.Hotkeys.CaptureCalls);
 
@@ -37,8 +43,12 @@ public sealed class KeyRecorderTests
             case "the editor closes":
                 recorder.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
                 break;
+            case "nothing is being edited any more":
+                recorder.DataContext = null;
+                break;
             default:
-                recorder.DataContext = (await app.AddAsync()).Key;
+                // From elsewhere, because the list would end the recording itself.
+                recorder.DataContext = (await other.AddAsync()).Key;
                 break;
         }
 
@@ -68,11 +78,26 @@ public sealed class KeyRecorderTests
         using var app = await Harness.StartAsync();
         var (_, recorder, model) = await StartAsync(app);
 
-        // Ctrl+N opened the editor, and N is still down.
-        Assert.True(TestKeyboard.Down(recorder, Key.N, isRepeat: true, Key.LeftCtrl));
+        // Ctrl+N opened the editor, N is still down, and Ctrl isn't any more.
+        Assert.True(TestKeyboard.Down(recorder, HeldBefore));
 
         Assert.True(model.IsRecording);
         Assert.Null(model.Chord);
+    });
+
+    [Theory]
+    [InlineData(Key.LeftCtrl, KeyModifiers.Control)]
+    [InlineData(Key.RightCtrl, KeyModifiers.Control)]
+    [InlineData(Key.LeftAlt, KeyModifiers.Alt)]
+    [InlineData(Key.LeftShift, KeyModifiers.Shift)]
+    public Task A_modifier_held_with_the_key_belongs_to_it(Key modifier, KeyModifiers expected) => WpfApp.RunAsync(async () =>
+    {
+        using var app = await Harness.StartAsync();
+        var (_, recorder, model) = await StartAsync(app);
+
+        Assert.True(TestKeyboard.Down(recorder, Key.F13, held: modifier));
+
+        Assert.Equal(new KeyChord(VirtualKeys.F13, expected), model.Chord);
     });
 
     /// <summary>WPF never reports the Windows key as a modifier.</summary>
@@ -94,10 +119,12 @@ public sealed class KeyRecorderTests
     private static async Task<(QuietWindow Window, KeyRecorder Recorder, KeyRecorderViewModel Model)> StartAsync(Harness app)
     {
         var model = (await app.AddAsync()).Key;
-        var recorder = new KeyRecorder { DataContext = model };
+        var recorder = new KeyRecorder(key => key == HeldBefore) { DataContext = model };
         var window = new QuietWindow { Content = recorder };
         recorder.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-        model.StartCommand.Execute(null);
+        _ = TestKeyboard.Down(recorder, Key.Enter);
+        _ = TestKeyboard.Up(recorder, Key.Enter);
+        Assert.True(model.IsRecording);
         return (window, recorder, model);
     }
 

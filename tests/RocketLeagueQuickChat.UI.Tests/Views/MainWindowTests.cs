@@ -67,7 +67,7 @@ public sealed partial class MainWindowTests
     /// <summary>A state whose message never shows would prove nothing above.</summary>
     [Theory]
     [InlineData("list", "Another app is using F14.")]
-    [InlineData("adding", "Nothing happening? Another app may already be using that key.")]
+    [InlineData("adding", "Nothing happening? Another app may be using that key.")]
     [InlineData("not saved", "The disk is full.|F14 is already used by \"Nice shot!\".")]
     [InlineData("nothing typed", "The disk is full.")]
     [InlineData("after a delete", "Deleted \"GG go!\"")]

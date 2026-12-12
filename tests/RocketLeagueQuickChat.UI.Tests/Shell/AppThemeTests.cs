@@ -14,6 +14,9 @@ public sealed class AppThemeTests
     private const string Caution = "SystemFillColorCautionBrush";
     private const string Attention = "SystemFillColorAttentionBrush";
 
+    private static readonly string[] Levels = ["SystemFillColorSuccessBrush", Caution, "SystemFillColorCriticalBrush"];
+    private static readonly string[] Accents = [Attention, "AccentTextFillColorPrimaryBrush"];
+
     [Fact]
     public void In_a_contrast_theme_everything_that_means_something_has_the_color_of_text()
     {
@@ -21,8 +24,7 @@ public sealed class AppThemeTests
 
         AppTheme.UseReadableBrushes(resources, isHighContrast: true);
 
-        Assert.Same(SystemColors.WindowTextBrush, resources[Caution]);
-        Assert.Same(SystemColors.WindowTextBrush, resources[Attention]);
+        Assert.All(Levels.Concat(Accents), key => Assert.Same(SystemColors.WindowTextBrush, resources[key]));
     }
 
     /// <summary>
@@ -34,13 +36,15 @@ public sealed class AppThemeTests
     {
         var resources = new ResourceDictionary();
         AppTheme.UseReadableBrushes(resources, isHighContrast: true);
-        resources[Caution] = Brushes.Black;
-        resources[Attention] = Brushes.Teal;
+        foreach (var key in Levels.Concat(Accents))
+        {
+            resources[key] = Brushes.Teal;
+        }
 
         AppTheme.UseReadableBrushes(resources, isHighContrast: false);
 
-        Assert.False(resources.Contains(Caution));
-        Assert.Same(Brushes.Teal, resources[Attention]);
+        Assert.All(Levels, key => Assert.False(resources.Contains(key)));
+        Assert.All(Accents, key => Assert.Same(Brushes.Teal, resources[key]));
     }
 
     /// <summary>WPF-UI applies a theme by itself when Windows changes a color.</summary>

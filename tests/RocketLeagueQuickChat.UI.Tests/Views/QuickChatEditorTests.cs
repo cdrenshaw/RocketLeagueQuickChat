@@ -62,7 +62,7 @@ public sealed class QuickChatEditorTests
     [Fact]
     public Task While_it_listens_for_a_key_it_says_so_and_what_may_be_wrong() => WpfApp.RunAsync(async () =>
     {
-        const string Hint = "Nothing happening? Another app may already be using that key.";
+        const string Hint = "Nothing happening? Another app may be using that key.";
         const string Spoken = "Press a key or controller button. Escape cancels.";
         using var app = await Harness.StartAsync();
         var editor = await app.AddAsync();
@@ -77,6 +77,8 @@ public sealed class QuickChatEditorTests
         Assert.Equal(Spoken, AutomationProperties.GetName(recorder));
         Assert.Equal(Spoken, Announce.GetText(recorder));
 
+        Assert.Equal("", AutomationProperties.GetHelpText(recorder));
+
         // The key that was picked is said too.
         Assert.True(TestKeyboard.Down(recorder, Key.F13));
         await Layout.RunAsync(content);
@@ -84,6 +86,28 @@ public sealed class QuickChatEditorTests
         Assert.Equal("Key: F13", AutomationProperties.GetName(recorder));
         Assert.Equal("F13", Announce.GetText(recorder));
         Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(recorder));
+    });
+
+    /// <summary>Pressing the mouse button on one of them ends the recording, and it must still be there when the button comes up.</summary>
+    [Fact]
+    public Task The_choices_stay_where_they_are_while_a_key_is_picked() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await Harness.StartAsync();
+        var editor = await app.AddAsync();
+        var content = await Layout.ShowAsync(app);
+        var choices = Layout.Shown(content).OfType<RadioButton>().ToList();
+        var before = choices.ConvertAll(Place);
+
+        editor.Key.StartCommand.Execute(null);
+        await Layout.RunAsync(content);
+
+        Assert.Equal(3, before.Count);
+        Assert.Equal(before, choices.ConvertAll(Place));
+
+        // A refused key does move them, so they don't wait for the button to come up.
+        Assert.All(choices, c => Assert.Equal(ClickMode.Press, c.ClickMode));
+
+        Point Place(RadioButton choice) => choice.TranslatePoint(default, content);
     });
 
     [Fact]
