@@ -47,6 +47,27 @@ public sealed partial class MainWindowTests
 
     /// <summary>They aren't part of the window until they open.</summary>
     [Fact]
+    public Task Each_item_in_the_menu_does_what_it_says() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("empty");
+        var buttons = Layout.Shown(await Layout.ShowAsync(app)).OfType<Wpf.Ui.Controls.Button>().ToList();
+        var menu = buttons.Single(b => AutomationProperties.GetName(b) == "More").ContextMenu;
+        menu.DataContext = app.Shell;
+        await Layout.RunAsync(menu);
+
+        Assert.Equal(
+            new Dictionary<string, ICommand>
+            {
+                ["_Import…"] = app.Exchange.ImportCommand,
+                ["_Export…"] = app.Exchange.ExportCommand,
+                ["_Add examples"] = app.Shell.AddExamplesCommand,
+                ["E_xit RL Quick Chat"] = app.Shell.ExitCommand,
+            },
+            menu.Items.OfType<MenuItem>().Where(item => !item.IsCheckable).ToDictionary(item => (string)item.Header, item => item.Command));
+        Assert.Same(app.Shell.AddExamplesCommand, buttons.Single(b => Equals(b.Content, "Start with two examples")).Command);
+    });
+
+    [Fact]
     public Task Every_binding_in_the_menus_and_the_Activity_panel_is_found() => WpfApp.RunAsync(async () =>
     {
         using var app = await WindowStates.StartAsync("list");
@@ -111,6 +132,8 @@ public sealed partial class MainWindowTests
 
     /// <summary>A state whose message never shows would prove nothing above.</summary>
     [Theory]
+    [InlineData("first run", "Finish setup|Your keys work once you've accepted the notice.")]
+    [InlineData("empty", "Your first quick chat|F1 types \"Problem.\" in All chat. F2 types \"Spanish!\" in Team chat.")]
     [InlineData("list", "Another app is using F14.|Your keys type in any app but this one: the chat key first, then the message, then Enter.")]
     [InlineData("adding", "Nothing happening? Another app may be using that key.")]
     [InlineData("not saved", "The disk is full.|F14 is already used by \"Nice shot!\".")]
@@ -251,8 +274,9 @@ public sealed partial class MainWindowTests
     /// <summary>The order things are written in is the order Tab goes through them.</summary>
     [Theory]
     [InlineData("editing", "Quick chats on|Quick chats|Settings|Add quick chat|More|F13, All chat, GG go!, on|No key, All chat, Nice shot!, on|Key: F13|Remove the key|All chat|Team chat|Party chat|Message|Save|Cancel|Delete|Activity")]
+    [InlineData("empty", "Quick chats on|Quick chats|Settings|Add quick chat|More|Start with two examples|Activity")]
     [InlineData("after a delete", "Quick chats on|Quick chats|Settings|Add quick chat|More|No key, All chat, Nice shot!, on|Undo|Close, and don't undo|Activity")]
-    [InlineData("settings", "Quick chats on|Quick chats|Settings|More|Start with Windows|Theme: System|Theme: Light|Theme: Dark|All chat key: T|Reset All chat key|Team chat key: Y|Reset Team chat key|Party chat key: No key|Reset Party chat key|Listen in every app|Wait for chat to open, in milliseconds|Pause in long messages, in milliseconds|Fast typing|Reset typing|Game detection|Program name|Window title starts with|Use this window|Reset game detection|Open data folder|Open log folder|GitHub|License|Third-party notices|What this app does and doesn't do|Activity")]
+    [InlineData("settings", "Quick chats on|Quick chats|Settings|More|Start with Windows|Theme: System|Theme: Light|Theme: Dark|All chat key: T|Reset All chat key|Team chat key: Y|Reset Team chat key|Party chat key: No key|Reset Party chat key|Listen in every app|Wait for chat to open, in milliseconds|Pause in long messages, in milliseconds|Fast typing|Reset typing|Game detection|Program name|Window title starts with|Use this window|Reset game detection|Import…|Export…|Open data folder|Open log folder|GitHub|License|Third-party notices|What this app does and doesn't do|Activity")]
     public Task Tab_goes_from_top_to_bottom(string state, string order) => WpfApp.RunAsync(async () =>
     {
         using var app = await WindowStates.StartAsync(state);
@@ -315,7 +339,7 @@ public sealed partial class MainWindowTests
         using var theme = new AppTheme(() => false);
         using var tray = new TrayIcon(theme, app.Ui, NullLogger<TrayIcon>.Instance);
         using var host = new HostApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true }).Build();
-        var shell = new AppShell(() => window, theme, tray, host, NullLogger<AppShell>.Instance);
+        var shell = new AppShell(() => window, new WpfDialogService(() => window), theme, tray, host, NullLogger<AppShell>.Instance);
         var closing = new CancelEventArgs();
 
         _ = typeof(AppShell)
@@ -323,8 +347,32 @@ public sealed partial class MainWindowTests
             .Invoke(shell, [window, closing]);
 
         Assert.True(closing.Cancel);
-        Assert.Equal(1, app.Dialogs.AskedCount);
+        await Layout.UntilAsync(() => app.Dialogs.AskedCount == 1);
         Assert.Equal(ShellPage.QuickChats, app.Shell.Page);
+    });
+
+    /// <summary>
+    /// Before the notice is accepted, and when the player chooses "Exit now". The host never finishes stopping here, because the
+    /// last step ends the app that all these tests share.
+    /// </summary>
+    [Theory]
+    [InlineData("first run")]
+    [InlineData("list")]
+    public Task Closing_can_end_the_app(string state) => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync(state);
+        app.Dialogs.CloseNotice = () => Task.FromResult(true);
+        var window = (MainWindow)Window.GetWindow(await Layout.ShowAsync(app));
+        using var theme = new AppTheme(() => false);
+        using var tray = new TrayIcon(theme, app.Ui, NullLogger<TrayIcon>.Instance);
+        using var host = new StoppingHost();
+        var shell = new AppShell(() => window, new WpfDialogService(() => window), theme, tray, host, NullLogger<AppShell>.Instance);
+
+        _ = typeof(AppShell)
+            .GetMethod("OnWindowClosing", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(shell, [window, new CancelEventArgs()]);
+
+        await host.IsStopping.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
     });
 
     /// <summary>WPF leaves the keyboard on the window when what had it goes away, and nobody can see it there.</summary>

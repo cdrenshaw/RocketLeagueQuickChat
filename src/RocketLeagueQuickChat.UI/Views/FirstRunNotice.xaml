@@ -1,0 +1,47 @@
+<UserControl
+    x:Class="RocketLeagueQuickChat.UI.Views.FirstRunNotice"
+    x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Width="560"
+    Focusable="False">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--
+            It takes the keyboard first, so the arrow keys scroll it. A dialog that started at the check box would have scrolled
+            past the text. The scroll bar goes beside the text, not over it.
+        -->
+        <ScrollViewer
+            x:Name="Text"
+            AutomationProperties.Name="{Binding SpokenText}"
+            Focusable="True"
+            FocusVisualStyle="{DynamicResource DefaultControlFocusVisualStyle}"
+            HorizontalScrollBarVisibility="Disabled"
+            IsTabStop="True"
+            VerticalScrollBarVisibility="Auto">
+            <ItemsControl
+                Margin="0,-12,14,0"
+                ItemsSource="{Binding Sections}"
+                Style="{StaticResource DisclosureSections}" />
+        </ScrollViewer>
+
+        <!-- The padding puts the boxes right below the text. -->
+        <StackPanel Grid.Row="1" Margin="0,12,0,0">
+            <CheckBox
+                x:Name="Understood"
+                Padding="0,5,0,6"
+                Content="I understand"
+                IsChecked="{Binding IsUnderstood}" />
+            <CheckBox
+                Padding="0,5,0,6"
+                Content="Start with Windows (runs in the tray)"
+                IsChecked="{Binding StartsWithWindows}"
+                Visibility="{Binding OffersStartWithWindows, Converter={StaticResource VisibleWhen}}" />
+            <TextBlock Style="{StaticResource FieldProblem}" Text="{Binding Problem}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

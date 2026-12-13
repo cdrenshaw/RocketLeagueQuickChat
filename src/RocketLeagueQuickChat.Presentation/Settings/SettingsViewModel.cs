@@ -1,5 +1,6 @@
 using RocketLeagueQuickChat.Presentation.Chats;
 using RocketLeagueQuickChat.Presentation.Common;
+using RocketLeagueQuickChat.Presentation.Exchange;
 using RocketLeagueQuickChat.Presentation.Shell;
 
 namespace RocketLeagueQuickChat.Presentation.Settings;
@@ -16,6 +17,7 @@ public sealed class SettingsViewModel : IDisposable
         ChatKeysViewModel chatKeys,
         TypingSettingsViewModel typing,
         GameDetectionViewModel gameDetection,
+        ExchangeViewModel exchange,
         AboutViewModel about)
     {
         ArgumentNullException.ThrowIfNull(overview);
@@ -27,6 +29,7 @@ public sealed class SettingsViewModel : IDisposable
         ChatKeys = chatKeys;
         Typing = typing;
         GameDetection = gameDetection;
+        Exchange = exchange;
         About = about;
         overview.Changed += OnOverviewChanged;
         Refresh();
@@ -45,6 +48,8 @@ public sealed class SettingsViewModel : IDisposable
     public TypingSettingsViewModel Typing { get; }
 
     public GameDetectionViewModel GameDetection { get; }
+
+    public ExchangeViewModel Exchange { get; }
 
     public AboutViewModel About { get; }
 

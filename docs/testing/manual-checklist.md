@@ -53,12 +53,21 @@ Use a private match or free play.
 | W2 | Turn on a Windows contrast theme, then turn it off again | Everything stays readable, you can still see what's selected, and the usual colors come back |
 | W3 | Add a quick chat with Ctrl+N, holding N for a second, then edit and delete it, all with the keyboard | N isn't picked as its key, you always see where you are, and Undo can be reached |
 | W4 | Do the same with Narrator on | Every button has a name. The key you picked is read out, and so is a problem when it appears. |
-| W5 | Close the window, then start the app again | The window comes back, and there is still one tray icon |
+| W5 | With a new data folder and the notice accepted, close the window, choose **OK**, and start the app again. Then close it once more. | The first time, it says that it keeps running in the tray. The window comes back, and there is still one tray icon. The second time, it just closes. |
 | W6 | Change a message, then choose **Exit** in the tray menu | It asks about the change before it exits |
 | W7 | Make the window as small as it goes, with the editor open | Save and Cancel stay in view, and the rest scrolls |
 | W8 | Press Win+B, go to the app's icon with the arrow keys, and press Enter. Go there again, press the menu key, then Esc. Open the menu once more and choose **Exit** with the arrow keys and Enter. | Enter opens the window, Esc closes the menu, and the app exits |
 | W9 | While the app runs, change **Scale** in Windows' display settings, then change it back | The icons in the tray and in the window's title bar are sharp each time |
-| W10 | Start with a new, empty data folder, add a quick chat, and press its button before you accept the notice | Nothing is typed until you accept it |
+| W10 | With a new, empty data folder, start the app with `--tray` | No window opens, and the tray icon's tooltip says "Open to finish setup" |
+| W11 | Open the window from there and close it. Start the app again, choose **Continue** without the tick, then tick **I understand** and choose **Continue**. | Closing the window ends the app. After the start, it asks for the tick, and then the notice is gone for good. |
+| W12 | With another new data folder, go through the notice with Narrator on | It reads the whole notice, the tick box and both buttons, and says what is missing when you continue without the tick |
+| W13 | With no quick chats, choose **Start with two examples**, then press F1 and F2 in the game | "Problem." goes to All chat and "Spanish!" to Team chat |
+| W14 | Export your quick chats, delete one, and import the file with **Add to yours** | Only the deleted one comes back |
+| W15 | Import the file again with **Replace yours**, and choose **Export mine first…** | It saves the copy, says so, and asks once more before anything is deleted |
+| W16 | While Windows asks for a file, choose **Exit** in the tray menu | The app comes to the front with that dialog and stays open |
+| W17 | With the keyboard, go to **Export…** in Settings, hold Enter for a second, then hold Esc for a second | Windows' dialog opens and nothing is saved by itself. Esc closes it and nothing else, and the window can be used as before. |
+| W18 | Choose **Import…**, and double-click a file that isn't an export, such as any other `.json` file, right over one of your quick chats | It says what's wrong with the file, and the quick chat behind it doesn't open |
+| W19 | Do W14 and W15 with Narrator on | It reads what is in the file, both choices with what they do, and the question before replacing |
 
 ## The settings
 
@@ -78,4 +87,4 @@ S4 and S5 need a copy that uses its normal data folder. With another one, **Star
 | S8 | Turn **Quick chats on** off and on in the tray menu | The icon turns gray and back, and the window's switch follows |
 | S9 | Turn **Listen in every app** on and off in Settings, with a double-click too | The card says what it means while it's on, nothing above it moves, and the Party key stays |
 | S10 | Look at the tray icon on a light and a dark taskbar with quick chats on, off, and with **Listen in every app** on | You can tell the three apart |
-| S11 | Click **Open data folder**, **Open log folder**, **GitHub**, **License** and **Third-party notices** | Each opens what it says |
+| S11 | Under **Data**, click **Data** and **Log**. Under **About**, click **GitHub**, **License** and **Third-party notices** | Each opens what it says |

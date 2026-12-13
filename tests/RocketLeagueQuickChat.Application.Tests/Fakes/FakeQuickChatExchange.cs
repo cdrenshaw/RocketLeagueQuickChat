@@ -20,6 +20,9 @@ internal sealed class FakeQuickChatExchange : IQuickChatExchange
 
     public Exception? WriteFailure { get; set; }
 
+    /// <summary>When set, every call waits for it before doing anything else.</summary>
+    public TaskCompletionSource? Gate { get; set; }
+
     public int ReadCount => Volatile.Read(ref readCount);
 
     /// <summary>Calls made on a thread that isn't a thread pool thread: in the app, the UI thread.</summary>
@@ -36,23 +39,21 @@ internal sealed class FakeQuickChatExchange : IQuickChatExchange
         }
     }
 
-    public Task<ExchangeDocument> ReadAsync(string path, CancellationToken cancellationToken)
+    public async Task<ExchangeDocument> ReadAsync(string path, CancellationToken cancellationToken)
     {
-        NoteThread();
-        cancellationToken.ThrowIfCancellationRequested();
+        await EnterAsync(cancellationToken);
         Interlocked.Increment(ref readCount);
         if (ReadFailure is { } failure)
         {
             throw failure;
         }
 
-        return Task.FromResult(Document ?? throw new InvalidOperationException("The test set no document to read."));
+        return Document ?? throw new InvalidOperationException("The test set no document to read.");
     }
 
-    public Task WriteAsync(string path, ExchangeDocument document, CancellationToken cancellationToken)
+    public async Task WriteAsync(string path, ExchangeDocument document, CancellationToken cancellationToken)
     {
-        NoteThread();
-        cancellationToken.ThrowIfCancellationRequested();
+        await EnterAsync(cancellationToken);
         if (WriteFailure is { } failure)
         {
             throw failure;
@@ -62,15 +63,20 @@ internal sealed class FakeQuickChatExchange : IQuickChatExchange
         {
             written.Add((path, document));
         }
-
-        return Task.CompletedTask;
     }
 
-    private void NoteThread()
+    private async Task EnterAsync(CancellationToken cancellationToken)
     {
         if (!Thread.CurrentThread.IsThreadPoolThread)
         {
             Interlocked.Increment(ref callsOffThreadPool);
         }
+
+        if (Gate is { } gate)
+        {
+            await gate.Task.WaitAsync(cancellationToken);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
     }
 }

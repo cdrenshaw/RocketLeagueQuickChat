@@ -80,14 +80,14 @@ public sealed class ShellPageTests
         (await app.EditAsync("GG")).Message = "Well played";
         app.Dialogs.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         app.Dialogs.Answer = SaveChoice.Cancel;
-        var leaving = app.Shell.TryLeaveAsync();
+        var leaving = app.Shell.CloseAsync();
 
         app.Shell.ShowSettingsCommand.Execute(null);
         app.List.Editor!.SetChannelKeyCommand.Execute(null);
         Assert.Equal(ShellPage.QuickChats, app.Shell.Page);
 
         app.Dialogs.Gate.SetResult();
-        Assert.False(await leaving);
+        Assert.Equal(WindowClosing.Stay, await leaving);
         app.Shell.ShowSettingsCommand.Execute(null);
         Assert.Equal(ShellPage.Settings, app.Shell.Page);
     });
@@ -101,14 +101,14 @@ public sealed class ShellPageTests
         editor.Message = "Well played";
         app.Dialogs.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         app.Dialogs.Answer = SaveChoice.Discard;
-        var leaving = app.Shell.TryLeaveAsync();
+        var leaving = app.Shell.CloseAsync();
 
         app.Shell.SaveCommand.Execute(null);
         await editor.FinishSavingAsync();
         Assert.Same(editor, app.List.Editor);
 
         app.Dialogs.Gate.SetResult();
-        Assert.True(await leaving);
+        Assert.Equal(WindowClosing.Hide, await leaving);
         Assert.Equal("GG", Assert.Single(app.Stored).Message);
     });
 
@@ -121,7 +121,7 @@ public sealed class ShellPageTests
         app.Shell.ShowSettingsCommand.Execute(null);
         app.Dialogs.Answer = SaveChoice.Cancel;
 
-        Assert.False(await app.Shell.TryLeaveAsync());
+        Assert.Equal(WindowClosing.Stay, await app.Shell.CloseAsync());
 
         Assert.Equal(ShellPage.QuickChats, app.Shell.Page);
         Assert.Equal(1, app.Dialogs.AskedCount);
@@ -134,9 +134,22 @@ public sealed class ShellPageTests
         _ = await app.EditAsync("GG");
         app.Shell.ShowSettingsCommand.Execute(null);
 
-        Assert.True(await app.Shell.TryLeaveAsync());
+        Assert.Equal(WindowClosing.Hide, await app.Shell.CloseAsync());
 
         Assert.Equal(ShellPage.Settings, app.Shell.Page);
+    }
+
+    /// <summary>The menu is on both pages, and what it adds is on the first.</summary>
+    [Fact]
+    public async Task Adding_the_examples_goes_to_them()
+    {
+        using var app = await Harness.StartAsync();
+        app.Shell.ShowSettingsCommand.Execute(null);
+
+        await app.Shell.AddExamplesCommand.ExecuteAsync(null);
+
+        Assert.Equal(ShellPage.QuickChats, app.Shell.Page);
+        Assert.Equal(2, app.List.Cards.Count);
     }
 
     [Fact]

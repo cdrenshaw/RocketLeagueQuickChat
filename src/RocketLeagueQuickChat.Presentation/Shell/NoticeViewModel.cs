@@ -31,6 +31,13 @@ public sealed partial class NoticeViewModel : ObservableObject, IDisposable
         timer.Start(InfoTime);
     }
 
+    /// <summary>For something the player still has to do: it stays until they close it.</summary>
+    public void ShowLastingInfo(string text)
+    {
+        Show(text, NoticeLevel.Info);
+        timer.Stop();
+    }
+
     public void ShowProblem(string text)
     {
         Show(text, NoticeLevel.Problem);

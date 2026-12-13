@@ -77,13 +77,14 @@ public sealed class ExchangeService(
         if (mode == ImportMode.Add)
         {
             await chats.SaveManyAsync(plan.NewChats, cancellationToken).ConfigureAwait(false);
+            update.Publish(current with { Chats = plan.Result });
         }
         else
         {
             await chats.ReplaceAllAsync(plan.Result.Chats, cancellationToken).ConfigureAwait(false);
+            update.Publish(current with { Chats = plan.Result, NotLoadedCount = 0 });
         }
 
-        update.Publish(current with { Chats = plan.Result });
         var imported = plan.ImportedCount;
         var withoutKey = plan.WithoutKeyCount;
         var duplicates = plan.DuplicateCount;

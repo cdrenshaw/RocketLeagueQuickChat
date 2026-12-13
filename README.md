@@ -32,6 +32,15 @@ In the game's chat settings, Match Chat must allow at least friends and teammate
 
 **If messages come out with missing or extra letters, or you play at a low frame rate, turn Fast typing off.** Raising the two waits can help too. Lowering them below the defaults is at your own risk: messages may lose letters or reach your car instead of chat.
 
+## Moving your quick chats
+
+**Export…** in the ⋯ menu saves your quick chats to a file. **Import…** brings them in on another PC, or after a fresh start. Both are also under **Settings → Data**.
+
+- **Add to yours** keeps what you have and skips what is there already. A quick chat whose key is taken comes in without one, so give it another.
+- **Replace yours** deletes your quick chats first. It can't be undone, so the app offers to export them before it does.
+
+The file holds the messages, their chats and their keys. It doesn't hold your settings or the chat keys. On a new PC, set those first, Party above all if you use it.
+
 ## Build from source
 
 You need Windows 10 or 11 and the [.NET 11 SDK](https://dotnet.microsoft.com/download).

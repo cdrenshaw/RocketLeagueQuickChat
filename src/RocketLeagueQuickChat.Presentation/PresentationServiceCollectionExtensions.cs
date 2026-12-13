@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RocketLeagueQuickChat.Presentation.Activity;
 using RocketLeagueQuickChat.Presentation.Chats;
 using RocketLeagueQuickChat.Presentation.Common;
+using RocketLeagueQuickChat.Presentation.Exchange;
 using RocketLeagueQuickChat.Presentation.Settings;
 using RocketLeagueQuickChat.Presentation.Shell;
 
@@ -26,6 +27,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<FirstRunNoticeViewModel>();
         services.AddSingleton<UndoDeleteViewModel>();
         services.AddSingleton<QuickChatListViewModel>();
+        services.AddSingleton<ExchangeViewModel>();
         services.AddSingleton<ActivityViewModel>();
         services.AddSingleton<GeneralSettingsViewModel>();
         services.AddSingleton<ChatKeysViewModel>();
@@ -33,6 +35,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<GameDetectionViewModel>();
         services.AddSingleton<AboutViewModel>();
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<CloseNotice>();
         services.AddSingleton<ShellViewModel>();
         return services;
     }

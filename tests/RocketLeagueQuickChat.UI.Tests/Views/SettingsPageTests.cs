@@ -85,6 +85,8 @@ public sealed class SettingsPageTests
                 ["Reset typing"] = page.Typing.ResetCommand,
                 ["Use this window"] = page.GameDetection.UseLastWindowCommand,
                 ["Reset game detection"] = page.GameDetection.ResetCommand,
+                ["Import…"] = app.Exchange.ImportCommand,
+                ["Export…"] = app.Exchange.ExportCommand,
                 ["Open data folder"] = page.About.OpenDataFolderCommand,
                 ["Open log folder"] = page.About.OpenLogsFolderCommand,
                 ["GitHub"] = page.About.OpenRepositoryCommand,
@@ -123,12 +125,12 @@ public sealed class SettingsPageTests
         var cards = (await ShownAsync(app)).OfType<SettingCard>().Where(c => !string.IsNullOrEmpty(c.Caption)).ToList();
 
         Assert.Equal(
-            ["Start with Windows", "Theme", "Listen in every app", "Wait for chat to open", "Pause in long messages", "Fast typing", "Window title starts with"],
+            ["Start with Windows", "Theme", "Listen in every app", "Wait for chat to open", "Pause in long messages", "Fast typing", "Window title starts with", "Import and export", "Folders"],
             cards.Select(c => c.Title));
         Assert.All(cards, card =>
         {
             Assert.Contains(card.Caption!, Layout.Texts(card));
-            var controls = Layout.Shown(card).Where(c => c is ToggleButton or SettingBox).ToList();
+            var controls = Layout.Shown(card).Where(c => c is ButtonBase or SettingBox).ToList();
             Assert.NotEmpty(controls);
             Assert.All(controls, c => Assert.Equal(card.Caption, AutomationProperties.GetHelpText(c)));
         });
@@ -220,7 +222,7 @@ public sealed class SettingsPageTests
 
         var buttons = (await ShownAsync(app)).OfType<ButtonBase>().Where(b => b.TemplatedParent is not ScrollBar).ToList();
 
-        Assert.Equal(23, buttons.Count);
+        Assert.Equal(25, buttons.Count);
         Assert.All(buttons, b => Assert.Equal(ClickMode.Press, b.ClickMode));
     });
 

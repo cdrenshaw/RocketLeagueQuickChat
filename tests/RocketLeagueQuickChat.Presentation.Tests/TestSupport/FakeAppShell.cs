@@ -8,7 +8,14 @@ internal sealed class FakeAppShell : IAppShell
 
     public int ExitCount { get; private set; }
 
-    public void ShowWindow() => ShowCount++;
+    /// <summary>What else happens then. Nothing, unless the test has a window.</summary>
+    public Action Showing { get; set; } = () => { };
+
+    public void ShowWindow()
+    {
+        ShowCount++;
+        Showing();
+    }
 
     public Task ExitAsync()
     {

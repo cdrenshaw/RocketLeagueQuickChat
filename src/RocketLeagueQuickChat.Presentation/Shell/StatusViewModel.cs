@@ -110,11 +110,12 @@ public sealed partial class StatusViewModel : ObservableObject, IDisposable
     {
         var snapshot = overview.Snapshot;
         var run = typing.Current;
-        var display = StatusText.Describe(hotkeys.Status.Verdict, run, snapshot.Chats.Chats.Count > 0, overview.Readiness);
+        var verdict = hotkeys.Status.Verdict;
+        var display = StatusText.Describe(verdict, run, snapshot.Chats.Chats.Count > 0, overview.Readiness);
         Level = display.Level;
         Title = display.Title;
         Subtitle = display.Subtitle;
-        TrayStatus = StatusText.DescribeForTray(display, run);
+        TrayStatus = StatusText.DescribeForTray(verdict, display, run);
         if (run is null)
         {
             Announcement = display.Title;

@@ -32,6 +32,21 @@ public sealed class NoticeViewModelTests : IDisposable
         Assert.False(notice.IsOpen);
     }
 
+    /// <summary>Also when the timer of a shorter one is still running.</summary>
+    [Fact]
+    public void What_the_player_still_has_to_do_stays_until_it_is_dismissed()
+    {
+        notice.ShowInfo("Added 2 quick chats.");
+        notice.ShowLastingInfo("Added 2 quick chats. 1 needs a key.");
+
+        Pass(TimeSpan.FromHours(1));
+
+        Assert.True(notice.IsOpen);
+        Assert.Equal(NoticeLevel.Info, notice.Level);
+        notice.DismissCommand.Execute(null);
+        Assert.False(notice.IsOpen);
+    }
+
     [Fact]
     public void A_problem_stays_until_it_is_dismissed()
     {
