@@ -47,6 +47,27 @@ public sealed partial class MainWindowTests
 
     /// <summary>They aren't part of the window until they open.</summary>
     [Fact]
+    public Task Each_item_in_the_menu_does_what_it_says() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("empty");
+        var buttons = Layout.Shown(await Layout.ShowAsync(app)).OfType<Wpf.Ui.Controls.Button>().ToList();
+        var menu = buttons.Single(b => AutomationProperties.GetName(b) == "More").ContextMenu;
+        menu.DataContext = app.Shell;
+        await Layout.RunAsync(menu);
+
+        Assert.Equal(
+            new Dictionary<string, ICommand>
+            {
+                ["_Import…"] = app.Exchange.ImportCommand,
+                ["_Export…"] = app.Exchange.ExportCommand,
+                ["_Add examples"] = app.Shell.AddExamplesCommand,
+                ["E_xit RL Quick Chat"] = app.Shell.ExitCommand,
+            },
+            menu.Items.OfType<MenuItem>().Where(item => !item.IsCheckable).ToDictionary(item => (string)item.Header, item => item.Command));
+        Assert.Same(app.Shell.AddExamplesCommand, buttons.Single(b => Equals(b.Content, "Start with two examples")).Command);
+    });
+
+    [Fact]
     public Task Every_binding_in_the_menus_and_the_Activity_panel_is_found() => WpfApp.RunAsync(async () =>
     {
         using var app = await WindowStates.StartAsync("list");
@@ -328,6 +349,30 @@ public sealed partial class MainWindowTests
         Assert.True(closing.Cancel);
         await Layout.UntilAsync(() => app.Dialogs.AskedCount == 1);
         Assert.Equal(ShellPage.QuickChats, app.Shell.Page);
+    });
+
+    /// <summary>
+    /// Before the notice is accepted, and when the player chooses "Exit now". The host never finishes stopping here, because the
+    /// last step ends the app that all these tests share.
+    /// </summary>
+    [Theory]
+    [InlineData("first run")]
+    [InlineData("list")]
+    public Task Closing_can_end_the_app(string state) => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync(state);
+        app.Dialogs.CloseNotice = () => Task.FromResult(true);
+        var window = (MainWindow)Window.GetWindow(await Layout.ShowAsync(app));
+        using var theme = new AppTheme(() => false);
+        using var tray = new TrayIcon(theme, app.Ui, NullLogger<TrayIcon>.Instance);
+        using var host = new StoppingHost();
+        var shell = new AppShell(() => window, new WpfDialogService(() => window), theme, tray, host, NullLogger<AppShell>.Instance);
+
+        _ = typeof(AppShell)
+            .GetMethod("OnWindowClosing", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(shell, [window, new CancelEventArgs()]);
+
+        await host.IsStopping.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
     });
 
     /// <summary>WPF leaves the keyboard on the window when what had it goes away, and nobody can see it there.</summary>

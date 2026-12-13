@@ -72,6 +72,12 @@ public sealed partial class ExchangeViewModel(
     {
         if (IsBusy)
         {
+            // Behind Windows' own dialog it would only be the second half of a double-click.
+            if (!IsChoosingFile)
+            {
+                notice.ShowInfo("An import or export is under way.");
+            }
+
             return;
         }
 

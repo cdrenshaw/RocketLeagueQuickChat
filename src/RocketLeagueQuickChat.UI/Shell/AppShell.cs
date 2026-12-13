@@ -9,8 +9,8 @@ using RocketLeagueQuickChat.UI.Startup;
 namespace RocketLeagueQuickChat.UI.Shell;
 
 /// <summary>
-/// The window's comings and goings, and the one way out of the app. Closing the window only hides it: the app keeps working
-/// from the tray.
+/// The window's comings and goings, and the one way out of the app. Closing the window usually only hides it, and the app keeps
+/// working from the tray. <see cref="ShellViewModel.CloseAsync"/> decides.
 /// </summary>
 internal sealed class AppShell(
     Func<MainWindow> createWindow,

@@ -10,8 +10,8 @@ public enum ImportItemFate
     ImportedWithoutKey,
 
     /// <summary>
-    /// The same message, chat and key are already there, or earlier in the file. Also the same message and chat alone, for an
-    /// item that would lose its key.
+    /// The same message, chat and key are already there, or earlier in the file. For an item that would lose its key, the same
+    /// message and chat are enough, and for one that never had a key too, if they were there before the import.
     /// </summary>
     Duplicate,
 

@@ -89,11 +89,10 @@ public class ImportPlannerTests
             TestChats.Snapshot(existing),
             ImportMode.Add,
             Item("GG", "team", "F14"),
-            Item("GG", "all", "F15"),
-            Item("GG", "all"));
+            Item("GG", "all", "F15"));
 
         Assert.All(plan.Items, i => Assert.Equal(ImportItemFate.Imported, i.Fate));
-        Assert.Equal(3, plan.ImportedCount);
+        Assert.Equal(2, plan.ImportedCount);
     }
 
     [Fact]
@@ -161,6 +160,18 @@ public class ImportPlannerTests
         AssertCameInWithoutKey(plan, "RL Quick Chat doesn't recognize the key \"Hyper+Q\".");
     }
 
+    /// <summary>A damaged file can have anything there, and the player would have to scroll past all of it.</summary>
+    [Theory]
+    [InlineData(40, 'Q', "RL Quick Chat doesn't recognize the key \"QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ\".")]
+    [InlineData(41, 'Q', "RL Quick Chat doesn't recognize its key.")]
+    [InlineData(3, '\u0007', "RL Quick Chat doesn't recognize its key.")]
+    public void A_key_name_that_nobody_could_read_is_left_out(int length, char character, string reason)
+    {
+        var plan = Plan(TestChats.Snapshot(), ImportMode.Add, Item("GG", "all", new string(character, length)));
+
+        AssertCameInWithoutKey(plan, reason);
+    }
+
     [Fact]
     public void A_key_that_cannot_be_a_trigger_comes_in_without_a_key()
     {
@@ -205,11 +216,25 @@ public class ImportPlannerTests
         Assert.Equal([ImportItemFate.Duplicate, ImportItemFate.ImportedWithoutKey], plan.Items.Select(i => i.Fate));
     }
 
-    /// <summary>An export brings back what was exported, so a copy without a key that the player made comes in too.</summary>
+    /// <summary>The app says that it needs a key. The player gives it one, and imports the file again later.</summary>
     [Fact]
-    public void A_chat_that_never_had_a_key_comes_in_beside_one_that_says_the_same()
+    public void A_chat_that_has_been_given_a_key_since_does_not_come_in_again()
     {
-        var plan = Plan(TestChats.Snapshot(), ImportMode.Replace, Item("GG", "all", "F13"), Item("GG"));
+        var given = TestChats.Chat("Sorry!", TestChats.F14);
+
+        var plan = Plan(TestChats.Snapshot(given), ImportMode.Add, Item("Sorry!"), Item("Sorry!", "team"));
+
+        Assert.Equal((ImportItemFate.Duplicate, "Already in your quick chats."), (plan.Items[0].Fate, plan.Items[0].Reason));
+        Assert.Equal(ImportItemFate.Imported, plan.Items[1].Fate);
+    }
+
+    /// <summary>An export brings back what was exported, so a copy without a key that the player made comes in too.</summary>
+    [Theory]
+    [InlineData(ImportMode.Add)]
+    [InlineData(ImportMode.Replace)]
+    public void A_chat_that_never_had_a_key_comes_in_beside_one_that_says_the_same(ImportMode mode)
+    {
+        var plan = Plan(TestChats.Snapshot(), mode, Item("GG", "all", "F13"), Item("GG"));
 
         Assert.All(plan.Items, i => Assert.Equal(ImportItemFate.Imported, i.Fate));
     }

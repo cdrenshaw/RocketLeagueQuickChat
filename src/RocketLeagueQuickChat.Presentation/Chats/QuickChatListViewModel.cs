@@ -291,6 +291,7 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
     {
         if (IsHeld)
         {
+            notice.ShowInfo("An import is under way.");
             return;
         }
 

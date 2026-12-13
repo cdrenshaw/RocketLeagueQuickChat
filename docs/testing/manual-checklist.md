@@ -58,14 +58,16 @@ Use a private match or free play.
 | W7 | Make the window as small as it goes, with the editor open | Save and Cancel stay in view, and the rest scrolls |
 | W8 | Press Win+B, go to the app's icon with the arrow keys, and press Enter. Go there again, press the menu key, then Esc. Open the menu once more and choose **Exit** with the arrow keys and Enter. | Enter opens the window, Esc closes the menu, and the app exits |
 | W9 | While the app runs, change **Scale** in Windows' display settings, then change it back | The icons in the tray and in the window's title bar are sharp each time |
-| W10 | With a data folder that has a quick chat but no accepted notice, start the app with `--tray`, then press the quick chat's button in the game | Nothing is typed, and the tray icon's tooltip says "Open to finish setup" |
-| W11 | Open the window from there, choose **Continue** without the tick, then tick **I understand** and choose **Continue** | The first time, it asks for the tick. After the second, the button types in the game. |
-| W12 | Go through the notice with Narrator on | It reads the whole notice, the tick box and both buttons, and says what is missing when you continue without the tick |
+| W10 | With a new, empty data folder, start the app with `--tray` | No window opens, and the tray icon's tooltip says "Open to finish setup" |
+| W11 | Open the window from there and close it. Start the app again, choose **Continue** without the tick, then tick **I understand** and choose **Continue**. | Closing the window ends the app. After the start, it asks for the tick, and then the notice is gone for good. |
+| W12 | With another new data folder, go through the notice with Narrator on | It reads the whole notice, the tick box and both buttons, and says what is missing when you continue without the tick |
 | W13 | With no quick chats, choose **Start with two examples**, then press F1 and F2 in the game | "Problem." goes to All chat and "Spanish!" to Team chat |
 | W14 | Export your quick chats, delete one, and import the file with **Add to yours** | Only the deleted one comes back |
 | W15 | Import the file again with **Replace yours**, and choose **Export mine first…** | It saves the copy, says so, and asks once more before anything is deleted |
 | W16 | While Windows asks for a file, choose **Exit** in the tray menu | The app comes to the front with that dialog and stays open |
-| W17 | Do W14 and W15 with Narrator on | It reads what is in the file, both choices with what they do, and the question before replacing |
+| W17 | With the keyboard, go to **Export…** in Settings, hold Enter for a second, then hold Esc for a second | Windows' dialog opens and nothing is saved by itself. Esc closes it and nothing else, and the window can be used as before. |
+| W18 | Choose **Import…**, and double-click a file that isn't an export, such as any other `.json` file, right over one of your quick chats | It says what's wrong with the file, and the quick chat behind it doesn't open |
+| W19 | Do W14 and W15 with Narrator on | It reads what is in the file, both choices with what they do, and the question before replacing |
 
 ## The settings
 

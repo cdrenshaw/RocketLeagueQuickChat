@@ -147,6 +147,8 @@ internal sealed class WpfDialogService(Func<MainWindow> window) : IDialogService
     /// </summary>
     private static async Task UntilLetGoAsync()
     {
+        // After a dialog of Windows' own, WPF takes the mouse button for up until it has seen the mouse again.
+        await Dispatcher.Yield(DispatcherPriority.Background);
         for (var patience = 100; patience > 0 && IsAnythingDown(); patience--)
         {
             await Task.Delay(LookAgain);
@@ -155,7 +157,10 @@ internal sealed class WpfDialogService(Func<MainWindow> window) : IDialogService
         await Dispatcher.Yield(DispatcherPriority.Background);
 
         static bool IsAnythingDown() =>
-            Mouse.LeftButton == MouseButtonState.Pressed || Keyboard.IsKeyDown(Key.Enter) || Keyboard.IsKeyDown(Key.Space);
+            Mouse.LeftButton == MouseButtonState.Pressed
+            || Keyboard.IsKeyDown(Key.Enter)
+            || Keyboard.IsKeyDown(Key.Space)
+            || Keyboard.IsKeyDown(Key.Escape);
     }
 
     private ContentDialog Create(string title, object content, string closeText) =>
@@ -181,8 +186,9 @@ internal sealed class WpfDialogService(Func<MainWindow> window) : IDialogService
     }
 
     /// <summary>
-    /// A key held down too long after it opened the dialog would go on to press Save in it. And a double-click on a file closes
-    /// the dialog before the button is up, which would then be a click on whatever is behind it.
+    /// A key held down too long after it opened the dialog would go on to press Save in it, and Esc would go on to answer the
+    /// next question. And a double-click on a file closes the dialog before the button is up, which would then be a click on the
+    /// card behind it.
     /// </summary>
     private async Task<string?> AskForFileAsync(FileDialog dialog)
     {

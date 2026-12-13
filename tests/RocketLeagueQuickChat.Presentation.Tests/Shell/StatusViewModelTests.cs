@@ -25,6 +25,20 @@ public sealed class StatusViewModelTests
         Assert.Equal(StatusLevel.Active, app.Status.Level);
     }
 
+    /// <summary>The tray is all the player sees of an app that started with Windows.</summary>
+    [Fact]
+    public async Task The_tray_says_what_to_do_before_the_notice_is_accepted()
+    {
+        using var app = await Harness.StartAsync(TestChats.Settings with { DisclosureAcceptedVersion = 0 });
+
+        app.Hotkeys.RaiseStatus(new HotkeyStatus(ArmingVerdict.SetupNotFinished, 0, []));
+        app.Ui.Run();
+
+        Assert.Equal("Finish setup", app.Status.Title);
+        Assert.Equal("Open to finish setup", app.Status.TrayStatus);
+        Assert.Equal("RL Quick Chat: Open to finish setup", app.Status.TrayText);
+    }
+
     [Fact]
     public async Task It_shows_the_message_being_typed_and_goes_back()
     {

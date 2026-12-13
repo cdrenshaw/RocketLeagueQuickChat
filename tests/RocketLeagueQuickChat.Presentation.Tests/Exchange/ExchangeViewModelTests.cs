@@ -297,8 +297,13 @@ public sealed class ExchangeViewModelTests
         }
 
         await app.Card("GG").EditCommand.ExecuteAsync(null);
+        Assert.Null(app.List.Editor);
+        Assert.Equal("An import is under way.", app.Notice.Text);
+
+        app.Notice.DismissCommand.Execute(null);
         await app.List.AddCommand.ExecuteAsync(null);
         Assert.Null(app.List.Editor);
+        Assert.True(app.Notice.IsOpen);
 
         gate.SetResult();
         await import;
@@ -370,11 +375,29 @@ public sealed class ExchangeViewModelTests
         await app.Exchange.ImportCommand.ExecuteAsync(null);
         await app.Exchange.ExportCommand.ExecuteAsync(null);
         Assert.Equal(["import file"], app.Dialogs.Asked);
+        Assert.False(app.Notice.IsOpen);
 
         gate.SetResult(null);
         await first;
         await app.Exchange.ExportCommand.ExecuteAsync(null);
         Assert.Equal(2, app.Dialogs.Asked.Count);
+    });
+
+    /// <summary>A slow drive. Nothing on screen says that the first one is still going on.</summary>
+    [Fact]
+    public void A_second_one_says_why_it_does_nothing() => UiThread.Run(async () =>
+    {
+        using var app = await StartAsync([TestChats.Chat("GG")], Save);
+        app.Files.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var first = app.Exchange.ImportCommand.ExecuteAsync(null);
+
+        await app.Exchange.ExportCommand.ExecuteAsync(null);
+
+        Assert.Equal("An import or export is under way.", app.Notice.Text);
+        Assert.Equal(["import file"], app.Dialogs.Asked);
+        app.Files.Gate.SetResult();
+        await first;
+        Assert.Equal("Added 1 quick chat.", app.Notice.Text);
     });
 
     /// <summary>Windows' dialog can fail to open. The player hears of it, and can try again.</summary>
@@ -444,6 +467,31 @@ public sealed class ExchangeViewModelTests
         Assert.Equal(1, app.App.ExitCount);
         Assert.Equal((isImport ? 2 : 1, isImport ? 0 : 1), (app.Stored.Count, app.Files.Written.Count));
         await work;
+    });
+
+    /// <summary>The window can be used while a slow drive is busy, and nobody sees that the app is about to end.</summary>
+    [Theory]
+    [InlineData(SaveChoice.Save, 1, "Well played")]
+    [InlineData(SaveChoice.Discard, 1, "GG")]
+    [InlineData(SaveChoice.Cancel, 0, "GG")]
+    public void What_is_typed_while_Exit_waits_is_asked_about(SaveChoice answer, int exits, string stored) => UiThread.Run(async () =>
+    {
+        using var app = await StartAsync([TestChats.Chat("GG")]);
+        app.Dialogs.ExportFile = () => Task.FromResult<string?>(@"C:\Files\mine.json");
+        app.Files.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var export = app.Exchange.ExportCommand.ExecuteAsync(null);
+        await UntilAsync(() => !app.Exchange.IsChoosingFile);
+        var exit = app.Shell.ExitCommand.ExecuteAsync(null);
+
+        (await app.EditAsync("GG")).Message = "Well played";
+        app.Dialogs.Answer = answer;
+        app.Files.Gate.SetResult();
+        await export;
+        await exit;
+
+        Assert.Equal("save", app.Dialogs.Asked[^1]);
+        Assert.Equal(exits, app.App.ExitCount);
+        Assert.Equal(stored, Assert.Single(app.Stored).Message);
     });
 
     /// <summary>A write that fails is no reason to stay. Exiting is what the player asked for.</summary>

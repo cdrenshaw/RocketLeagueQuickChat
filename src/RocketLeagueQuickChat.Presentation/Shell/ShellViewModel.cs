@@ -172,8 +172,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     private void Open() => app.ShowWindow();
 
     /// <summary>
-    /// The player may be asked about unsaved changes first. If they were already being asked, that answer counts here too. An
-    /// import or export that is being written is finished.
+    /// An import or export that is being written is finished first. That can take a while on a slow drive, and the window can be
+    /// used meanwhile, so the player is asked about unsaved changes after it. If they were already being asked, that answer
+    /// counts here too.
     /// </summary>
     [RelayCommand]
     private async Task ExitAsync()
@@ -193,9 +194,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         isExiting = true;
         try
         {
+            await Exchange.FinishWritingAsync();
             if (await QuickChats.FinishClosingEditorAsync() && await QuickChats.TryCloseEditorAsync())
             {
-                await Exchange.FinishWritingAsync();
                 await app.ExitAsync();
             }
         }

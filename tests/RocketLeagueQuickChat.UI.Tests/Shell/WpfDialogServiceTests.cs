@@ -166,6 +166,18 @@ public sealed class WpfDialogServiceTests
         Assert.Equal("Cancel", Buttons(dialog).Single(b => b.IsCancel).Content);
     });
 
+    /// <summary>It shows up in the middle of closing the window. Neither key may end the app by accident.</summary>
+    [Fact]
+    public Task Neither_Enter_nor_Esc_exits_the_app() => WpfApp.RunAsync(async () =>
+    {
+        using var stage = await Stage.StartAsync();
+
+        var dialog = await stage.ShowAsync(All["close notice"]);
+
+        Assert.Equal("OK", Buttons(dialog).Single(b => b.IsDefault).Content);
+        Assert.Equal("OK", Buttons(dialog).Single(b => b.IsCancel).Content);
+    });
+
     [Theory]
     [InlineData("Import", true)]
     [InlineData("Cancel", false)]

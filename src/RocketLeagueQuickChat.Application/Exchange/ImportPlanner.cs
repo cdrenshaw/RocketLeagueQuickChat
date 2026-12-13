@@ -76,11 +76,13 @@ internal static class ImportPlanner
                     lostKey = conflict.Message;
                 }
 
-                // Without its key it adds nothing to one that says the same, whatever key that one has. Otherwise importing a
-                // file twice would add another copy of everything that lost its key.
-                if (lostKey is not null)
+                // Without a key it adds nothing to one that says the same, whatever key that one has. Otherwise importing a file
+                // twice would add another copy of everything the player has given a key since. Two in the same file, one of them
+                // meant to have no key, both come in.
+                if (chat.Trigger is null)
                 {
-                    duplicate = set.Chats.FirstOrDefault(c => SaysTheSame(c, chat));
+                    duplicate = set.Chats.FirstOrDefault(
+                        c => SaysTheSame(c, chat) && (lostKey is not null || existingIds.Contains(c.Id)));
                 }
             }
 
@@ -116,7 +118,7 @@ internal static class ImportPlanner
 
     /// <summary>
     /// The trigger, or none with a note saying why: blank means none and no note; an unknown key name or a chord that
-    /// can't be a quick chat key gives a note.
+    /// can't be a quick chat key gives a note. The note leaves out a name that nobody could read: a file can hold anything.
     /// </summary>
     private static (KeyChord? Trigger, string? Note) ReadTrigger(string? text)
     {
@@ -128,7 +130,9 @@ internal static class ImportPlanner
         var name = text.Trim();
         if (!KeyChord.TryParse(name, out var chord))
         {
-            return (null, $"RL Quick Chat doesn't recognize the key \"{name}\".");
+            return (null, name.Length > LabelLength || name.Any(char.IsControl)
+                ? "RL Quick Chat doesn't recognize its key."
+                : $"RL Quick Chat doesn't recognize the key \"{name}\".");
         }
 
         var problems = chord.CheckAsTrigger(QuickChat.TriggerField);
