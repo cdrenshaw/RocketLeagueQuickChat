@@ -9,19 +9,23 @@ The app should look like a modern Windows 11 app and be obvious to use. It runs 
 
 WPF has a built-in Fluent theme (`ThemeMode`), but in .NET 11:
 - it is still marked experimental, and `WPF0001` is a compile error under warnings-as-errors;
-- it lacks controls the design needs: InfoBar, NumberBox, CardControl, Snackbar.
+- it lacks controls the design needs, such as InfoBar and Snackbar.
 
 ## Decision
 
 - **Use WPF-UI** (`WPF-UI` 4.3.0) for the Fluent window, theme and controls.
 - **One `FluentWindow`.** A two-way segmented selector switches between *Quick chats* and *Settings*. With no navigation framework there's no page provider, so `WPF-UI.DependencyInjection` isn't used.
+  - Both pages stay alive, and the other one is only hidden. Going to *Settings* for a missing chat key and back keeps the message that is being written.
+  - A setting is stored as soon as it's changed. There's no Save button. A text box stores on Enter and when the keyboard leaves it, which includes a switch to another program; WPF's own `LostFocus` doesn't notice that.
+  - The waits use plain text boxes, not WPF-UI's `NumberBox`, whose caret jumps while typing (#1770).
 - **Tray icon from `H.NotifyIcon.Wpf`,** not `WPF-UI.Tray`. H.NotifyIcon documents windowless creation and lets the app opt out of Windows Efficiency Mode. The icon is always created with Efficiency Mode off: with it on, Windows would slow the app down whenever its window is hidden, which is nearly always, and messages would be typed late or unevenly.
+  - The icon has three looks: as it is, gray while quick chats are off, and with an amber dot when there is something to look at in the window. More can't be told apart at 16 pixels. The app makes the gray one and the dot from its own icon when they're needed, so there is one drawing to keep.
 - **The window is created the first time it's shown,** not at startup. Started with Windows, the app often runs for days without one.
 - **Closing the window hides it to the tray.** *Exit*, in the window or the tray menu, ends the app. The app never shows, activates or toasts anything on its own.
 
 ## Consequences
 
 - WPF-UI is a third-party dependency. NuGetAudit and Dependabot watch it.
-- A few known WPF-UI issues have workarounds in the views: title-bar caption buttons (#1760), NumberBox caret jumps (#1770) and following theme changes (#1735).
-- The window follows the display scale but not the Windows *Text size* setting, which WPF doesn't apply by itself. Someone who needs larger text has to raise the display scale for now.
+- A few known WPF-UI issues have workarounds in the views: title-bar caption buttons (#1760) and following theme changes (#1735).
+- The window follows the display scale but not the Windows *Text size* setting, which WPF doesn't apply by itself. The app could only enlarge the whole window, and at 225% its smallest size would be 1710 × 1170, more than many screens have. Someone who needs larger text has to raise the display scale.
 - If the built-in Fluent theme becomes stable and complete, moving to it gets its own ADR.

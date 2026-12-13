@@ -12,7 +12,7 @@ The app stores a short list of quick chats and one row of settings. It ships sel
 - **SQLite through EF Core** (`Microsoft.EntityFrameworkCore.Sqlite`), using versioned migrations.
   - SQL Server LocalDB was ruled out: it needs a separate installer with administrator rights, and a self-contained app can't carry it.
 - **Data lives in `%APPDATA%\RocketLeagueQuickChat\`** (`quickchat.db`, `logs\`), outside the installer's folder. Uninstalling keeps the user's quick chats, and updates never touch them.
-  - The environment variable `RLQC_DATA_FOLDER` names another folder, as a full path, so a build can be tried out without touching the player's own quick chats. The window title then shows the folder.
+  - The environment variable `RLQC_DATA_FOLDER` names another folder, as a full path, so a build can be tried out without touching the player's own quick chats. The window title then shows the folder. Such a build also leaves *Start with Windows* alone, because that setting isn't in the folder: the player's own copy is the one that starts.
 - **Infrastructure maps between EF row classes and the Domain's immutable types by hand,** so Domain types need no EF constructors or setters.
 - **Migrations live in Infrastructure,** a plain AnyCPU `net11.0` project that serves as both the EF tools' project and startup project, through a design-time factory:
   ```

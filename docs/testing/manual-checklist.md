@@ -8,7 +8,7 @@ Only a person starts these checks. They press real keys, so close anything that 
 
 - Use a data folder of your own for the run, as `CLAUDE.md` shows, or your own quick chats are the test data.
 - In the controller's software, map a button to a key. F13 to F24 are best.
-- In Rocket League's chat settings, Match Chat allows everyone. The game doesn't use the key you picked for anything else.
+- In Rocket League's chat settings, Match Chat allows at least friends and teammates. The game doesn't use the key you picked for anything else.
 - **Activity** in the window says what each press did. The log is in the data folder, under `logs`.
 
 ## In Notepad
@@ -59,3 +59,19 @@ Use a private match or free play.
 | W8 | Press Win+B, go to the app's icon with the arrow keys, and press Enter. Go there again, press the menu key, then Esc. Open the menu once more and choose **Exit** with the arrow keys and Enter. | Enter opens the window, Esc closes the menu, and the app exits |
 | W9 | While the app runs, change **Scale** in Windows' display settings, then change it back | The icons in the tray and in the window's title bar are sharp each time |
 | W10 | Start with a new, empty data folder, add a quick chat, and press its button before you accept the notice | Nothing is typed until you accept it |
+
+## The settings
+
+S4 and S5 need a copy that uses its normal data folder. With another one, **Start with Windows** isn't shown.
+
+| # | Do this | Expect |
+|---|---|---|
+| S1 | Make a Party quick chat while the Party key is empty, click **Set the key**, and press the key the game uses for Party Chat | Settings opens and waits for the key, then you're back at your message. In the game, it posts in Party Chat. |
+| S2 | Change **Wait for chat to open** to 1000, switch to the game without pressing Enter, and press the button | The message comes a second after chat opens. Put it back with **Reset typing**. |
+| S3 | Turn **Fast typing** off, then send a long message | It takes a little longer and is complete |
+| S4 | Turn on **Start with Windows**, sign out, and sign in again | The app is in the tray and no window opens |
+| S5 | Turn the app off in Task Manager's startup list, then go back to Settings | It says so. The app doesn't turn itself on again. |
+| S6 | Choose Light, then Dark, then System, and switch Windows between light and dark each time | The window changes only with System |
+| S7 | Open a second program, go back to Settings, open **Game detection**, and choose **Use this window** | The readout names that program, and the header says when it's in front. **Reset game detection** brings the game back. |
+| S8 | Turn **Quick chats on** off and on in the tray menu | The icon turns gray and back, and the window's switch follows |
+| S9 | Look at the tray icon on a light and a dark taskbar with quick chats on, off, and with **Listen in every app** on | You can tell the three apart |
