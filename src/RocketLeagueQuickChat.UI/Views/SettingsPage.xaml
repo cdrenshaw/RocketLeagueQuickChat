@@ -260,6 +260,38 @@
                     </StackPanel>
                 </Expander>
 
+                <TextBlock Style="{StaticResource Section}" Text="Data" />
+                <controls:SettingCard Title="Import and export" Caption="Move your quick chats to another PC, or keep a copy. Settings and chat keys aren't in the file.">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:Button
+                            AutomationProperties.HelpText="Move your quick chats to another PC, or keep a copy. Settings and chat keys aren't in the file."
+                            Command="{Binding Exchange.ImportCommand}"
+                            Content="Import…" />
+                        <ui:Button
+                            Margin="8,0,0,0"
+                            AutomationProperties.HelpText="Move your quick chats to another PC, or keep a copy. Settings and chat keys aren't in the file."
+                            Command="{Binding Exchange.ExportCommand}"
+                            Content="Export…" />
+                    </StackPanel>
+                </controls:SettingCard>
+                <controls:SettingCard Title="Folders" Caption="Where this app keeps your quick chats, your settings and its log.">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:Button
+                            AutomationProperties.HelpText="Where this app keeps your quick chats, your settings and its log."
+                            AutomationProperties.Name="Open data folder"
+                            Command="{Binding About.OpenDataFolderCommand}"
+                            Content="Data"
+                            Icon="{ui:SymbolIcon Folder20}" />
+                        <ui:Button
+                            Margin="8,0,0,0"
+                            AutomationProperties.HelpText="Where this app keeps your quick chats, your settings and its log."
+                            AutomationProperties.Name="Open log folder"
+                            Command="{Binding About.OpenLogsFolderCommand}"
+                            Content="Log"
+                            Icon="{ui:SymbolIcon Folder20}" />
+                    </StackPanel>
+                </controls:SettingCard>
+
                 <TextBlock Style="{StaticResource Section}" Text="About" />
                 <Border Margin="0,4,0,0" Style="{StaticResource Card}">
                     <StackPanel>
@@ -282,14 +314,6 @@
                                     <Setter Property="Margin" Value="0,8,8,0" />
                                 </Style>
                             </WrapPanel.Resources>
-                            <ui:Button
-                                Command="{Binding About.OpenDataFolderCommand}"
-                                Content="Open data folder"
-                                Icon="{ui:SymbolIcon Folder20}" />
-                            <ui:Button
-                                Command="{Binding About.OpenLogsFolderCommand}"
-                                Content="Open log folder"
-                                Icon="{ui:SymbolIcon Folder20}" />
                             <ui:Button
                                 Command="{Binding About.OpenRepositoryCommand}"
                                 Content="GitHub"

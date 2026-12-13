@@ -2,6 +2,7 @@ using System.Globalization;
 using RocketLeagueQuickChat.Application.Engine;
 using RocketLeagueQuickChat.Application.Input;
 using RocketLeagueQuickChat.Presentation.Chats;
+using RocketLeagueQuickChat.Presentation.Common;
 
 namespace RocketLeagueQuickChat.Presentation.Shell;
 
@@ -34,7 +35,7 @@ internal static class StatusText
             ArmingVerdict.NotRunning => new(
                 StatusLevel.Problem, "Your keys aren't working", $"Exit {AppName}, then start it again."),
             ArmingVerdict.SetupNotFinished => new(
-                StatusLevel.Attention, "Finish setup", "Read the notice under Quick chats to turn on your keys."),
+                StatusLevel.Attention, "Finish setup", "Your keys work once you've accepted the notice."),
             ArmingVerdict.NoKeys when !hasChats => new(
                 StatusLevel.Attention, "Add a quick chat to get started", "It types your message when you press its key."),
             ArmingVerdict.NoKeys => new(
@@ -45,7 +46,7 @@ internal static class StatusText
                 StatusLevel.Idle, "Choosing a key", "Your other keys are paused until you're done."),
             _ when readiness.Ready == 0 => NothingReady,
             ArmingVerdict.GameNotInFront => new(
-                StatusLevel.Idle, "Ready: switch to Rocket League", $"{Chats(readiness.Ready)} will work while it's in front.{Attention(readiness)}"),
+                StatusLevel.Idle, "Ready: switch to Rocket League", $"{CountText.QuickChats(readiness.Ready)} will work while it's in front.{Attention(readiness)}"),
             ArmingVerdict.Armed => new(
                 StatusLevel.Active, "Armed: Rocket League is in front", $"{Ready(readiness.Ready)}{Attention(readiness)}"),
             ArmingVerdict.ListeningEverywhere => new(
@@ -54,13 +55,21 @@ internal static class StatusText
         };
     }
 
-    /// <summary>The state for the tray. It never shows a message, which anyone walking past could read.</summary>
-    public static string DescribeForTray(StatusDisplay display, TypingRun? run) => run is null ? display.Title : "Typing";
+    /// <summary>
+    /// The state for the tray. It never shows a message, which anyone walking past could read. Setup is finished in the window,
+    /// so there it says where to go.
+    /// </summary>
+    public static string DescribeForTray(ArmingVerdict verdict, StatusDisplay display, TypingRun? run)
+    {
+        if (run is not null)
+        {
+            return "Typing";
+        }
 
-    private static string Chats(int count) =>
-        count == 1 ? "1 quick chat" : string.Create(CultureInfo.InvariantCulture, $"{count} quick chats");
+        return verdict == ArmingVerdict.SetupNotFinished ? "Open to finish setup" : display.Title;
+    }
 
-    private static string Ready(int count) => $"{Chats(count)} {(count == 1 ? "is" : "are")} ready.";
+    private static string Ready(int count) => $"{CountText.QuickChats(count)} {(count == 1 ? "is" : "are")} ready.";
 
     private static string Attention(ChatReadiness readiness) => readiness.NeedAttention switch
     {

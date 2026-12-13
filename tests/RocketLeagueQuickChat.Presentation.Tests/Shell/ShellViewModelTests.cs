@@ -1,3 +1,4 @@
+using RocketLeagueQuickChat.Application;
 using RocketLeagueQuickChat.Application.Input;
 using RocketLeagueQuickChat.Application.Tests.TestSupport;
 using RocketLeagueQuickChat.Presentation.Shell;
@@ -61,8 +62,10 @@ public sealed class ShellViewModelTests
         app.Dialogs.Answer = answer;
         var close = app.List.TryCloseEditorAsync();
 
-        var exit = app.Shell.ExitCommand.ExecuteAsync(null);
+        // For the question itself, and again for a player who looks for it after choosing Exit.
         Assert.Equal(1, app.App.ShowCount);
+        var exit = app.Shell.ExitCommand.ExecuteAsync(null);
+        Assert.Equal(2, app.App.ShowCount);
         Assert.Equal(0, app.App.ExitCount);
         app.Dialogs.Gate.SetResult();
         await exit;
@@ -88,6 +91,103 @@ public sealed class ShellViewModelTests
 
         Assert.Equal(2, app.Dialogs.AskedCount);
         Assert.Equal(1, app.App.ExitCount);
+    }
+
+    // Closing the window
+
+    [Theory]
+    [InlineData(false, WindowClosing.Hide)]
+    [InlineData(true, WindowClosing.Exit)]
+    public async Task The_first_close_says_that_the_app_goes_on(bool wantsToExit, WindowClosing expected)
+    {
+        using var app = await Harness.StartAsync();
+        app.Dialogs.CloseNotice = () => Task.FromResult(wantsToExit);
+
+        Assert.Equal(expected, await app.Shell.CloseAsync());
+
+        Assert.Equal(["close notice"], app.Dialogs.Asked);
+        Assert.True(app.SettingsRepository.Stored.CloseNoticeShown);
+
+        // A window can be closed from the taskbar while it's minimized.
+        Assert.Equal(1, app.App.ShowCount);
+    }
+
+    [Fact]
+    public async Task It_is_said_only_once()
+    {
+        using var app = await Harness.StartAsync();
+        _ = await app.Shell.CloseAsync();
+
+        Assert.Equal(WindowClosing.Hide, await app.Shell.CloseAsync());
+
+        Assert.Equal(["close notice"], app.Dialogs.Asked);
+    }
+
+    [Fact]
+    public async Task It_stays_said_in_the_next_run()
+    {
+        using var app = await Harness.StartAsync(TestChats.Settings with { CloseNoticeShown = true });
+
+        Assert.Equal(WindowClosing.Hide, await app.Shell.CloseAsync());
+
+        Assert.Empty(app.Dialogs.Asked);
+        Assert.Equal(0, app.App.ShowCount);
+    }
+
+    /// <summary>Going back to the editor isn't closing, so the notice waits for the close that comes later.</summary>
+    [Theory]
+    [InlineData(SaveChoice.Cancel, WindowClosing.Stay, "save")]
+    [InlineData(SaveChoice.Discard, WindowClosing.Hide, "save|close notice")]
+    public async Task Unsaved_changes_come_before_the_notice(SaveChoice answer, WindowClosing expected, string asked)
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG"));
+        (await app.EditAsync("GG")).Message = "Well played";
+        app.Dialogs.Answer = answer;
+
+        Assert.Equal(expected, await app.Shell.CloseAsync());
+
+        Assert.Equal(asked.Split('|'), app.Dialogs.Asked);
+    }
+
+    [Fact]
+    public void Closing_again_while_something_is_asked_only_brings_the_question_back() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync();
+        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.Dialogs.CloseNotice = () => gate.Task;
+        var first = app.Shell.CloseAsync();
+
+        Assert.Equal(WindowClosing.Stay, await app.Shell.CloseAsync());
+
+        Assert.Equal(["close notice"], app.Dialogs.Asked);
+        Assert.Equal(2, app.App.ShowCount);
+        gate.SetResult(false);
+        Assert.Equal(WindowClosing.Hide, await first);
+    });
+
+    /// <summary>Nothing works before that, so there is nothing to keep in the tray.</summary>
+    [Fact]
+    public async Task Closing_before_setup_is_finished_ends_the_app()
+    {
+        using var app = await Harness.StartAsync(TestChats.Settings with { DisclosureAcceptedVersion = 0 });
+
+        Assert.Equal(WindowClosing.Exit, await app.Shell.CloseAsync());
+
+        Assert.Empty(app.Dialogs.Asked);
+        Assert.False(app.SettingsRepository.Stored.CloseNoticeShown);
+    }
+
+    /// <summary>They'll learn it the next time.</summary>
+    [Fact]
+    public async Task A_notice_that_cannot_be_stored_still_closes_the_window()
+    {
+        using var app = await Harness.StartAsync();
+        app.SettingsRepository.FailNext(new UserFacingException("The disk is full."));
+
+        Assert.Equal(WindowClosing.Hide, await app.Shell.CloseAsync());
+
+        Assert.Equal("The disk is full.", app.Notice.Text);
+        Assert.False(app.SettingsRepository.Stored.CloseNoticeShown);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Threading;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RocketLeagueQuickChat.Presentation.Shell;
@@ -11,7 +12,13 @@ namespace RocketLeagueQuickChat.UI.Shell;
 /// The window's comings and goings, and the one way out of the app. Closing the window only hides it: the app keeps working
 /// from the tray.
 /// </summary>
-internal sealed class AppShell(Func<MainWindow> createWindow, AppTheme theme, TrayIcon tray, IHost host, ILogger<AppShell> logger) : IAppShell
+internal sealed class AppShell(
+    Func<MainWindow> createWindow,
+    WpfDialogService dialogs,
+    AppTheme theme,
+    TrayIcon tray,
+    IHost host,
+    ILogger<AppShell> logger) : IAppShell
 {
     private MainWindow? window;
     private Task? exiting;
@@ -56,12 +63,17 @@ internal sealed class AppShell(Func<MainWindow> createWindow, AppTheme theme, Tr
         }
 
         _ = window.Activate();
+        _ = window.ViewModel.FirstRun.ShowAsync();
     }
 
     public Task ExitAsync() => exiting ??= ExitOnceAsync();
 
-    /// <summary>The app is ending, so a closing window really closes, and nothing is shown any more.</summary>
-    public void PrepareToEnd() => isEnding = true;
+    /// <summary>The app is ending, so a closing window really closes, and nothing is shown or asked any more.</summary>
+    public void PrepareToEnd()
+    {
+        isEnding = true;
+        dialogs.End();
+    }
 
     private async Task ExitOnceAsync()
     {
@@ -87,10 +99,24 @@ internal sealed class AppShell(Func<MainWindow> createWindow, AppTheme theme, Tr
             return;
         }
 
+        // WPF refuses to show a window until this event is over, and a minimized one has to come up before it can ask anything.
         e.Cancel = true;
-        if (await closing.ViewModel.TryLeaveAsync() && !isEnding)
+        await Dispatcher.Yield(DispatcherPriority.Normal);
+        if (isEnding)
         {
-            closing.Hide();
+            return;
+        }
+
+        switch (await closing.ViewModel.CloseAsync())
+        {
+            case WindowClosing.Hide when !isEnding:
+                closing.Hide();
+                break;
+            case WindowClosing.Exit:
+                await ExitAsync();
+                break;
+            default:
+                break;
         }
     }
 }

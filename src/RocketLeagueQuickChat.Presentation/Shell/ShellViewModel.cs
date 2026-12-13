@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using RocketLeagueQuickChat.Domain.Chats;
 using RocketLeagueQuickChat.Presentation.Activity;
 using RocketLeagueQuickChat.Presentation.Chats;
+using RocketLeagueQuickChat.Presentation.Exchange;
 using RocketLeagueQuickChat.Presentation.Settings;
 
 namespace RocketLeagueQuickChat.Presentation.Shell;
@@ -11,7 +12,10 @@ namespace RocketLeagueQuickChat.Presentation.Shell;
 public sealed partial class ShellViewModel : ObservableObject, IDisposable
 {
     private readonly QuickChatOverview overview;
+    private readonly CloseNotice closeNotice;
     private readonly IAppShell app;
+    private bool isClosing;
+    private bool isExiting;
 
     public ShellViewModel(
         QuickChatOverview overview,
@@ -19,24 +23,31 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         FirstRunNoticeViewModel firstRun,
         QuickChatListViewModel quickChats,
         UndoDeleteViewModel undo,
+        ExchangeViewModel exchange,
         SettingsViewModel settings,
         NoticeViewModel notice,
         ActivityViewModel activity,
+        CloseNotice closeNotice,
         IAppShell app)
     {
         ArgumentNullException.ThrowIfNull(quickChats);
+        ArgumentNullException.ThrowIfNull(exchange);
         ArgumentNullException.ThrowIfNull(settings);
 
         this.overview = overview;
+        this.closeNotice = closeNotice;
         this.app = app;
         Status = status;
         FirstRun = firstRun;
         QuickChats = quickChats;
         Undo = undo;
+        Exchange = exchange;
         Settings = settings;
         Notice = notice;
         Activity = activity;
         quickChats.ChannelKeyWanted += OnChannelKeyWanted;
+        quickChats.AskingToSave += OnAskingToSave;
+        exchange.Imported += OnImported;
         settings.ChatKeys.PickedForEditor += OnChannelKeyPicked;
     }
 
@@ -47,6 +58,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     public QuickChatListViewModel QuickChats { get; }
 
     public UndoDeleteViewModel Undo { get; }
+
+    public ExchangeViewModel Exchange { get; }
 
     public SettingsViewModel Settings { get; }
 
@@ -64,6 +77,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         QuickChats.ChannelKeyWanted -= OnChannelKeyWanted;
+        QuickChats.AskingToSave -= OnAskingToSave;
+        Exchange.Imported -= OnImported;
         Settings.ChatKeys.PickedForEditor -= OnChannelKeyPicked;
     }
 
@@ -79,17 +94,45 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Before the window closes or the app ends. Unsaved changes are asked about beside what they were made to, whichever page
-    /// is on screen. False when the player wants to go on editing.
+    /// The player closes the window. What's unsaved is asked about first, and the first time they learn that the app goes on
+    /// without a window.
     /// </summary>
-    public Task<bool> TryLeaveAsync()
+    public async Task<WindowClosing> CloseAsync()
     {
-        if (QuickChats.Editor is { IsDirty: true })
+        if (FirstRun.IsNeeded)
         {
-            Page = ShellPage.QuickChats;
+            return WindowClosing.Exit;
         }
 
-        return QuickChats.TryCloseEditorAsync();
+        // Something is being asked already, and Windows' own dialog needs the window it belongs to. It may be minimized.
+        if (isClosing || Exchange.IsChoosingFile || QuickChats.IsAsking)
+        {
+            app.ShowWindow();
+            return WindowClosing.Stay;
+        }
+
+        isClosing = true;
+        try
+        {
+            if (!await QuickChats.TryCloseEditorAsync())
+            {
+                return WindowClosing.Stay;
+            }
+
+            // An import goes on without the window, and its questions wait there. The notice would take their place.
+            if (isExiting || Exchange.IsBusy || !closeNotice.IsDue)
+            {
+                return WindowClosing.Hide;
+            }
+
+            // A window can be closed while it's minimized, and then nobody would see the notice.
+            app.ShowWindow();
+            return await closeNotice.ShowAsync() ? WindowClosing.Exit : WindowClosing.Hide;
+        }
+        finally
+        {
+            isClosing = false;
+        }
     }
 
     [RelayCommand]
@@ -103,6 +146,13 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     {
         GoTo(ShellPage.QuickChats);
         return QuickChats.AddCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task AddExamplesAsync()
+    {
+        GoTo(ShellPage.QuickChats);
+        return QuickChats.AddExamplesCommand.ExecuteAsync(null);
     }
 
     /// <summary>
@@ -122,20 +172,36 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     private void Open() => app.ShowWindow();
 
     /// <summary>
-    /// The player may be asked about unsaved changes first, so the window has to be there for that. If they were already being
-    /// asked, that answer counts here too.
+    /// The player may be asked about unsaved changes first. If they were already being asked, that answer counts here too. An
+    /// import or export that is being written is finished.
     /// </summary>
     [RelayCommand]
     private async Task ExitAsync()
     {
-        if (QuickChats.Editor is { IsDirty: true })
+        // Windows' own dialog is in front of the window, so nothing else can be answered before it.
+        if (Exchange.IsChoosingFile)
+        {
+            app.ShowWindow();
+            return;
+        }
+
+        if (QuickChats is { IsAsking: true, Editor.IsDirty: true })
         {
             app.ShowWindow();
         }
 
-        if (await QuickChats.FinishClosingEditorAsync() && await TryLeaveAsync())
+        isExiting = true;
+        try
         {
-            await app.ExitAsync();
+            if (await QuickChats.FinishClosingEditorAsync() && await QuickChats.TryCloseEditorAsync())
+            {
+                await Exchange.FinishWritingAsync();
+                await app.ExitAsync();
+            }
+        }
+        finally
+        {
+            isExiting = false;
         }
     }
 
@@ -166,6 +232,22 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         {
             Settings.ChatKeys.Ask(channel);
         }
+    }
+
+    /// <summary>
+    /// Unsaved changes are asked about beside what they were made to, whichever page is on screen, and where the player can see
+    /// it: the window may be minimized or in the tray. <see cref="GoTo"/> would refuse, because the question counts already.
+    /// </summary>
+    private void OnAskingToSave(object? sender, EventArgs e)
+    {
+        Page = ShellPage.QuickChats;
+        app.ShowWindow();
+    }
+
+    private void OnImported(object? sender, Guid first)
+    {
+        GoTo(ShellPage.QuickChats);
+        QuickChats.Focus(first);
     }
 
     private void OnChannelKeyPicked(object? sender, EventArgs e) => GoTo(ShellPage.QuickChats);

@@ -7,6 +7,7 @@ using RocketLeagueQuickChat.Application.Autostart;
 using RocketLeagueQuickChat.Application.Chats;
 using RocketLeagueQuickChat.Application.Configuration;
 using RocketLeagueQuickChat.Application.Engine;
+using RocketLeagueQuickChat.Application.Exchange;
 using RocketLeagueQuickChat.Application.Input;
 using RocketLeagueQuickChat.Application.Settings;
 using RocketLeagueQuickChat.Application.Typing;
@@ -69,6 +70,7 @@ internal static class AppHost
         .AddSingleton<ITypingStatus>(provider => provider.GetRequiredService<QuickChatEngine>())
         .AddSingleton<InputConfigurationSync>()
         .AddSingleton<QuickChatService>()
+        .AddSingleton<ExchangeService>()
         .AddSingleton<SettingsService>()
         .AddSingleton<AutostartService>();
 
@@ -84,7 +86,8 @@ internal static class AppHost
             .AddSingleton<IUiDispatcher>(new WpfUiDispatcher(dispatcher))
             .AddSingleton<AppShell>()
             .AddSingleton<IAppShell>(provider => provider.GetRequiredService<AppShell>())
-            .AddSingleton<IDialogService, WpfDialogService>()
+            .AddSingleton<WpfDialogService>()
+            .AddSingleton<IDialogService>(provider => provider.GetRequiredService<WpfDialogService>())
             .AddSingleton<IShellLauncher, ShellLauncher>()
             .AddSingleton<AppTheme>()
             .AddSingleton<IThemeSwitcher>(provider => provider.GetRequiredService<AppTheme>())

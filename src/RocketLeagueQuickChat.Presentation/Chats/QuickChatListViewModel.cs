@@ -24,6 +24,7 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
     private readonly ILogger<KeyRecorderViewModel> recorderLogger;
     private readonly HashSet<Guid> beingDeleted = [];
     private Task<bool> closing = Task.FromResult(true);
+    private bool isAddingExamples;
 
     public QuickChatListViewModel(
         QuickChatOverview overview,
@@ -57,6 +58,9 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
     /// <summary>The editor's chat has no key, and the player wants to set it.</summary>
     public event EventHandler<Channel>? ChannelKeyWanted;
 
+    /// <summary>The player is about to be asked about unsaved changes.</summary>
+    public event EventHandler? AskingToSave;
+
     public ObservableCollection<QuickChatCardViewModel> Cards { get; } = [];
 
     [ObservableProperty]
@@ -65,6 +69,13 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
     /// <summary>The quick chat being added or changed, or null.</summary>
     [ObservableProperty]
     public partial QuickChatEditorViewModel? Editor { get; private set; }
+
+    /// <summary>"F1 types "Problem." in All chat. ..."</summary>
+    public string ExamplesText { get; } = string.Join(
+        " ", ExampleChats.All.Select(example => $"{example.Trigger.DisplayText} types \"{example.Message}\" in {example.Channel} chat."));
+
+    /// <summary>No editor opens while an import is under way: it can delete what the editor would be open on.</summary>
+    internal bool IsHeld { get; set; }
 
     /// <summary>The player is being asked about unsaved changes, or is about to be.</summary>
     internal bool IsAsking => !closing.IsCompleted;
@@ -101,6 +112,9 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
         MarkEdited();
         FocusRequested?.Invoke(this, Cards.FirstOrDefault(c => c.Id == editor.Id));
     }
+
+    /// <summary>Puts the keyboard on a quick chat's card.</summary>
+    internal void Focus(Guid id) => FocusRequested?.Invoke(this, Cards.FirstOrDefault(c => c.Id == id));
 
     internal void AskForChannelKey(Channel channel) => ChannelKeyWanted?.Invoke(this, channel);
 
@@ -187,6 +201,46 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
         }
     }
 
+    /// <summary>A second press while the first is under way would find the examples there, and say only that.</summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task AddExamplesAsync()
+    {
+        if (isAddingExamples)
+        {
+            return;
+        }
+
+        isAddingExamples = true;
+        IReadOnlyList<QuickChat> added = [];
+        var isDone = await calls.TryAsync(async () => added = await service.AddExamplesAsync(CancellationToken.None));
+        isAddingExamples = false;
+        if (!isDone)
+        {
+            return;
+        }
+
+        overview.Refresh();
+        if (added is not [var first, ..])
+        {
+            notice.ShowInfo("The examples are in your list already.");
+            return;
+        }
+
+        var text = $"Added {CountText.Of(added.Count, "example")}.";
+        var withoutKey = ExampleChats.All.Where(example => added.Any(c => c.Trigger is null && c.Message == example.Message)).ToList();
+        if (withoutKey.Count == 0)
+        {
+            notice.ShowInfo(text);
+        }
+        else
+        {
+            notice.ShowLastingInfo(withoutKey.Aggregate(
+                text, (said, example) => $"{said} \"{example.Message}\" needs a key, because {example.Trigger.DisplayText} is taken."));
+        }
+
+        Focus(first.Id);
+    }
+
     private async Task<bool> CloseEditorAfterAskingAsync()
     {
         if (Editor is not { } editor)
@@ -202,6 +256,7 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
         // can finish and close the editor, and then there is nothing left to save.
         while (ReferenceEquals(Editor, editor) && editor.IsDirty)
         {
+            AskingToSave?.Invoke(this, EventArgs.Empty);
             var choice = await dialogs.AskToSaveAsync();
             if (choice == SaveChoice.Cancel)
             {
@@ -234,6 +289,11 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
 
     private void Open(QuickChat? chat)
     {
+        if (IsHeld)
+        {
+            return;
+        }
+
         var editor = new QuickChatEditorViewModel(
             this,
             chat,
@@ -247,7 +307,7 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
     }
 
     /// <summary>The Undo button had the focus, and it's gone.</summary>
-    private void OnRestored(object? sender, Guid id) => FocusRequested?.Invoke(this, Cards.FirstOrDefault(c => c.Id == id));
+    private void OnRestored(object? sender, Guid id) => Focus(id);
 
     private void OnOverviewChanged(object? sender, EventArgs e) => Refresh();
 

@@ -146,6 +146,10 @@
                         ToolTip="More">
                         <ui:Button.ContextMenu>
                             <ContextMenu>
+                                <MenuItem Command="{Binding Exchange.ImportCommand}" Header="_Import…" />
+                                <MenuItem Command="{Binding Exchange.ExportCommand}" Header="_Export…" />
+                                <MenuItem Command="{Binding AddExamplesCommand}" Header="_Add examples" />
+                                <Separator />
                                 <MenuItem
                                     Header="_Listen in every app"
                                     IsCheckable="True"
@@ -170,11 +174,6 @@
                         HorizontalScrollBarVisibility="Disabled"
                         VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="0,0,14,0">
-                            <views:FirstRunCard
-                                Margin="0,0,0,8"
-                                DataContext="{Binding FirstRun}"
-                                Visibility="{Binding IsNeeded, Converter={StaticResource VisibleWhen}}" />
-
                             <Border Style="{StaticResource Card}" Visibility="{Binding QuickChats.IsEmpty, Converter={StaticResource VisibleWhen}}">
                                 <StackPanel>
                                     <TextBlock
@@ -193,6 +192,14 @@
                                         Margin="0,6,0,0"
                                         Style="{StaticResource BodyLine}"
                                         Text="3.  Type the message and choose a chat. Keep this app running while you play: closing the window leaves it in the tray." />
+                                    <ui:Button
+                                        Margin="0,16,0,0"
+                                        Command="{Binding AddExamplesCommand}"
+                                        Content="Start with two examples" />
+                                    <TextBlock
+                                        Margin="0,6,0,0"
+                                        Style="{StaticResource Caption}"
+                                        Text="{Binding QuickChats.ExamplesText}" />
                                 </StackPanel>
                             </Border>
 

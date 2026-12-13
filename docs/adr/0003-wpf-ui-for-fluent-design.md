@@ -22,6 +22,11 @@ WPF has a built-in Fluent theme (`ThemeMode`), but in .NET 11:
   - The icon has three looks: as it is, gray while quick chats are off, and with an amber dot when there is something to look at in the window. More can't be told apart at 16 pixels. The app makes the gray one and the dot from its own icon when they're needed, so there is one drawing to keep.
 - **The window is created the first time it's shown,** not at startup. Started with Windows, the app often runs for days without one.
 - **Closing the window hides it to the tray.** *Exit*, in the window or the tray menu, ends the app. The app never shows, activates or toasts anything on its own.
+  - The first time, a notice in the window says so and offers to exit instead. It comes once.
+  - Until the first-run notice is accepted, closing the window ends the app. Nothing works before that, so there would be nothing to keep running.
+- **Questions are dialogs inside the window,** WPF-UI's `ContentDialog`, so none can appear over the game. Only one can show at a time, and a second would take the first one's place as if the player had backed out of it. The first-close notice therefore waits for a later close when something else is being asked.
+  - The editor is a pane instead, because a dialog takes Enter and Esc, which the player may want to press as a key.
+  - Choosing a file uses Windows' own dialog. Nothing else in the window works until it's gone, and the app can't close it, so *Exit* and closing the window only bring it to the front.
 
 ## Consequences
 

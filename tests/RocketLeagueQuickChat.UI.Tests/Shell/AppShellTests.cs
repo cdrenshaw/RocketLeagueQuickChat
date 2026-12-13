@@ -16,7 +16,8 @@ public sealed class AppShellTests : IDisposable
     public AppShellTests()
     {
         tray = new TrayIcon(theme, new QueuedDispatcher(), NullLogger<TrayIcon>.Instance);
-        shell = new AppShell(() => throw new WindowWantedException(), theme, tray, host, NullLogger<AppShell>.Instance);
+        Func<MainWindow> window = () => throw new WindowWantedException();
+        shell = new AppShell(window, new WpfDialogService(window), theme, tray, host, NullLogger<AppShell>.Instance);
     }
 
     public void Dispose()

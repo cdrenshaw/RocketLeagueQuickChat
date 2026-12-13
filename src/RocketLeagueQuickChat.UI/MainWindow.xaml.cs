@@ -44,7 +44,7 @@ internal sealed partial class MainWindow : FluentWindow
         _ = ViewModel.RefreshAsync();
         _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
         {
-            if (IsActive && Keyboard.FocusedElement is null)
+            if (IsActive && (Keyboard.FocusedElement is null || DialogHost.Content is UIElement { IsKeyboardFocusWithin: false }))
             {
                 FocusPage();
             }
@@ -59,7 +59,7 @@ internal sealed partial class MainWindow : FluentWindow
     }
 
     /// <summary>
-    /// What had the keyboard is gone: a bar that closed, the first-run card, or the other page. WPF then leaves the focus on the
+    /// What had the keyboard is gone: a bar that closed, or the other page. WPF then leaves the focus on the
     /// window, where nobody can see it.
     /// </summary>
     protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
@@ -106,10 +106,17 @@ internal sealed partial class MainWindow : FluentWindow
         More.ContextMenu.IsOpen = true;
     }
 
-    /// <summary>The keyboard needs a place on the page that is on screen, and an open editor is what the player is busy with.</summary>
+    /// <summary>
+    /// The keyboard needs a place on the page that is on screen, and an open editor is what the player is busy with. A question
+    /// comes before both. One that appeared while the window was closed never got the keyboard.
+    /// </summary>
     private void FocusPage()
     {
-        if (ViewModel.Page == ShellPage.Settings)
+        if (DialogHost.Content is UIElement dialog)
+        {
+            _ = dialog.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        }
+        else if (ViewModel.Page == ShellPage.Settings)
         {
             _ = SettingsTab.Focus();
         }
@@ -136,13 +143,13 @@ internal sealed partial class MainWindow : FluentWindow
     }
 
     /// <summary>
-    /// Later, because the list may not show the card yet. Never while another window is in front, or after the player has gone
-    /// on to the settings.
+    /// Later, because the list may not show the card yet. Never while another window or a question is in front, or after the
+    /// player has gone on to the settings.
     /// </summary>
     private void OnFocusRequested(object? sender, QuickChatCardViewModel? card) =>
         _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
-            if (IsActive && ViewModel.Page == ShellPage.QuickChats && (card is null || !List.FocusCard(card)))
+            if (IsActive && DialogHost.Content is null && ViewModel.Page == ShellPage.QuickChats && (card is null || !List.FocusCard(card)))
             {
                 _ = Add.Focus();
             }

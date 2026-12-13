@@ -4,6 +4,7 @@ using RocketLeagueQuickChat.Application.Activity;
 using RocketLeagueQuickChat.Application.Autostart;
 using RocketLeagueQuickChat.Application.Chats;
 using RocketLeagueQuickChat.Application.Configuration;
+using RocketLeagueQuickChat.Application.Exchange;
 using RocketLeagueQuickChat.Application.Settings;
 using RocketLeagueQuickChat.Application.Tests.Fakes;
 using RocketLeagueQuickChat.Application.Tests.TestSupport;
@@ -12,6 +13,7 @@ using RocketLeagueQuickChat.Domain.Settings;
 using RocketLeagueQuickChat.Presentation.Activity;
 using RocketLeagueQuickChat.Presentation.Chats;
 using RocketLeagueQuickChat.Presentation.Common;
+using RocketLeagueQuickChat.Presentation.Exchange;
 using RocketLeagueQuickChat.Presentation.Settings;
 using RocketLeagueQuickChat.Presentation.Shell;
 
@@ -58,6 +60,8 @@ internal sealed class Harness : IDisposable
 
     public FakeKeyboardLayoutMapper Layouts { get; } = new(new FakeKeyLayout());
 
+    public FakeQuickChatExchange Files { get; } = new();
+
     public FakeDialogs Dialogs { get; } = new();
 
     public FakeAppShell App { get; } = new();
@@ -94,6 +98,8 @@ internal sealed class Harness : IDisposable
 
     public QuickChatListViewModel List { get; private set; } = null!;
 
+    public ExchangeViewModel Exchange { get; private set; } = null!;
+
     public ActivityViewModel Activity { get; private set; } = null!;
 
     public SettingsViewModel Page { get; private set; } = null!;
@@ -114,16 +120,14 @@ internal sealed class Harness : IDisposable
         var harness = new Harness(isTrialRun);
         harness.SettingsRepository.Stored = settings;
         harness.Repository.Seed(chats);
-        var loader = new ConfigurationLoader(
-            harness.SettingsRepository,
-            harness.Repository,
-            harness.Configuration,
-            harness.Feed,
-            NullLogger<ConfigurationLoader>.Instance);
-        await loader.LoadAsync(Token);
+        await harness.LoadAsync();
         harness.Compose();
         return harness;
     }
+
+    /// <summary>Reads what is stored, as the app does when it starts.</summary>
+    public Task LoadAsync() => new ConfigurationLoader(
+        SettingsRepository, Repository, Configuration, Feed, NullLogger<ConfigurationLoader>.Instance).LoadAsync(Token);
 
     public QuickChatCardViewModel Card(string message) => List.Cards.Single(c => c.Message == message);
 
@@ -162,19 +166,39 @@ internal sealed class Harness : IDisposable
         var calls = new ServiceCalls(Notice, CallsLog);
         Overview = new QuickChatOverview(Configuration, Service, Foreground, Layouts, Ui, OverviewLog);
         Status = new StatusViewModel(Overview, Hotkeys, Typing, Settings, calls, Ui);
-        FirstRun = new FirstRunNoticeViewModel(Overview, Settings, calls);
+        var general = new GeneralSettingsViewModel(
+            new AutostartService(Autostart, NullLogger<AutostartService>.Instance), Settings, Overview, Themes, Launcher, calls, info);
+        FirstRun = new FirstRunNoticeViewModel(Overview, Settings, general, Dialogs, App, calls);
         Undo = new UndoDeleteViewModel(Service, Overview, calls, Notice, Time, Ui);
         List = new QuickChatListViewModel(Overview, Service, Hotkeys, Undo, Notice, calls, Dialogs, RecorderLog);
+        Exchange = new ExchangeViewModel(
+            new ExchangeService(Files, Repository, Configuration, Time, NullLogger<ExchangeService>.Instance),
+            Overview,
+            List,
+            Notice,
+            Dialogs,
+            calls);
         Activity = new ActivityViewModel(Feed, Time, Ui);
         Page = new SettingsViewModel(
             Overview,
             Status,
-            new GeneralSettingsViewModel(
-                new AutostartService(Autostart, NullLogger<AutostartService>.Instance), Settings, Overview, Themes, Launcher, calls, info),
+            general,
             new ChatKeysViewModel(Overview, Settings, Hotkeys, calls, RecorderLog),
             new TypingSettingsViewModel(Settings, Overview, calls),
             new GameDetectionViewModel(Foreground, Settings, Overview, calls, Ui),
+            Exchange,
             new AboutViewModel(info, Launcher, calls));
-        Shell = new ShellViewModel(Overview, Status, FirstRun, List, Undo, Page, Notice, Activity, App);
+        Shell = new ShellViewModel(
+            Overview,
+            Status,
+            FirstRun,
+            List,
+            Undo,
+            Exchange,
+            Page,
+            Notice,
+            Activity,
+            new CloseNotice(Overview, Settings, Dialogs, calls),
+            App);
     }
 }

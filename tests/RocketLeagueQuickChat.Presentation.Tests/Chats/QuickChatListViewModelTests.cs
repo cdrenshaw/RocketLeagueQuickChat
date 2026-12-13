@@ -4,6 +4,7 @@ using RocketLeagueQuickChat.Application.Chats;
 using RocketLeagueQuickChat.Application.Input;
 using RocketLeagueQuickChat.Application.Tests.TestSupport;
 using RocketLeagueQuickChat.Domain.Chats;
+using RocketLeagueQuickChat.Domain.Keys;
 using RocketLeagueQuickChat.Presentation.Chats;
 using RocketLeagueQuickChat.Presentation.Shell;
 using RocketLeagueQuickChat.Presentation.Tests.TestSupport;
@@ -12,6 +13,77 @@ namespace RocketLeagueQuickChat.Presentation.Tests.Chats;
 
 public sealed class QuickChatListViewModelTests
 {
+    // The examples
+
+    [Fact]
+    public async Task The_examples_come_in_ready_to_use()
+    {
+        using var app = await Harness.StartAsync();
+        List<string?> focused = [];
+        app.List.FocusRequested += (_, card) => focused.Add(card?.Message);
+
+        await app.List.AddExamplesCommand.ExecuteAsync(null);
+
+        Assert.Equal(["F1, All chat, Problem., on", "F2, Team chat, Spanish!, on"], app.List.Cards.Select(c => c.Name));
+        Assert.Equal("Added 2 examples.", app.Notice.Text);
+        Assert.Equal("Problem.", Assert.Single(focused));
+        Assert.Equal("F1 types \"Problem.\" in All chat. F2 types \"Spanish!\" in Team chat.", app.List.ExamplesText);
+    }
+
+    [Fact]
+    public async Task Examples_that_are_there_are_not_added_again()
+    {
+        using var app = await Harness.StartAsync();
+        await app.List.AddExamplesCommand.ExecuteAsync(null);
+
+        await app.List.AddExamplesCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, app.Stored.Count);
+        Assert.Equal("The examples are in your list already.", app.Notice.Text);
+    }
+
+    [Fact]
+    public async Task An_example_whose_key_is_taken_says_what_is_left_to_do()
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG", new KeyChord(VirtualKeys.F1)));
+
+        await app.List.AddExamplesCommand.ExecuteAsync(null);
+        app.Time.Advance(TimeSpan.FromMinutes(5));
+        app.Ui.Run();
+
+        Assert.Equal("Added 2 examples. \"Problem.\" needs a key, because F1 is taken.", app.Notice.Text);
+        Assert.True(app.Notice.IsOpen);
+        Assert.Equal("No key, All chat, Problem., on", app.Card("Problem.").Name);
+    }
+
+    [Fact]
+    public async Task Examples_that_cannot_be_stored_say_why()
+    {
+        using var app = await Harness.StartAsync();
+        app.Repository.FailNext(new UserFacingException("The disk is full."));
+
+        await app.List.AddExamplesCommand.ExecuteAsync(null);
+
+        Assert.Equal((NoticeLevel.Problem, "The disk is full."), (app.Notice.Level, app.Notice.Text));
+        Assert.True(app.List.IsEmpty);
+    }
+
+    /// <summary>A double-click. The second press would only find the examples there, and take away what the first one says.</summary>
+    [Fact]
+    public void Pressing_it_twice_adds_the_examples_once() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync();
+        app.Repository.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var first = app.List.AddExamplesCommand.ExecuteAsync(null);
+        await app.List.AddExamplesCommand.ExecuteAsync(null);
+        app.Repository.Gate.SetResult();
+        await first;
+
+        Assert.Equal(2, app.Stored.Count);
+        Assert.Equal("Added 2 examples.", app.Notice.Text);
+    });
+
     // Cards
 
     [Fact]

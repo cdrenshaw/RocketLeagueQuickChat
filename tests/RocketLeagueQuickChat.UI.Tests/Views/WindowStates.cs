@@ -15,7 +15,7 @@ internal static class WindowStates
 {
     private static readonly Dictionary<string, Func<Task<Harness>>> All = new(StringComparer.Ordinal)
     {
-        ["first run"] = () => Harness.StartAsync(TestChats.Settings with { DisclosureAcceptedVersion = 0 }),
+        ["first run"] = FirstRunAsync,
         ["empty"] = () => Harness.StartAsync(),
         ["list"] = ListAsync,
         ["adding"] = AddingAsync,
@@ -31,6 +31,14 @@ internal static class WindowStates
     public static IEnumerable<string> Names => All.Keys;
 
     public static Task<Harness> StartAsync(string name) => All[name]();
+
+    private static async Task<Harness> FirstRunAsync()
+    {
+        var app = await Harness.StartAsync(TestChats.Settings with { DisclosureAcceptedVersion = 0 });
+        app.Hotkeys.RaiseStatus(new HotkeyStatus(ArmingVerdict.SetupNotFinished, 0, []));
+        app.Ui.Run();
+        return app;
+    }
 
     private static async Task<Harness> ListAsync()
     {
