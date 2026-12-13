@@ -54,6 +54,8 @@ public sealed partial class TypingSettingsViewModel
         await Task.WhenAll(ChatOpenWait.LastChange, BatchPause.LastChange, FastTyping.LastChange);
         if (await calls.TryAsync(() => StoreAsync(() => settings.ResetTypingAsync(CancellationToken.None))))
         {
+            // Text that was stored after the reset is what counts then, so the boxes wait for it too.
+            await Task.WhenAll(ChatOpenWait.LastChange, BatchPause.LastChange);
             ChatOpenWait.RevertCommand.Execute(null);
             BatchPause.RevertCommand.Execute(null);
         }

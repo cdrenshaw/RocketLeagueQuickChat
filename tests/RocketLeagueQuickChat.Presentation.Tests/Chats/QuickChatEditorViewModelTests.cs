@@ -354,6 +354,31 @@ public sealed class QuickChatEditorViewModelTests
         Assert.False(editor.IsChannelKeyMissing);
     }
 
+    /// <summary>It's stored, and its key is still being checked, so the editor doesn't know its id yet.</summary>
+    [Fact]
+    public void A_new_quick_chat_never_clashes_with_itself() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync();
+        var editor = await app.AddAsync();
+        editor.Message = "GG";
+        editor.Key.Chord = TestChats.F13;
+        app.Hotkeys.ProbeGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var save = editor.SaveCommand.ExecuteAsync(null);
+        while (app.Ui.Pending == 0)
+        {
+            await Task.Delay(1, Harness.Token);
+        }
+
+        app.Ui.Run();
+        Assert.Equal("GG", Assert.Single(app.List.Cards).Message);
+        Assert.Null(editor.KeyProblem);
+
+        app.Hotkeys.ProbeGate.SetResult();
+        await save;
+        Assert.Null(app.List.Editor);
+    });
+
     /// <summary>The player may change it on the other page while this editor is open.</summary>
     [Fact]
     public async Task A_chat_key_that_changes_is_compared_with_this_key_again()

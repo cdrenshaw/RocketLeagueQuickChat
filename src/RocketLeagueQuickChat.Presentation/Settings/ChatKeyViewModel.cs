@@ -77,22 +77,36 @@ public sealed partial class ChatKeyViewModel : ObservableObject
     /// <summary>Done once every change so far has been stored or has failed.</summary>
     internal Task LastChange => key.LastChange;
 
-    /// <summary>The view tells this, because only it knows when a key comes up.</summary>
-    public void OnKeyReleased()
+    /// <summary>
+    /// The view tells this, because only it knows when a key comes up. With a problem the player stays here, where it says why,
+    /// and whether there is one is only known once the key has been stored.
+    /// </summary>
+    public async Task OnKeyReleasedAsync()
     {
-        // With a problem the player stays here, where it says why.
-        if (isForEditor && Problem is null)
+        if (!isForEditor)
         {
-            PickedForEditor?.Invoke(this, EventArgs.Empty);
+            return;
         }
 
         isForEditor = false;
+        await LastChange;
+        if (Problem is null && !Recorder.IsRecording)
+        {
+            PickedForEditor?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     internal void Ask()
     {
         isAsked = true;
         Wanted?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The player has left the page. The next key they pick here is their own idea.</summary>
+    internal void StopAsking()
+    {
+        isAsked = false;
+        isForEditor = false;
     }
 
     internal void Show(ConfigurationSnapshot snapshot)

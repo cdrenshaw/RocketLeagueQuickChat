@@ -45,6 +45,15 @@ public sealed class ChatKeysViewModel : IDisposable
     /// <summary>The editor needs this chat's key.</summary>
     internal void Ask(Channel channel) => Keys.Single(key => key.Channel == channel).Ask();
 
+    /// <summary>The player has left the page.</summary>
+    internal void StopAsking()
+    {
+        foreach (var key in Keys)
+        {
+            key.StopAsking();
+        }
+    }
+
     internal void Show(ConfigurationSnapshot snapshot)
     {
         foreach (var key in Keys)

@@ -53,8 +53,8 @@ public sealed partial class TextSettingViewModel : ObservableObject
     partial void OnTextChanged(string value) => Problem = null;
 
     /// <summary>The player is done with the box.</summary>
-    [RelayCommand]
-    private void Commit() => LastChange = CommitAsync(LastChange, Text);
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task CommitAsync() => LastChange = StoreAsync(LastChange, Text);
 
     /// <summary>Puts back what is stored, whatever was typed.</summary>
     [RelayCommand]
@@ -68,7 +68,7 @@ public sealed partial class TextSettingViewModel : ObservableObject
     /// One after the other, so the last commit is the one that stays. What comes of it only counts for the text it was about:
     /// the player may have typed on meanwhile.
     /// </summary>
-    private async Task CommitAsync(Task previous, string text)
+    private async Task StoreAsync(Task previous, string text)
     {
         underWay++;
         await previous;

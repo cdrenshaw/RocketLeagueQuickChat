@@ -129,8 +129,11 @@ public sealed partial class QuickChatEditorViewModel : ObservableObject
         ShowKeyWarning();
 
         // The chat keys change on the other page while this stays open, so a key that was fine may clash now, or the other way
-        // round.
-        KeyProblem = Key.Chord is { } chord ? ConflictOf(chord) : null;
+        // round. Not during a save: a new quick chat is stored before this knows its id, and would clash with itself.
+        if (saving.IsCompleted)
+        {
+            KeyProblem = Key.Chord is { } chord ? ConflictOf(chord) : null;
+        }
 
         // Only when a check has seen the key in use and then free. Right after a save no check has looked at it yet.
         var isKeyInUse = stored is { Id: { } id, Trigger: { } key } && overview.IsKeyInUse(id, key);

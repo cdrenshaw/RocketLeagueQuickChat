@@ -81,12 +81,33 @@ public sealed class ShellPageTests
         var leaving = app.Shell.TryLeaveAsync();
 
         app.Shell.ShowSettingsCommand.Execute(null);
+        app.List.Editor!.SetChannelKeyCommand.Execute(null);
         Assert.Equal(ShellPage.QuickChats, app.Shell.Page);
 
         app.Dialogs.Gate.SetResult();
         Assert.False(await leaving);
         app.Shell.ShowSettingsCommand.Execute(null);
         Assert.Equal(ShellPage.Settings, app.Shell.Page);
+    });
+
+    /// <summary>Saving behind the question would make "Don't save" a lie, and take away the editor that "Cancel" goes back to.</summary>
+    [Fact]
+    public void While_the_player_is_asked_whether_to_save_only_the_answer_counts() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG"));
+        var editor = await app.EditAsync("GG");
+        editor.Message = "Well played";
+        app.Dialogs.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.Dialogs.Answer = SaveChoice.Discard;
+        var leaving = app.Shell.TryLeaveAsync();
+
+        app.Shell.SaveCommand.Execute(null);
+        await editor.FinishSavingAsync();
+        Assert.Same(editor, app.List.Editor);
+
+        app.Dialogs.Gate.SetResult();
+        Assert.True(await leaving);
+        Assert.Equal("GG", Assert.Single(app.Stored).Message);
     });
 
     /// <summary>A question about something that isn't on screen would make no sense.</summary>
@@ -136,7 +157,7 @@ public sealed class ShellPageTests
         await party.LastChange;
         Assert.Equal(ShellPage.Settings, app.Shell.Page);
 
-        party.OnKeyReleased();
+        await party.OnKeyReleasedAsync();
         Assert.Equal(ShellPage.QuickChats, app.Shell.Page);
         Assert.Same(editor, app.List.Editor);
         Assert.Equal("GG", editor.Message);
@@ -157,7 +178,7 @@ public sealed class ShellPageTests
         // The second try is the player's own.
         party.Recorder.StartCommand.Execute(null);
         party.Recorder.Press(VirtualKeys.U, KeyModifiers.None, isWindowsKeyDown: false);
-        party.OnKeyReleased();
+        await party.OnKeyReleasedAsync();
 
         Assert.Equal(ShellPage.Settings, app.Shell.Page);
     }
@@ -175,10 +196,49 @@ public sealed class ShellPageTests
         party.Recorder.StartCommand.Execute(null);
         party.Recorder.Press(VirtualKeys.U, KeyModifiers.None, isWindowsKeyDown: false);
         await party.LastChange;
-        party.OnKeyReleased();
+        await party.OnKeyReleasedAsync();
 
         Assert.Equal(ShellPage.Settings, app.Shell.Page);
         Assert.Equal("The disk is full.", party.Problem);
+    }
+
+    /// <summary>The key usually comes up before it's stored.</summary>
+    [Fact]
+    public void A_key_that_fails_to_be_stored_after_it_came_up_keeps_the_player_there_too() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync();
+        var editor = await app.AddAsync();
+        editor.Channel = Channel.Party;
+        var party = Party(app);
+        editor.SetChannelKeyCommand.Execute(null);
+        app.SettingsRepository.FailNext(new UserFacingException("The disk is full."));
+
+        party.Recorder.StartCommand.Execute(null);
+        party.Recorder.Press(VirtualKeys.U, KeyModifiers.None, isWindowsKeyDown: false);
+        Assert.Null(party.Problem);
+        await party.OnKeyReleasedAsync();
+
+        Assert.Equal("The disk is full.", party.Problem);
+        Assert.Equal(ShellPage.Settings, app.Shell.Page);
+    });
+
+    /// <summary>The player went elsewhere before it could record.</summary>
+    [Fact]
+    public async Task A_key_the_editor_never_got_is_forgotten_once_the_player_leaves()
+    {
+        using var app = await Harness.StartAsync();
+        var editor = await app.AddAsync();
+        editor.Channel = Channel.Party;
+        var party = Party(app);
+        editor.SetChannelKeyCommand.Execute(null);
+        app.Shell.ShowQuickChatsCommand.Execute(null);
+        app.Shell.ShowSettingsCommand.Execute(null);
+
+        party.Recorder.StartCommand.Execute(null);
+        party.Recorder.Press(VirtualKeys.U, KeyModifiers.None, isWindowsKeyDown: false);
+        await party.OnKeyReleasedAsync();
+
+        Assert.Equal(ShellPage.Settings, app.Shell.Page);
     }
 
     private static ChatKeyViewModel Party(Harness app) => app.Page.ChatKeys.Keys.Single(key => key.Channel == Channel.Party);

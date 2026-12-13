@@ -105,11 +105,14 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         return QuickChats.AddCommand.ExecuteAsync(null);
     }
 
-    /// <summary>Only what's on screen is saved: on the settings page there is nothing to save.</summary>
+    /// <summary>
+    /// Only what's on screen is saved: on the settings page there is nothing to save. While the player is asked whether to
+    /// save, only their answer counts.
+    /// </summary>
     [RelayCommand]
     private void Save()
     {
-        if (Page == ShellPage.QuickChats)
+        if (Page == ShellPage.QuickChats && !QuickChats.IsAsking)
         {
             QuickChats.Editor?.SaveCommand.Execute(null);
         }
@@ -145,10 +148,21 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         }
     }
 
+    partial void OnPageChanged(ShellPage value)
+    {
+        if (value != ShellPage.Settings)
+        {
+            Settings.ChatKeys.StopAsking();
+        }
+    }
+
     private void OnChannelKeyWanted(object? sender, Channel channel)
     {
-        Page = ShellPage.Settings;
-        Settings.ChatKeys.Ask(channel);
+        GoTo(ShellPage.Settings);
+        if (Page == ShellPage.Settings)
+        {
+            Settings.ChatKeys.Ask(channel);
+        }
     }
 
     private void OnChannelKeyPicked(object? sender, EventArgs e) => GoTo(ShellPage.QuickChats);

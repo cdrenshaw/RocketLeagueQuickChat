@@ -44,7 +44,21 @@ internal sealed class UiThread : SynchronizationContext
         }
     }
 
-    public override void Post(SendOrPostCallback d, object? state) => queue.Add((d, state));
+    /// <summary>
+    /// A test that fails may leave something under way. What that posts after the end has nowhere to run, and an exception here
+    /// would end the whole run instead of that one test.
+    /// </summary>
+    public override void Post(SendOrPostCallback d, object? state)
+    {
+        try
+        {
+            queue.Add((d, state));
+        }
+        catch (InvalidOperationException)
+        {
+            // The test is over.
+        }
+    }
 
     public override void Send(SendOrPostCallback d, object? state) => throw new NotSupportedException("Nothing may wait for the UI thread.");
 }

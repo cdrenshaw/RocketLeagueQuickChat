@@ -86,6 +86,24 @@ public sealed class TypingSettingsViewModelTests
         Assert.Equal("25", typing.ChatOpenWait.Text);
     });
 
+    /// <summary>Typed and stored while the reset was still under way.</summary>
+    [Fact]
+    public void A_box_shows_what_was_stored_after_the_reset() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync();
+        var typing = app.Page.Typing;
+        await CommitAsync(typing.ChatOpenWait, "40");
+
+        var reset = typing.ResetCommand.ExecuteAsync(null);
+        var commit = CommitAsync(typing.BatchPause, "50");
+        await reset;
+        await commit;
+
+        Assert.Equal(TypingSettings.Create(25, 50, pressesOnly: true).Value, app.SettingsRepository.Stored.Typing);
+        Assert.Equal("25", typing.ChatOpenWait.Text);
+        Assert.Equal("50", typing.BatchPause.Text);
+    });
+
     [Fact]
     public async Task A_reset_that_fails_leaves_the_boxes_alone_and_says_why()
     {

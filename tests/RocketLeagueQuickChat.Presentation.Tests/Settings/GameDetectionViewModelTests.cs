@@ -122,6 +122,24 @@ public sealed class GameDetectionViewModelTests
         Assert.Null(detection.TitlePrefix.Problem);
     }
 
+    /// <summary>Typed and stored while the reset was still under way.</summary>
+    [Fact]
+    public void A_box_shows_what_was_stored_after_the_reset() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync();
+        var detection = app.Page.GameDetection;
+        await CommitAsync(detection.ProcessName, "Other.exe");
+
+        var reset = detection.ResetCommand.ExecuteAsync(null);
+        var commit = CommitAsync(detection.TitlePrefix, "Other");
+        await reset;
+        await commit;
+
+        Assert.Equal(("RocketLeague.exe", "Other"), (app.SettingsRepository.Stored.GameDetection.ProcessName, app.SettingsRepository.Stored.GameDetection.TitlePrefix));
+        Assert.Equal("RocketLeague.exe", detection.ProcessName.Text);
+        Assert.Equal("Other", detection.TitlePrefix.Text);
+    });
+
     [Fact]
     public async Task A_window_that_cant_be_stored_says_why()
     {
