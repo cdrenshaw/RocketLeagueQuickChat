@@ -1,5 +1,6 @@
 using RocketLeagueQuickChat.Application;
 using RocketLeagueQuickChat.Application.Activity;
+using RocketLeagueQuickChat.Application.Autostart;
 using RocketLeagueQuickChat.Application.Engine;
 using RocketLeagueQuickChat.Application.Input;
 using RocketLeagueQuickChat.Application.Tests.TestSupport;
@@ -22,6 +23,9 @@ internal static class WindowStates
         ["not saved"] = NotSavedAsync,
         ["nothing typed"] = NothingTypedAsync,
         ["after a delete"] = AfterDeleteAsync,
+        ["no Party key"] = NoPartyKeyAsync,
+        ["settings"] = SettingsAsync,
+        ["settings with problems"] = SettingsWithProblemsAsync,
     };
 
     public static IEnumerable<string> Names => All.Keys;
@@ -85,6 +89,55 @@ internal static class WindowStates
         var editor = await app.AddAsync();
         await editor.SaveCommand.ExecuteAsync(null);
         app.Notice.ShowProblem("The disk is full.");
+        return app;
+    }
+
+    private static async Task<Harness> NoPartyKeyAsync()
+    {
+        var app = await Harness.StartAsync(TestChats.Chat("GG go!", TestChats.F13));
+        (await app.EditAsync("GG go!")).Channel = Channel.Party;
+        return app;
+    }
+
+    private static async Task<Harness> SettingsAsync()
+    {
+        var app = await Harness.StartAsync(TestChats.Chat("GG go!", TestChats.F13));
+        app.Hotkeys.RaiseStatus(new HotkeyStatus(ArmingVerdict.GameNotInFront, 0, []));
+        app.Foreground.LastOtherWindow = TestWindows.Game;
+        app.Foreground.SwitchTo(TestWindows.Self);
+        app.Ui.Run();
+        app.Shell.ShowSettingsCommand.Execute(null);
+        return app;
+    }
+
+    /// <summary>Whatever can be wrong is, a key is being picked, and an editor waits on the other page.</summary>
+    private static async Task<Harness> SettingsWithProblemsAsync()
+    {
+        var app = await Harness.StartAsync(TestChats.Settings with { OnlyWhenGameFocused = false }, TestChats.Chat("GG go!", TestChats.F13));
+        _ = await app.EditAsync("GG go!");
+        app.Autostart.State = AutostartState.DisabledInTaskManager;
+        app.Foreground.LastOtherWindow = TestWindows.Notepad;
+        app.Foreground.SwitchTo(TestWindows.Self);
+        app.Ui.Run();
+        await app.Shell.RefreshAsync();
+        app.Shell.ShowSettingsCommand.Execute(null);
+
+        var page = app.Page;
+        foreach (var (setting, text) in new[]
+        {
+            (page.Typing.ChatOpenWait, "fast"),
+            (page.Typing.BatchPause, "5000"),
+            (page.GameDetection.ProcessName, "RocketLeague"),
+            (page.GameDetection.TitlePrefix, new string('W', 300)),
+        })
+        {
+            setting.Text = text;
+            await setting.CommitCommand.ExecuteAsync(null);
+        }
+
+        var party = page.ChatKeys.Keys[2].Recorder;
+        party.StartCommand.Execute(null);
+        party.Press(TestChats.F13.Key, KeyModifiers.None, isWindowsKeyDown: false);
         return app;
     }
 

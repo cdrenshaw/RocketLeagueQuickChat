@@ -1,0 +1,191 @@
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using RocketLeagueQuickChat.Application.Tests.TestSupport;
+using RocketLeagueQuickChat.Domain.Chats;
+using RocketLeagueQuickChat.Domain.Keys;
+using RocketLeagueQuickChat.Domain.Settings;
+using RocketLeagueQuickChat.Presentation.Common;
+using RocketLeagueQuickChat.Presentation.Shell;
+using RocketLeagueQuickChat.Presentation.Tests.TestSupport;
+using RocketLeagueQuickChat.UI.Controls;
+using RocketLeagueQuickChat.UI.Tests.Support;
+using RocketLeagueQuickChat.UI.Views;
+
+namespace RocketLeagueQuickChat.UI.Tests.Views;
+
+/// <summary>The page's controls do what they say: two of them mixed up would look right and bind without an error.</summary>
+[Collection(WpfApp.Collection)]
+public sealed class SettingsPageTests
+{
+    [Theory]
+    [InlineData("System", Theme.System)]
+    [InlineData("Light", Theme.Light)]
+    [InlineData("Dark", Theme.Dark)]
+    public Task Each_theme_is_its_own_choice(string content, Theme theme) => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("settings");
+        app.Page.General.ThemeChoice.Value = theme == Theme.Light ? Theme.Dark : Theme.Light;
+        var choices = (await ShownAsync(app)).OfType<RadioButton>().ToList();
+        Assert.Equal(3, choices.Count);
+
+        var choice = choices.Single(c => Equals(c.Content, content));
+        Assert.Equal($"Theme: {content}", AutomationProperties.GetName(choice));
+        Assert.False(choice.IsChecked);
+        choice.IsChecked = true;
+
+        Assert.Equal(theme, app.Page.General.ThemeChoice.Value);
+        Assert.Same(choice, Assert.Single(choices, c => c.IsChecked == true));
+    });
+
+    [Fact]
+    public Task Each_switch_is_its_own_setting() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("settings");
+        var switches = (await ShownAsync(app)).OfType<Wpf.Ui.Controls.ToggleSwitch>().ToDictionary(AutomationProperties.GetName);
+        (string Name, SwitchViewModel Setting)[] expected =
+        [
+            ("Start with Windows", app.Page.General.StartWithWindows),
+            ("Listen in every app", app.Page.ListensEverywhere),
+            ("Fast typing", app.Page.Typing.FastTyping),
+        ];
+        Assert.Equal(expected.Select(e => e.Name), switches.Keys);
+
+        foreach (var (name, setting) in expected)
+        {
+            Assert.Equal(setting.IsOn, switches[name].IsChecked);
+
+            switches[name].IsChecked = !setting.IsOn;
+
+            Assert.Equal(setting.IsOn, switches[name].IsChecked);
+        }
+
+        Assert.Equal([true, true, false], expected.Select(e => e.Setting.IsOn));
+    });
+
+    [Fact]
+    public Task Each_button_has_its_own_command() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("settings with problems");
+        var page = app.Page;
+        var buttons = (await ShownAsync(app)).OfType<Wpf.Ui.Controls.Button>()
+            .ToDictionary(b => UIElementAutomationPeer.CreatePeerForElement(b).GetName(), b => b.Command);
+
+        Assert.Equal(
+            new Dictionary<string, ICommand>
+            {
+                ["Open Startup apps"] = page.General.OpenStartupAppsCommand,
+                ["Reset All chat key"] = page.ChatKeys.Keys[0].ResetCommand,
+                ["Reset Team chat key"] = page.ChatKeys.Keys[1].ResetCommand,
+                ["Reset Party chat key"] = page.ChatKeys.Keys[2].ResetCommand,
+                ["Reset typing"] = page.Typing.ResetCommand,
+                ["Use this window"] = page.GameDetection.UseLastWindowCommand,
+                ["Reset game detection"] = page.GameDetection.ResetCommand,
+                ["Open data folder"] = page.About.OpenDataFolderCommand,
+                ["Open log folder"] = page.About.OpenLogsFolderCommand,
+                ["GitHub"] = page.About.OpenRepositoryCommand,
+                ["License"] = page.About.OpenLicenseCommand,
+                ["Third-party notices"] = page.About.OpenNoticesCommand,
+            },
+            buttons);
+    });
+
+    [Fact]
+    public Task Each_box_is_its_own_setting() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("settings");
+        var page = app.Page;
+
+        var boxes = (await ShownAsync(app)).OfType<SettingBox>().ToDictionary(AutomationProperties.GetName, b => b.DataContext);
+
+        Assert.Equal(
+            new Dictionary<string, object>
+            {
+                ["Wait for chat to open, in milliseconds"] = page.Typing.ChatOpenWait,
+                ["Pause in long messages, in milliseconds"] = page.Typing.BatchPause,
+                ["Program name"] = page.GameDetection.ProcessName,
+                ["Window title starts with"] = page.GameDetection.TitlePrefix,
+            },
+            boxes);
+    });
+
+    /// <summary>Each problem is beside the box it's about, and is said when it appears.</summary>
+    [Fact]
+    public Task Each_problem_is_on_the_card_of_its_setting() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("settings with problems");
+        var page = app.Page;
+        (string Title, string? Problem)[] expected =
+        [
+            ("Party chat key", page.ChatKeys.Keys[2].Problem),
+            ("Wait for chat to open", page.Typing.ChatOpenWait.Problem),
+            ("Pause in long messages", page.Typing.BatchPause.Problem),
+            ("Program name", page.GameDetection.ProcessName.Problem),
+            ("Window title starts with", page.GameDetection.TitlePrefix.Problem),
+        ];
+
+        var cards = (await ShownAsync(app)).OfType<SettingCard>().ToList();
+
+        Assert.Equal(expected, cards.Where(c => c.Problem is not null).Select(c => (c.Title!, c.Problem)));
+        Assert.All(expected, e =>
+        {
+            var card = cards.Single(c => c.Title == e.Title);
+            var text = Layout.Shown(card).OfType<TextBlock>().Single(t => t.Text == e.Problem);
+            Assert.Equal(e.Problem, Announce.GetText(text));
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(text));
+        });
+    });
+
+    /// <summary>
+    /// The mouse button going down takes the keyboard from a box, and the problem that shows or goes then moves everything
+    /// below it. The button may be gone from under the mouse when it comes up.
+    /// </summary>
+    [Fact]
+    public Task Nothing_waits_for_the_mouse_button_to_come_up() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("settings with problems");
+
+        var buttons = (await ShownAsync(app)).OfType<ButtonBase>().Where(b => b.TemplatedParent is not (ScrollBar or Expander)).ToList();
+
+        Assert.Equal(21, buttons.Count);
+        Assert.All(buttons, b => Assert.Equal(ClickMode.Press, b.ClickMode));
+    });
+
+    /// <summary>A start with Windows would use the player's own data, not the folder this run was given.</summary>
+    [Fact]
+    public Task A_trial_run_offers_no_start_with_Windows() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await Harness.StartAsync(isTrialRun: true, TestChats.Settings);
+        app.Shell.ShowSettingsCommand.Execute(null);
+
+        var shown = await ShownAsync(app);
+
+        Assert.DoesNotContain(shown.OfType<SettingCard>(), c => c.Title == "Start with Windows");
+        Assert.Contains(shown.OfType<SettingCard>(), c => c.Title == "Theme");
+    });
+
+    [Fact]
+    public Task The_key_the_editor_asked_for_leads_back_to_it_once_it_comes_up() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("no Party key");
+        var content = await Layout.ShowAsync(app);
+        app.List.Editor!.SetChannelKeyCommand.Execute(null);
+        await Layout.RunAsync(content);
+        var party = app.Page.ChatKeys.Keys[2];
+        var recorder = Layout.Shown(content).OfType<KeyRecorder>().Single(r => ReferenceEquals(r.DataContext, party.Recorder));
+        party.Recorder.StartCommand.Execute(null);
+
+        Assert.True(TestKeyboard.Down(recorder, Key.U));
+        Assert.Equal(ShellPage.Settings, app.Shell.Page);
+
+        Assert.True(TestKeyboard.Up(recorder, Key.U));
+        await Layout.UntilAsync(() => app.Shell.Page == ShellPage.QuickChats);
+        Assert.Equal(VirtualKeys.U, app.SettingsRepository.Stored.ChannelKeys.KeyFor(Channel.Party));
+    });
+
+    private static async Task<IReadOnlyList<UIElement>> ShownAsync(Harness app) =>
+        [.. Layout.Shown(Layout.Shown(await Layout.ShowAsync(app)).OfType<SettingsPage>().Single())];
+}

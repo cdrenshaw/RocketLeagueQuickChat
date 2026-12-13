@@ -36,10 +36,27 @@ public sealed class AppHostTests : IDisposable
         Assert.NotNull(host.Services.GetRequiredService<TrayIcon>());
         Assert.NotNull(host.Services.GetRequiredService<Func<MainWindow>>());
         Assert.Same(host.Services.GetRequiredService<AppShell>(), host.Services.GetRequiredService<IAppShell>());
+        Assert.Same(host.Services.GetRequiredService<AppTheme>(), host.Services.GetRequiredService<IThemeSwitcher>());
         Assert.IsType<NoLifetime>(host.Services.GetRequiredService<IHostLifetime>());
         Assert.Same(
             host.Services.GetRequiredService<StartupSequence>(),
             Assert.Single(host.Services.GetServices<IHostedService>()));
+    }
+
+    /// <summary>What About shows and opens.</summary>
+    [Fact]
+    public void The_app_knows_its_version_and_where_its_files_are()
+    {
+        using var host = Build();
+
+        var app = host.Services.GetRequiredService<AppInfo>();
+
+        Assert.Matches(@"^\d+\.\d+\.\d+(-[\w.]+)?$", app.Version);
+        Assert.Equal((folder.Path, true), (app.DataFolder, app.IsTrialRun));
+        Assert.Equal(Path.Combine(folder.Path, AppPaths.LogsFolderName), app.LogsFolder);
+        Assert.StartsWith("https://github.com/", app.RepositoryUrl, StringComparison.Ordinal);
+        Assert.StartsWith("MIT License", File.ReadAllText(app.LicenseFile), StringComparison.Ordinal);
+        Assert.StartsWith("THIRD-PARTY NOTICES", File.ReadAllText(app.NoticesFile), StringComparison.Ordinal);
     }
 
     [Fact]

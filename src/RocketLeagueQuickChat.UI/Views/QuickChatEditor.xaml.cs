@@ -22,6 +22,13 @@ internal sealed partial class QuickChatEditor : UserControl
         Recorder.KeyReleased += OnKeyReleased;
     }
 
+    /// <summary>Puts the keyboard where the player most likely goes on.</summary>
+    public void FocusMessage()
+    {
+        _ = MessageBox.Focus();
+        MessageBox.CaretIndex = MessageBox.Text.Length;
+    }
+
     private bool IsInUse => Window.GetWindow(this) is { IsActive: true };
 
     /// <summary>A new quick chat starts with its key. For one that has everything, the message is what changes most.</summary>
@@ -104,10 +111,4 @@ internal sealed partial class QuickChatEditor : UserControl
 
     /// <summary>Before the button removes the key and goes gray, which would leave the keyboard focus nowhere.</summary>
     private void OnRemoveKey(object sender, RoutedEventArgs e) => _ = Recorder.Focus();
-
-    private void FocusMessage()
-    {
-        _ = MessageBox.Focus();
-        MessageBox.CaretIndex = MessageBox.Text.Length;
-    }
 }

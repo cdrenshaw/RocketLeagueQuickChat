@@ -1,0 +1,28 @@
+<UserControl
+    x:Class="RocketLeagueQuickChat.UI.Views.ChatKeyCard"
+    x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:RocketLeagueQuickChat.UI.Controls"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Focusable="False">
+    <controls:SettingCard
+        Title="{Binding Name}"
+        Caution="{Binding Caution}"
+        Problem="{Binding Problem}">
+        <StackPanel Orientation="Horizontal">
+            <controls:KeyRecorder
+                x:Name="Recorder"
+                Width="290"
+                ClickMode="Press"
+                DataContext="{Binding Recorder}" />
+            <ui:Button
+                Margin="8,0,0,0"
+                VerticalAlignment="Stretch"
+                AutomationProperties.Name="{Binding Name, StringFormat='Reset {0}'}"
+                ClickMode="Press"
+                Command="{Binding ResetCommand}"
+                Content="Reset" />
+        </StackPanel>
+    </controls:SettingCard>
+</UserControl>

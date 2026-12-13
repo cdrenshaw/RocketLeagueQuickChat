@@ -3,6 +3,7 @@
     x:ClassModifier="internal"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:shell="clr-namespace:RocketLeagueQuickChat.Presentation.Shell;assembly=RocketLeagueQuickChat.Presentation"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:views="clr-namespace:RocketLeagueQuickChat.UI.Views"
     Title="RL Quick Chat"
@@ -35,6 +36,23 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+        <!-- The pages are only hidden: an open editor keeps everything, and doesn't start anew when it's back. -->
+        <Style x:Key="OnQuickChats" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Page}" Value="{x:Static shell:ShellPage.QuickChats}">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="OnSettings" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Page}" Value="{x:Static shell:ShellPage.Settings}">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
 
     <Window.InputBindings>
@@ -45,6 +63,14 @@
         <KeyBinding
             Key="S"
             Command="{Binding SaveCommand}"
+            Modifiers="Control" />
+        <KeyBinding
+            Key="D1"
+            Command="{Binding ShowQuickChatsCommand}"
+            Modifiers="Control" />
+        <KeyBinding
+            Key="D2"
+            Command="{Binding ShowSettingsCommand}"
             Modifiers="Control" />
     </Window.InputBindings>
 
@@ -72,52 +98,70 @@
             <views:StatusHeader DataContext="{Binding Status}" />
 
             <Grid Grid.Row="1" Margin="0,16,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
 
-                <DockPanel>
-                    <Grid Margin="0,0,0,12" DockPanel.Dock="Top">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Style="{StaticResource SectionTitle}"
-                            Text="Quick chats" />
+                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                        <RadioButton
+                            Content="Quick chats"
+                            GroupName="Page"
+                            IsChecked="{Binding Page, Converter={StaticResource IsChoice}, ConverterParameter={x:Static shell:ShellPage.QuickChats}}"
+                            Style="{StaticResource PageTab}"
+                            ToolTip="Ctrl+1" />
+                        <RadioButton
+                            x:Name="SettingsTab"
+                            Margin="24,0,0,0"
+                            Content="Settings"
+                            GroupName="Page"
+                            IsChecked="{Binding Page, Converter={StaticResource IsChoice}, ConverterParameter={x:Static shell:ShellPage.Settings}}"
+                            Style="{StaticResource PageTab}"
+                            ToolTip="Ctrl+2" />
+                    </StackPanel>
+                    <Grid Grid.Column="1" Style="{StaticResource OnQuickChats}">
                         <ui:Button
                             x:Name="Add"
-                            Grid.Column="1"
                             Appearance="Primary"
-                            Command="{Binding QuickChats.AddCommand}"
+                            Command="{Binding AddCommand}"
                             Content="Add quick chat"
                             Icon="{ui:SymbolIcon Add20}"
                             ToolTip="Ctrl+N" />
-                        <ui:Button
-                            x:Name="More"
-                            Grid.Column="2"
-                            Margin="8,0,0,0"
-                            VerticalAlignment="Stretch"
-                            AutomationProperties.Name="More"
-                            Click="OnMore"
-                            Icon="{ui:SymbolIcon MoreHorizontal20}"
-                            ToolTip="More">
-                            <ui:Button.ContextMenu>
-                                <ContextMenu>
-                                    <MenuItem
-                                        Header="_Listen in every app"
-                                        IsCheckable="True"
-                                        IsChecked="{Binding Status.ListensEverywhere.IsOn}" />
-                                    <Separator />
-                                    <MenuItem Command="{Binding ExitCommand}" Header="E_xit RL Quick Chat" />
-                                </ContextMenu>
-                            </ui:Button.ContextMenu>
-                        </ui:Button>
                     </Grid>
+                    <ui:Button
+                        x:Name="More"
+                        Grid.Column="2"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Stretch"
+                        AutomationProperties.Name="More"
+                        Click="OnMore"
+                        Icon="{ui:SymbolIcon MoreHorizontal20}"
+                        ToolTip="More">
+                        <ui:Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem
+                                    Header="_Listen in every app"
+                                    IsCheckable="True"
+                                    IsChecked="{Binding Status.ListensEverywhere.IsOn}" />
+                                <Separator />
+                                <MenuItem Command="{Binding ExitCommand}" Header="E_xit RL Quick Chat" />
+                            </ContextMenu>
+                        </ui:Button.ContextMenu>
+                    </ui:Button>
+                </Grid>
+
+                <Grid Grid.Row="1" Style="{StaticResource OnQuickChats}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
                     <!-- The scroll bar goes beside the cards, not over them. -->
                     <ScrollViewer
@@ -155,21 +199,24 @@
                             <views:QuickChatList x:Name="List" DataContext="{Binding QuickChats}" />
                         </StackPanel>
                     </ScrollViewer>
-                </DockPanel>
-
-                <ContentControl
-                    Grid.Column="1"
-                    Width="360"
-                    Margin="16,0,0,0"
-                    Content="{Binding QuickChats.Editor}"
-                    Focusable="False"
-                    Visibility="{Binding QuickChats.Editor, Converter={StaticResource VisibleWhen}}">
-                    <ContentControl.ContentTemplate>
-                        <DataTemplate>
-                            <views:QuickChatEditor />
-                        </DataTemplate>
-                    </ContentControl.ContentTemplate>
-                </ContentControl>
+                    <ContentControl
+                        x:Name="EditorHost"
+                        Grid.Column="1"
+                        Width="360"
+                        Margin="16,0,0,0"
+                        Content="{Binding QuickChats.Editor}"
+                        Focusable="False"
+                        Visibility="{Binding QuickChats.Editor, Converter={StaticResource VisibleWhen}}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate>
+                                <views:QuickChatEditor />
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                </Grid>
+                <Grid Grid.Row="1" Style="{StaticResource OnSettings}">
+                    <views:SettingsPage DataContext="{Binding Settings}" />
+                </Grid>
             </Grid>
 
             <views:MessageBars Grid.Row="2" />

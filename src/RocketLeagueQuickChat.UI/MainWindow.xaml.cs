@@ -7,6 +7,7 @@ using RocketLeagueQuickChat.Presentation.Shell;
 using RocketLeagueQuickChat.UI.Controls;
 using RocketLeagueQuickChat.UI.Shell;
 using RocketLeagueQuickChat.UI.Startup;
+using RocketLeagueQuickChat.UI.Views;
 using Wpf.Ui.Controls;
 
 namespace RocketLeagueQuickChat.UI;
@@ -48,15 +49,15 @@ internal sealed partial class MainWindow : FluentWindow
     }
 
     /// <summary>
-    /// What had the keyboard is gone: a bar that closed, or the first-run card. WPF then leaves the focus on the window, where
-    /// nobody can see it.
+    /// What had the keyboard is gone: a bar that closed, the first-run card, or the other page. WPF then leaves the focus on the
+    /// window, where nobody can see it.
     /// </summary>
     protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
     {
         base.OnGotKeyboardFocus(e);
         if (ReferenceEquals(e.NewFocus, this) && e.OldFocus is UIElement { IsVisible: false })
         {
-            _ = Add.Focus();
+            FocusPage();
         }
     }
 
@@ -72,12 +73,15 @@ internal sealed partial class MainWindow : FluentWindow
 
     /// <summary>
     /// Esc closes the editor, asking first if something changed. Whatever has its own use for Esc gets it before this, and a
-    /// question on screen comes first.
+    /// question on screen comes first. On the settings page the editor isn't on screen, so it stays.
     /// </summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e is { Handled: false, Key: Key.Escape } && !KeyRepeat.IsRepeat && DialogHost.Content is null && ViewModel.QuickChats.Editor is not null)
+        if (e is { Handled: false, Key: Key.Escape }
+            && !KeyRepeat.IsRepeat
+            && DialogHost.Content is null
+            && ViewModel is { Page: ShellPage.QuickChats, QuickChats.Editor: not null })
         {
             e.Handled = true;
             _ = ViewModel.QuickChats.TryCloseEditorAsync();
@@ -92,11 +96,43 @@ internal sealed partial class MainWindow : FluentWindow
         More.ContextMenu.IsOpen = true;
     }
 
-    /// <summary>Later, because the list may not show the card yet. Never while another window is in front.</summary>
+    /// <summary>The keyboard needs a place on the page that is on screen, and an open editor is what the player is busy with.</summary>
+    private void FocusPage()
+    {
+        if (ViewModel.Page == ShellPage.Settings)
+        {
+            _ = SettingsTab.Focus();
+        }
+        else if (ViewModel.QuickChats.Editor is not null && FindEditor() is { IsVisible: true } editor)
+        {
+            editor.FocusMessage();
+        }
+        else
+        {
+            _ = Add.Focus();
+        }
+    }
+
+    /// <summary>It comes from a template, so it has no name here.</summary>
+    private QuickChatEditor? FindEditor()
+    {
+        DependencyObject? view = EditorHost;
+        while (view is not null and not QuickChatEditor)
+        {
+            view = VisualTreeHelper.GetChildrenCount(view) > 0 ? VisualTreeHelper.GetChild(view, 0) : null;
+        }
+
+        return view as QuickChatEditor;
+    }
+
+    /// <summary>
+    /// Later, because the list may not show the card yet. Never while another window is in front, or after the player has gone
+    /// on to the settings.
+    /// </summary>
     private void OnFocusRequested(object? sender, QuickChatCardViewModel? card) =>
         _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
-            if (IsActive && (card is null || !List.FocusCard(card)))
+            if (IsActive && ViewModel.Page == ShellPage.QuickChats && (card is null || !List.FocusCard(card)))
             {
                 _ = Add.Focus();
             }

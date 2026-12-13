@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Threading;
 using RocketLeagueQuickChat.UI.Shell;
 using Wpf.Ui.Appearance;
@@ -30,7 +31,8 @@ internal static class WpfApp
         {
             try
             {
-                new App().InitializeComponent();
+                // As in the real app: closing the last window doesn't end it.
+                new App { ShutdownMode = ShutdownMode.OnExplicitShutdown }.InitializeComponent();
                 started.SetResult(Dispatcher.CurrentDispatcher);
             }
             catch (Exception exception)

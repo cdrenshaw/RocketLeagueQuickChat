@@ -29,6 +29,8 @@
 
     <!-- Version resources. The version itself comes from the release tag (-p:Version), never from source. -->
     <PropertyGroup>
+        <!-- Without one the SDK would say 1.0.0, which would look like a release. -->
+        <Version Condition="'$(Version)' == ''">0.0.0-dev</Version>
         <Product>RL Quick Chat</Product>
         <AssemblyTitle>RL Quick Chat</AssemblyTitle>
         <Authors>RL Quick Chat contributors</Authors>
