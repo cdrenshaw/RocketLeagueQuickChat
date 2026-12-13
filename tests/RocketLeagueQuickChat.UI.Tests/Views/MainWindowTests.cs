@@ -73,6 +73,9 @@ public sealed partial class MainWindowTests
         using var app = await WindowStates.StartAsync("list");
         var footer = Layout.Shown(await Layout.ShowAsync(app)).OfType<ActivityFooter>().Single();
         var panel = footer.PanelContent;
+
+        // So low that it scrolls, however little there is to say.
+        panel.MaxHeight = 200;
         await Layout.RunAsync(panel);
 
         var bar = Layout.Shown(panel).OfType<ScrollBar>().Single(b => b.Orientation == Orientation.Vertical);
