@@ -162,7 +162,7 @@ public sealed class InputConfigurationSyncTests : IDisposable
 
         var entry = Assert.Single(activity.Entries);
         Assert.Equal(ActivityKind.Warning, entry.Kind);
-        Assert.Equal("Another app is using F13, so \"GG\" can't be triggered", entry.Text);
+        Assert.Equal("Another app is using F13, so \"GG\" won't work", entry.Text);
         var logged = Assert.Single(logger.Entries, e => e.EventId.Id == 1301);
         Assert.DoesNotContain("GG", logged.Message, StringComparison.Ordinal);
     }

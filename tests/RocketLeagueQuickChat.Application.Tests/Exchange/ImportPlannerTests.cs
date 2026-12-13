@@ -166,7 +166,7 @@ public class ImportPlannerTests
     {
         var plan = Plan(TestChats.Snapshot(), ImportMode.Add, Item("GG", "all", "F12"));
 
-        AssertCameInWithoutKey(plan, "Windows reserves F12 for debuggers, so it can't be a trigger.");
+        AssertCameInWithoutKey(plan, "Windows reserves F12 for debuggers, so it can't be a quick chat key.");
     }
 
     // Rejections and fields

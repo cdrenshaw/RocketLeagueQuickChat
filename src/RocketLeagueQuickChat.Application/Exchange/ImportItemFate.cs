@@ -6,7 +6,7 @@ public enum ImportItemFate
     /// <summary>Comes in as it is in the file.</summary>
     Imported,
 
-    /// <summary>Comes in without its key and turned off: the key is taken, unknown or can't be a trigger.</summary>
+    /// <summary>Comes in without its key and turned off: the key is taken, unknown or can't be a quick chat key.</summary>
     ImportedWithoutKey,
 
     /// <summary>The same message, chat and key are already there, or earlier in the file.</summary>

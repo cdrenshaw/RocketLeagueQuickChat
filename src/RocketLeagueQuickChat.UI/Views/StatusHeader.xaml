@@ -1,0 +1,62 @@
+<UserControl
+    x:Class="RocketLeagueQuickChat.UI.Views.StatusHeader"
+    x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:RocketLeagueQuickChat.UI.Controls"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <StackPanel>
+        <Border Style="{StaticResource Card}">
+            <DockPanel>
+                <ui:ToggleSwitch
+                    Margin="16,0,0,0"
+                    VerticalAlignment="Center"
+                    Content="Quick chats"
+                    DockPanel.Dock="Right"
+                    IsChecked="{Binding Enabled.IsOn}" />
+                <ui:SymbolIcon
+                    Margin="0,0,14,0"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Style="{StaticResource StatusIcon}" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock
+                        controls:Announce.Text="{Binding Announcement}"
+                        AutomationProperties.HeadingLevel="Level1"
+                        FontSize="18"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        Text="{Binding Title}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        Margin="0,2,0,0"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding Subtitle}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Border Style="{StaticResource Bar}" Visibility="{Binding ListensEverywhere.IsOn, Converter={StaticResource VisibleWhen}}">
+            <DockPanel>
+                <ui:Button
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center"
+                    Command="{Binding ListenOnlyInTheGameCommand}"
+                    Content="Only in Rocket League"
+                    DockPanel.Dock="Right" />
+                <ui:SymbolIcon
+                    Margin="0,0,10,0"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    FontSize="20"
+                    Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                    Symbol="Warning20" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Style="{StaticResource BodyLine}"
+                    Text="{Binding ListeningCaution}" />
+            </DockPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

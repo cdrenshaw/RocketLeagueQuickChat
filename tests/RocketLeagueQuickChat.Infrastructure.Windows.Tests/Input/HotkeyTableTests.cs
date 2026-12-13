@@ -21,7 +21,7 @@ public sealed class HotkeyTableTests
         table.SetBindings([Bind(1, F13)]);
 
         _ = table.Reconcile(gameInFront: true);
-        Assert.Equal(new HotkeyStatus(ArmingVerdict.SetupNotFinished, 0, []), table.Status);
+        Assert.Equal((ArmingVerdict.SetupNotFinished, 0), (table.Status.Verdict, table.Status.Registered));
 
         table.SetArmingInputs(InGame);
         _ = table.Reconcile(gameInFront: false);
@@ -42,6 +42,41 @@ public sealed class HotkeyTableTests
 
         Assert.Empty(registrar.Held);
         Assert.Equal(0, table.Status.Registered);
+    }
+
+    // A trigger that's a typing key has to reach the message box, and nothing is ever typed into our own window.
+    [Fact]
+    public void Nothing_is_registered_while_our_own_window_is_in_front_even_when_listening_everywhere()
+    {
+        table.SetArmingInputs(Everywhere);
+        table.SetBindings([Bind(1, F13)]);
+        _ = table.Reconcile(gameInFront: false);
+        Assert.Equal((ArmingVerdict.ListeningEverywhere, 1), (table.Status.Verdict, table.Status.Registered));
+
+        _ = table.Reconcile(gameInFront: false, ownWindowInFront: true);
+        Assert.Empty(registrar.Held);
+        Assert.Equal((ArmingVerdict.ListeningEverywhere, 0), (table.Status.Verdict, table.Status.Registered));
+
+        _ = table.Reconcile(gameInFront: false);
+        Assert.Equal([F13], registrar.Held.Values);
+    }
+
+    // The player reads that another app has the key, closes that app, and comes back.
+    [Fact]
+    public void A_refused_chord_is_asked_for_again_after_our_own_window_was_in_front()
+    {
+        registrar.HoldElsewhere(F13);
+        table.SetArmingInputs(Everywhere);
+        table.SetBindings([Bind(1, F13)]);
+        _ = table.Reconcile(gameInFront: false);
+        Assert.Single(table.Status.Failed);
+
+        registrar.ReleaseElsewhere(F13);
+        _ = table.Reconcile(gameInFront: false, ownWindowInFront: true);
+        Assert.Empty(table.Status.Failed);
+
+        Assert.Empty(table.Reconcile(gameInFront: false));
+        Assert.Equal([F13], registrar.Held.Values);
     }
 
     [Fact]
@@ -206,6 +241,40 @@ public sealed class HotkeyTableTests
         Assert.Equal(1, table.Status.Registered);
     }
 
+    // MOD_NOREPEAT should keep the repeats back, but some seem to get through after the app has typed (ADR 0005).
+    [Fact]
+    public void A_held_key_counts_once_until_it_has_come_up()
+    {
+        Arm(Bind(1, F13), Bind(2, F14));
+        keyboard.Press(F13.Key);
+        Assert.True(table.IsNewPress(F13.Key));
+        Assert.True(table.IsWaitingForRelease);
+
+        _ = table.Reconcile(gameInFront: true);
+        Assert.False(table.IsNewPress(F13.Key));
+        Assert.True(table.IsNewPress(F14.Key));
+        Assert.Equal([F13, F14], registrar.Held.Values);
+
+        keyboard.Release(F13.Key);
+        _ = table.Reconcile(gameInFront: true);
+        Assert.False(table.IsWaitingForRelease);
+        keyboard.Press(F13.Key);
+        Assert.True(table.IsNewPress(F13.Key));
+    }
+
+    // The input thread may get to a quick tap only once it's over.
+    [Fact]
+    public void A_press_that_is_over_already_never_holds_back_the_next_one()
+    {
+        Arm(Bind(1, F13));
+
+        Assert.True(table.IsNewPress(F13.Key));
+        Assert.False(table.IsWaitingForRelease);
+
+        keyboard.Press(F13.Key);
+        Assert.True(table.IsNewPress(F13.Key));
+    }
+
     [Fact]
     public void A_probe_lets_the_chord_go_again()
     {
@@ -270,6 +339,7 @@ public sealed class HotkeyTableTests
 
         Assert.Empty(registrar.Held);
         Assert.Same(HotkeyStatus.Initial, table.Status);
+        Assert.Equal(ArmingVerdict.NotRunning, table.Status.Verdict);
         Assert.Equal(ProbeResult.Free, table.Probe(F13));
         Assert.Equal(4, registrar.Log.Count);
     }

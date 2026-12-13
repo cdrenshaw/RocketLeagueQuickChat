@@ -8,6 +8,7 @@
         <AssemblyName>RLQC</AssemblyName>
         <RootNamespace>RocketLeagueQuickChat.UI</RootNamespace>
         <ApplicationManifest>app.manifest</ApplicationManifest>
+        <ApplicationIcon>Assets\app.ico</ApplicationIcon>
         <!--
             Program.Main is the entry point (Velopack must run first). With this off, App.xaml is no longer the
             ApplicationDefinition and the SDK compiles it as an ordinary Page, so WPF generates no Main of its own.
@@ -22,7 +23,18 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="H.NotifyIcon.Wpf" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" />
         <PackageReference Include="WPF-UI" />
+    </ItemGroup>
+
+    <!-- The tray icon reads it from inside the program. -->
+    <ItemGroup>
+        <Resource Include="Assets\app.ico" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="RocketLeagueQuickChat.UI.Tests" />
     </ItemGroup>
 
 </Project>

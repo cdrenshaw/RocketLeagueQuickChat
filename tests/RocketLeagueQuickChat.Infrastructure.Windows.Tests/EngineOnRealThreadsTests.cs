@@ -58,6 +58,38 @@ public sealed class EngineOnRealThreadsTests
         Assert.True(SpinWait.SpinUntil(() => test.Activity.Latest?.Kind == ActivityKind.Typed, Generous));
     }
 
+    // Windows seems to send some repeats of the held trigger as presses of their own once the message is typed (ADR 0005).
+    [Fact]
+    public async Task A_message_is_typed_once_however_long_its_button_is_held()
+    {
+        using var test = new TestEngine(TestEngine.Chat("gg", F13, 0));
+        var id = test.Input.Registrar.IdOf(F13);
+        var sends = 0;
+        test.Injector.OnSend = _ => Interlocked.Increment(ref sends);
+        test.Input.Keyboard.Press(F13.Key);
+
+        test.Input.Press(id);
+        Assert.True(SpinWait.SpinUntil(() => test.Activity.Latest is not null, Generous));
+        var once = Volatile.Read(ref sends);
+        var typed = test.Activity.Latest;
+        Assert.Equal(ActivityKind.Typed, typed!.Kind);
+        for (var i = 0; i < 4; i++)
+        {
+            test.Input.Press(id);
+            await test.Input.SettleAsync();
+        }
+
+        Assert.Equal(once, Volatile.Read(ref sends));
+        Assert.Same(typed, test.Activity.Latest);
+
+        test.Input.Keyboard.Release(F13.Key);
+        test.Input.Tick();
+        await test.Input.SettleAsync();
+        test.Input.Keyboard.Press(F13.Key);
+        test.Input.Press(id);
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref sends) == 2 * once, Generous));
+    }
+
     // Some of the batch may have gone to the other window, so nothing more is typed, and Enter least of all.
     [Fact]
     public void Leaving_the_game_and_coming_back_while_a_batch_goes_in_stops_the_message()

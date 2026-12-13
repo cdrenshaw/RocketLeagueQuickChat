@@ -1,0 +1,101 @@
+<UserControl
+    x:Class="RocketLeagueQuickChat.UI.Views.MessageBars"
+    x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:RocketLeagueQuickChat.UI.Controls"
+    xmlns:shell="clr-namespace:RocketLeagueQuickChat.Presentation.Shell;assembly=RocketLeagueQuickChat.Presentation"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <UserControl.Resources>
+        <!-- Said when the bar opens, even if it says the same as last time. -->
+        <Style x:Key="BarText" BasedOn="{StaticResource BodyLine}" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Text" Value="{Binding Text}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                    <Setter Property="controls:Announce.Text" Value="{Binding Text}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border
+            DataContext="{Binding Notice}"
+            Style="{StaticResource Bar}"
+            Visibility="{Binding IsOpen, Converter={StaticResource VisibleWhen}}">
+            <DockPanel>
+                <ui:Button
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center"
+                    Appearance="Transparent"
+                    AutomationProperties.Name="Close this notice"
+                    Command="{Binding DismissCommand}"
+                    DockPanel.Dock="Right"
+                    Icon="{ui:SymbolIcon Dismiss16}"
+                    ToolTip="Close" />
+                <ui:SymbolIcon
+                    Margin="0,0,10,0"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    FontSize="20">
+                    <ui:SymbolIcon.Style>
+                        <Style TargetType="ui:SymbolIcon">
+                            <Setter Property="Symbol" Value="Info20" />
+                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorAttentionBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Level}" Value="{x:Static shell:NoticeLevel.Problem}">
+                                    <Setter Property="Symbol" Value="ErrorCircle20" />
+                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ui:SymbolIcon.Style>
+                </ui:SymbolIcon>
+                <TextBlock Style="{StaticResource BarText}" />
+            </DockPanel>
+        </Border>
+
+        <Border
+            x:Name="UndoBar"
+            DataContext="{Binding Undo}"
+            IsKeyboardFocusWithinChanged="OnUndoBarHeldChanged"
+            MouseEnter="OnUndoBarMouse"
+            MouseLeave="OnUndoBarMouse"
+            Style="{StaticResource Bar}"
+            Visibility="{Binding IsOpen, Converter={StaticResource VisibleWhen}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <ui:SymbolIcon
+                    Margin="0,0,10,0"
+                    VerticalAlignment="Center"
+                    FontSize="20"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Symbol="Delete20" />
+                <TextBlock Grid.Column="1" Style="{StaticResource BarText}" />
+                <ui:Button
+                    Grid.Column="2"
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center"
+                    Command="{Binding UndoCommand}"
+                    Content="Undo"
+                    Icon="{ui:SymbolIcon ArrowUndo20}" />
+                <ui:Button
+                    Grid.Column="3"
+                    Margin="4,0,0,0"
+                    VerticalAlignment="Center"
+                    Appearance="Transparent"
+                    AutomationProperties.Name="Close, and don't undo"
+                    Command="{Binding DismissCommand}"
+                    Icon="{ui:SymbolIcon Dismiss16}"
+                    ToolTip="Close" />
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

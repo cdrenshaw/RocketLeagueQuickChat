@@ -3,6 +3,9 @@ namespace RocketLeagueQuickChat.Application.Input;
 /// <summary>Whether quick chat keys are listening right now, and if not, why not.</summary>
 public enum ArmingVerdict
 {
+    /// <summary>The input thread isn't running: not started yet, stopped, or ended by itself. No key can work.</summary>
+    NotRunning,
+
     /// <summary>Listening while the game is in front.</summary>
     Armed,
 

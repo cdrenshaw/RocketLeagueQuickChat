@@ -37,7 +37,7 @@ public sealed class InputMessageLoop : IHotkeySource, IForegroundMonitor, IDispo
     private const nuint TickTimer = 1;
     private const uint TickMilliseconds = 1000;
 
-    /// <summary>The tick while a key that should be a hotkey is still down, so it works again as soon as it's let go.</summary>
+    /// <summary>The tick while a hotkey's key is down, so its next press counts as soon as it's let go.</summary>
     private const uint ReleaseTickMilliseconds = 20;
 
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(2);
@@ -510,7 +510,14 @@ public sealed class InputMessageLoop : IHotkeySource, IForegroundMonitor, IDispo
             return;
         }
 
+        if (!hotkeys.IsNewPress(binding.Chord.Key))
+        {
+            InputLoopLog.RepeatIgnored(logger);
+            return;
+        }
+
         Raise(Pressed, new HotkeyPress(binding.ChatId, binding.Chord, capsLockOn, timestamp));
+        FollowRelease();
     }
 
     /// <summary>
@@ -599,7 +606,7 @@ public sealed class InputMessageLoop : IHotkeySource, IForegroundMonitor, IDispo
     private void Reconcile()
     {
         var before = hotkeys.Status;
-        var failures = hotkeys.Reconcile(current.IsGame);
+        var failures = hotkeys.Reconcile(current.IsGame, current.IsSelf);
         var after = hotkeys.Status;
         status = after;
         FollowRelease();

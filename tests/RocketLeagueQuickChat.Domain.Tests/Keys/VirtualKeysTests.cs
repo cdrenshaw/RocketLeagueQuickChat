@@ -33,6 +33,25 @@ public class VirtualKeysTests
     [InlineData((ushort)0xE2, "Oem102")]
     public void A_key_keeps_its_published_name(ushort key, string name) => Assert.Equal(name, VirtualKeys.Name(key));
 
+    [Theory]
+    [InlineData(VirtualKeys.F13, "F13")]
+    [InlineData(VirtualKeys.A, "A")]
+    [InlineData(0x21, "Page Up")]
+    [InlineData(0x61, "Num 1")]
+    [InlineData(0xAF, "Volume Up")]
+    [InlineData(0xB3, "Play/Pause")]
+    [InlineData(0xE8, "VK_E8")]
+    public void A_key_has_a_name_the_player_can_read(ushort key, string name) => Assert.Equal(name, VirtualKeys.DisplayName(key));
+
+    // Two keys with one name would make "X is already used by ..." a riddle.
+    [Fact]
+    public void No_two_keys_share_a_display_name()
+    {
+        var names = Enumerable.Range(1, 0xFE).Select(k => VirtualKeys.DisplayName((ushort)k)).ToList();
+
+        Assert.Equal(names.Count, names.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
     [Fact]
     public void Names_parse_in_any_letter_case()
     {

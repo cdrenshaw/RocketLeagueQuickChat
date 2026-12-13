@@ -9,7 +9,8 @@ namespace RocketLeagueQuickChat.Application.Tests.Fakes;
 /// default. "SuspendColliding" and "ResumeSuspended" go to the call log. Given a clock, each
 /// <see cref="ResumeSuspended"/> is stamped in <see cref="ResumeTimestamps"/>. <see cref="RegistrationFailedSubscribed"/>
 /// and <see cref="BindingsSet"/> let a test act at those two moments. As with the real input thread, a cancelled token
-/// cancels only the wait for a capture call, not the call itself.
+/// cancels only the wait for a capture call, not the call itself. <see cref="CaptureCalls"/> has those calls in order, and
+/// <see cref="CaptureFailure"/> makes them fail. <see cref="ProbeGate"/> holds every probe until it completes.
 /// </summary>
 internal sealed class FakeHotkeySource(CallLog? log = null, TimeProvider? time = null) : IHotkeySource
 {
@@ -17,6 +18,8 @@ internal sealed class FakeHotkeySource(CallLog? log = null, TimeProvider? time =
     private readonly List<IReadOnlyList<HotkeyBinding>> bindingPushes = [];
     private readonly List<IReadOnlySet<ushort>> suspendedSets = [];
     private readonly List<long> resumeTimestamps = [];
+    private readonly List<string> captureCalls = [];
+    private int probeCount;
     private ArmingInputs? armingInputs;
     private EventHandler<RegistrationFailure>? registrationFailed;
     private int resumeCount;
@@ -123,7 +126,30 @@ internal sealed class FakeHotkeySource(CallLog? log = null, TimeProvider? time =
 
     public int ResumeAfterCaptureCount => Volatile.Read(ref resumeAfterCaptureCount);
 
+    /// <summary>"Suspend" and "Resume", in call order.</summary>
+    public IReadOnlyList<string> CaptureCalls
+    {
+        get
+        {
+            lock (gate)
+            {
+                return [.. captureCalls];
+            }
+        }
+    }
+
+    /// <summary>When set, the capture calls fail with it, after they're recorded.</summary>
+    public Exception? CaptureFailure { get; set; }
+
     public Dictionary<KeyChord, ProbeResult> ProbeResults { get; } = [];
+
+    /// <summary>When set, a probe waits for it, then answers from <see cref="ProbeResults"/> as they are at that moment.</summary>
+    public TaskCompletionSource? ProbeGate { get; set; }
+
+    /// <summary>When set, probes fail with it.</summary>
+    public Exception? ProbeFailure { get; set; }
+
+    public int ProbeCount => Volatile.Read(ref probeCount);
 
     /// <summary>Runs on the subscribing thread, outside the lock, after each subscription to <see cref="RegistrationFailed"/>.</summary>
     public Action? RegistrationFailedSubscribed { get; set; }
@@ -155,25 +181,32 @@ internal sealed class FakeHotkeySource(CallLog? log = null, TimeProvider? time =
     public Task SuspendForCaptureAsync(CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref suspendForCaptureCount);
-        return Waited(cancellationToken);
+        return Captured("Suspend", cancellationToken);
     }
 
     public Task ResumeAfterCaptureAsync(CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref resumeAfterCaptureCount);
-        return Waited(cancellationToken);
+        return Captured("Resume", cancellationToken);
     }
 
-    public Task<ProbeResult> ProbeAsync(KeyChord chord, CancellationToken cancellationToken)
+    public async Task<ProbeResult> ProbeAsync(KeyChord chord, CancellationToken cancellationToken)
     {
-        if (cancellationToken.IsCancellationRequested)
+        cancellationToken.ThrowIfCancellationRequested();
+        Interlocked.Increment(ref probeCount);
+        if (ProbeGate is { } held)
         {
-            return Task.FromCanceled<ProbeResult>(cancellationToken);
+            await held.Task.WaitAsync(cancellationToken);
+        }
+
+        if (ProbeFailure is { } failure)
+        {
+            throw failure;
         }
 
         lock (gate)
         {
-            return Task.FromResult(ProbeResults.GetValueOrDefault(chord, ProbeResult.Free));
+            return ProbeResults.GetValueOrDefault(chord, ProbeResult.Free);
         }
     }
 
@@ -225,6 +258,15 @@ internal sealed class FakeHotkeySource(CallLog? log = null, TimeProvider? time =
         StatusChanged?.Invoke(this, status);
     }
 
-    private static Task Waited(CancellationToken cancellationToken) =>
-        cancellationToken.IsCancellationRequested ? Task.FromCanceled(cancellationToken) : Task.CompletedTask;
+    private Task Captured(string call, CancellationToken cancellationToken)
+    {
+        lock (gate)
+        {
+            captureCalls.Add(call);
+        }
+
+        return cancellationToken.IsCancellationRequested ? Task.FromCanceled(cancellationToken)
+            : CaptureFailure is { } failure ? Task.FromException(failure)
+            : Task.CompletedTask;
+    }
 }

@@ -15,7 +15,8 @@ public class RuntimeAsyncTests
     private const BindingFlags Declared =
         BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
-    private static readonly Assembly[] LayersWithAsyncCode = [Layers.Application, Layers.Infrastructure, Layers.InfrastructureWindows];
+    private static readonly Assembly[] LayersWithAsyncCode =
+        [Layers.Application, Layers.Presentation, Layers.Infrastructure, Layers.InfrastructureWindows, Layers.UI];
 
     public static TheoryData<string> Assemblies =>
     [

@@ -118,14 +118,32 @@ public sealed class QuickChatServiceTests : IDisposable
         var second = TestChats.Chat("Nice shot!", TestChats.F14, sortOrder: 3);
         await Use(first, second);
 
-        var saved = await service.SaveAsync(new QuickChatDraft(first.Id, "GG go!", Channel.Team, TestChats.F13, false), Token);
+        var saved = await service.SaveAsync(new QuickChatDraft(first.Id, "GG go!", Channel.Team, TestChats.F13), Token);
 
         Assert.Equal(first.Id, saved.Chat.Id);
         Assert.Equal(0, saved.Chat.SortOrder);
         Assert.Equal(["GG go!", "Nice shot!"], Current.Select(c => c.Message));
         Assert.Equal(Channel.Team, Current[0].Channel);
-        Assert.False(Current[0].IsEnabled);
         Assert.Equal(2, chats.Stored.Count);
+    }
+
+    // The card's switch may be used while the editor is open, even while that change is still being stored.
+    [Fact]
+    public async Task Editing_leaves_the_switch_as_it_is_when_the_save_runs()
+    {
+        var chat = TestChats.Chat("GG", TestChats.F13);
+        await Use(chat);
+
+        var gate = new TaskCompletionSource();
+        chats.Gate = gate;
+        var switchedOff = service.SetEnabledAsync(chat.Id, false, Token);
+        Assert.True(SpinWait.SpinUntil(() => chats.Calls.Count == 1, Bound));
+        var saved = service.SaveAsync(new QuickChatDraft(chat.Id, "GG go!", Channel.All, TestChats.F13), Token);
+        gate.SetResult();
+        await switchedOff;
+        _ = await saved;
+
+        Assert.Equal(("GG go!", false), (Assert.Single(Current).Message, Current[0].IsEnabled));
     }
 
     [Fact]
@@ -134,7 +152,7 @@ public sealed class QuickChatServiceTests : IDisposable
         await Use(TestChats.Chat("GG", TestChats.F13));
 
         var exception = await Assert.ThrowsAsync<UserFacingException>(
-            () => service.SaveAsync(new QuickChatDraft(Guid.NewGuid(), "GG", Channel.All, null, true), Token));
+            () => service.SaveAsync(new QuickChatDraft(Guid.NewGuid(), "GG", Channel.All, null), Token));
 
         Assert.Equal(QuickChatService.ChatGoneMessage, exception.Message);
         Assert.Empty(chats.Calls);
@@ -447,7 +465,7 @@ public sealed class QuickChatServiceTests : IDisposable
     }
 
     private static QuickChatDraft Draft(string message, KeyChord? trigger = null, Channel channel = Channel.All) =>
-        new(null, message, channel, trigger, true);
+        new(null, message, channel, trigger);
 
     /// <summary>Publishes the test settings with <paramref name="existing"/> and stores them; returns the snapshot.</summary>
     private async Task<ConfigurationSnapshot> Use(params QuickChat[] existing)

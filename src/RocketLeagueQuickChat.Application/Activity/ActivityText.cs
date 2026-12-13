@@ -35,9 +35,9 @@ internal static class ActivityText
         return reason == SkipReason.ChatUnavailable || label is null ? $"Skipped: {phrase}" : $"Skipped \"{label}\": {phrase}";
     }
 
-    /// <summary>"Can't type 'é' with US, so "Olé" wasn't typed".</summary>
+    /// <summary>"Your keyboard layout (US) can't type 'é', so "Olé" wasn't typed".</summary>
     public static string CantType(string label, IReadOnlyList<char> characters, string layoutName) =>
-        $"Can't type {CharacterNames.DescribeAll(characters)} with {layoutName}, so \"{label}\" wasn't typed";
+        $"Your keyboard layout ({layoutName}) can't type {CharacterNames.DescribeAll(characters)}, so \"{label}\" wasn't typed";
 
     /// <summary>
     /// "Stopped "GG": the window in front changed (chat left open)". "Skipped" when no key may have gone in, "Stopped"
@@ -70,8 +70,9 @@ internal static class ActivityText
         return $"{prefix} \"{label}\": {phrase}{suffix}";
     }
 
-    /// <summary>"Another app is using F1, so "GG" can't be triggered".</summary>
-    public static string KeyInUse(KeyChord chord, string label) => $"Another app is using {chord}, so \"{label}\" can't be triggered";
+    /// <summary>"Another app is using F1, so "GG" won't work".</summary>
+    public static string KeyInUse(KeyChord chord, string label) =>
+        $"Another app is using {chord.DisplayText}, so \"{label}\" won't work";
 
     /// <summary>"2 quick chats lost their key because it clashed with another"; "1 quick chat lost its key …".</summary>
     public static string KeysDroppedAtLoad(int count) => count == 1

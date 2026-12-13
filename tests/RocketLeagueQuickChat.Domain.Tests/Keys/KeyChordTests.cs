@@ -139,7 +139,7 @@ public class KeyChordTests
         var warning = Assert.Single(chord.WarningsAsTrigger(Field));
 
         Assert.Equal(Field, warning.Field);
-        Assert.Contains(chord.ToString(), warning.Message, StringComparison.Ordinal);
+        Assert.Contains(chord.DisplayText, warning.Message, StringComparison.Ordinal);
         Assert.Contains("F13 to F24", warning.Message, StringComparison.Ordinal);
     }
 

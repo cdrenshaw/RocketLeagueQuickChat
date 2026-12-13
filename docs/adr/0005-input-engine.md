@@ -15,6 +15,8 @@ The first plan typed with human-like random timing, about 70–130 ms per key ho
 
 - Triggers are `RegisterHotKey` hotkeys with `MOD_NOREPEAT`. They fire while the game is in front. The trigger presses the probe observed arrived as hardware input, not injected input.
   - A key that the message types is no hotkey while the message goes in. A key that's already down becomes a hotkey once it comes up. Otherwise Windows takes its next repeat for a new press, even with `MOD_NOREPEAT`: a trigger that its own message types, held past the limit below, would fire again and type the message when it's let go.
+  - Holding a trigger types its message once. `MOD_NOREPEAT` alone doesn't seem to see to that: the log of a run in the game has presses 30 ms apart, the pace of a held key's repeats, just after the app had typed. So a press counts only once the key has been seen up since the last one. The trigger stays a hotkey meanwhile, or its repeats would go to the game.
+  - While the app's own window is in front, no trigger is a hotkey, even when the app listens everywhere. A trigger on a typing key can then still be typed into a message.
 - Typing starts on the trigger's key-down, once no modifier (Shift, Ctrl, Alt, Win) is held. There is no settle wait.
   - When the message itself types the trigger's key, typing also waits for that key to come up. Otherwise a held trigger repeats into the chat box. The app already warns against triggers on typing keys.
   - A press that is more than 450 ms old by the time the app can start on it, counted from when Windows queued it, types nothing, because the player has moved on by then. The age is checked before the wait for held keys above, and that wait still allows up to 1000 ms before the press types nothing.

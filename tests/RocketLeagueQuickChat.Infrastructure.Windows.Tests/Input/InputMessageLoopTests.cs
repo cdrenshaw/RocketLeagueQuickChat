@@ -448,6 +448,23 @@ public sealed class InputMessageLoopTests
     }
 
     [Fact]
+    public async Task Our_own_window_in_front_frees_the_keys_and_keeps_the_verdict()
+    {
+        using var test = TestLoop.StartArmed(Bind(1, F13));
+        test.Loop.SetArmingInputs(Everywhere);
+
+        test.Windows.Foreground = FakeWindows.Own;
+        test.Tick();
+        await test.SettleAsync();
+        Assert.Equal((ArmingVerdict.ListeningEverywhere, 0), (test.Loop.Status.Verdict, test.Loop.Status.Registered));
+
+        test.Windows.Foreground = FakeWindows.Browser;
+        test.Tick();
+        await test.SettleAsync();
+        Assert.Equal((ArmingVerdict.ListeningEverywhere, 1), (test.Loop.Status.Verdict, test.Loop.Status.Registered));
+    }
+
+    [Fact]
     public async Task Choosing_a_key_pauses_the_hotkeys_until_its_done()
     {
         using var test = TestLoop.StartArmed(Bind(1, F13));
@@ -540,6 +557,31 @@ public sealed class InputMessageLoopTests
 
         Assert.True(waits.Skip(1).Min() < TimeSpan.FromMilliseconds(500));
         Assert.Equal(5, test.Logger.EventIds.Count(id => id == 4015));
+    }
+
+    // As above: only the fastest counts, and at the usual pace every round after the first would take about a second.
+    [Fact]
+    public async Task A_held_key_can_be_pressed_again_soon_after_its_let_go()
+    {
+        using var test = TestLoop.StartArmed(Bind(1, F13));
+        var id = test.Registrar.IdOf(F13);
+        List<TimeSpan> waits = [];
+        for (var i = 1; i <= 5; i++)
+        {
+            test.Keyboard.Press(F13.Key);
+            test.Press(id);
+            test.Press(id);
+            await test.SettleAsync();
+            Assert.Equal(i, test.Presses.Count);
+
+            var released = Stopwatch.GetTimestamp();
+            test.Keyboard.Release(F13.Key);
+            Assert.True(SpinWait.SpinUntil(() => !test.Keyboard.LastAnswer, Generous));
+            waits.Add(Stopwatch.GetElapsedTime(released));
+        }
+
+        Assert.True(waits.Skip(1).Min() < TimeSpan.FromMilliseconds(500));
+        Assert.Equal(5, test.Logger.EventIds.Count(e => e == 4016));
     }
 
     [Fact]
@@ -859,6 +901,8 @@ public sealed class InputMessageLoopTests
 
         Assert.True(SpinWait.SpinUntil(() => loop.Current.Handle == (nint)PInvoke.GetForegroundWindow(), Generous));
         loop.Stop();
-        Assert.Equal([4001, 4002], logger.EventIds);
+
+        // Its first verdict, "setup not finished", is news: until then the loop wasn't running.
+        Assert.Equal([4012, 4001, 4002], logger.EventIds);
     }
 }
