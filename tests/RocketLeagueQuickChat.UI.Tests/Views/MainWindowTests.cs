@@ -66,6 +66,23 @@ public sealed partial class MainWindowTests
         Assert.Contains("Nothing appears in chat?", Layout.Texts(panel));
     });
 
+    /// <summary>The bar lies over what it scrolls, so that has to leave room for it.</summary>
+    [Fact]
+    public Task The_scroll_bar_of_the_Activity_panel_covers_no_text() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("list");
+        var footer = Layout.Shown(await Layout.ShowAsync(app)).OfType<ActivityFooter>().Single();
+        var panel = footer.PanelContent;
+        await Layout.RunAsync(panel);
+
+        var bar = Layout.Shown(panel).OfType<ScrollBar>().Single(b => b.Orientation == Orientation.Vertical);
+        var edge = bar.TranslatePoint(default, panel).X;
+
+        Assert.All(
+            Layout.Shown((DependencyObject)footer.Scroller.Content).OfType<TextBlock>(),
+            text => Assert.InRange(text.TranslatePoint(new Point(text.ActualWidth, 0), panel).X, 0, edge));
+    });
+
     /// <summary>WPF gives a list item without a name whatever its ToString says, and a screen reader reads that.</summary>
     [Theory]
     [MemberData(nameof(States))]

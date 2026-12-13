@@ -8,7 +8,7 @@ Only a person starts these checks. They press real keys, so close anything that 
 
 - Use a data folder of your own for the run, as `CLAUDE.md` shows, or your own quick chats are the test data.
 - In the controller's software, map a button to a key. F13 to F24 are best.
-- In Rocket League, Text Chat is set to Allow All, and the key you picked is unbound.
+- In Rocket League's chat settings, Match Chat allows everyone. The game doesn't use the key you picked for anything else.
 - **Activity** in the window says what each press did. The log is in the data folder, under `logs`.
 
 ## In Notepad
@@ -43,6 +43,7 @@ Use a private match or free play.
 | C12 | Set a chat to Insert or Home in the game and in the app, then use it | Chat opens |
 | C13 | Bring up a Windows administrator prompt during a long message, then go back | No key is stuck, and the next press works |
 | C14 | Leave the app in the tray for several minutes, then press the button | It types as fast as before: compare the times in the log |
+| C15 | Set Match Chat to friends and teammates only, then send an All message | It shows up in Team chat |
 
 ## The window
 

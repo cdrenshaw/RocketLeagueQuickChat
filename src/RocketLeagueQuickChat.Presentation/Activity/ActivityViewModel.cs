@@ -33,11 +33,12 @@ public sealed partial class ActivityViewModel : ObservableObject, IDisposable
     public IReadOnlyList<string> Help { get; } =
     [
         "Rocket League limits how often you can chat. A message typed during that time is dropped.",
-        "In Rocket League's settings, Text Chat must be set to Allow All.",
+        "In Rocket League's chat settings, Match Chat must allow at least friends and teammates. If it allows only them, the game sends your All messages to Team chat instead.",
+        "Party messages need Party Chat turned on there too.",
         "The chat keys here must match the ones in Rocket League.",
         "Don't run Rocket League as administrator: Windows then blocks the keys.",
         "Chat can be off for players under 18, by parental controls or by a chat ban.",
-        "Leave your quick chat keys unbound in Rocket League.",
+        "Don't pick a key that Rocket League uses for something else. The game's own quick chats can stay as they are.",
     ];
 
     public void Dispose() => feed.Recorded -= OnRecorded;

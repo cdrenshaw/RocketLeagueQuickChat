@@ -35,14 +35,15 @@
                 CornerRadius="8"
                 KeyDown="OnPanelShortcut"
                 PreviewKeyDown="OnPanelKeyDown">
-                <!-- It takes the keyboard focus, so that the arrow keys scroll it. -->
+                <!-- It takes the keyboard focus, so that the arrow keys scroll it. The scroll bar goes beside the text, not over it. -->
                 <ScrollViewer
                     x:Name="Scroller"
+                    Margin="0,0,-14,0"
                     AutomationProperties.Name="Activity"
                     Focusable="True"
                     FocusVisualStyle="{x:Null}"
                     VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
+                    <StackPanel Margin="0,0,14,0">
                         <TextBlock Style="{StaticResource SectionTitle}" Text="Activity" />
                         <TextBlock
                             Margin="0,8,0,0"
@@ -84,10 +85,17 @@
                         <ItemsControl Focusable="False" ItemsSource="{Binding Help}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock
-                                        Margin="0,6,0,0"
-                                        Style="{StaticResource Caption}"
-                                        Text="{Binding StringFormat='•  {0}'}" />
+                                    <DockPanel Margin="0,6,0,0">
+                                        <!-- A shape, because a screen reader would read a bullet character out. -->
+                                        <Ellipse
+                                            Width="4"
+                                            Height="4"
+                                            Margin="2,6,8,0"
+                                            VerticalAlignment="Top"
+                                            DockPanel.Dock="Left"
+                                            Fill="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock Style="{StaticResource Caption}" Text="{Binding}" />
+                                    </DockPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
