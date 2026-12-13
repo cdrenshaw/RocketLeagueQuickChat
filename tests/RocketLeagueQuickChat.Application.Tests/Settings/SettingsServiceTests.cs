@@ -51,7 +51,7 @@ public sealed class SettingsServiceTests : IDisposable
         configuration.Changed += (_, _) => raised++;
 
         var unchanged = await service.SetEnabledAsync(true, Token);
-        _ = await service.SetTypingAsync(TypingSettings.Default.ChatOpenWaitMs, TypingSettings.Default.BatchPauseMs, true, Token);
+        _ = await service.SetChatOpenWaitAsync(TypingSettings.Default.ChatOpenWaitMs, Token);
         _ = await service.ResetGameDetectionAsync(Token);
 
         Assert.Same(before.Settings, unchanged);
@@ -67,13 +67,13 @@ public sealed class SettingsServiceTests : IDisposable
         var before = await Use(TestChats.Snapshot());
 
         var exception = await Assert.ThrowsAsync<UserFacingException>(
-            () => service.SetChannelKeysAsync(VirtualKeys.T, VirtualKeys.T, null, Token));
+            () => service.SetChannelKeyAsync(Channel.Team, VirtualKeys.T, Token));
 
-        Assert.Equal([new Problem(ChannelKeyBindings.TeamField, "All chat and Team chat can't use the same key.")], exception.Problems);
+        Assert.Equal([new Problem(ChannelKeyBindings.TeamField, "All chat uses T. Give it a different key first.")], exception.Problems);
         Assert.Same(before, configuration.Current);
         Assert.Equal(0, settings.SaveCount);
 
-        var changed = await service.SetChannelKeysAsync(VirtualKeys.T, VirtualKeys.Y, VirtualKeys.U, Token);
+        var changed = await service.SetChannelKeyAsync(Channel.Party, VirtualKeys.U, Token);
 
         Assert.Equal(VirtualKeys.U, changed.ChannelKeys.Party);
         Assert.Same(changed, Current);
@@ -85,7 +85,7 @@ public sealed class SettingsServiceTests : IDisposable
         var before = await Use(TestChats.Snapshot(TestChats.Chat("GG", TestChats.F13)));
 
         var exception = await Assert.ThrowsAsync<UserFacingException>(
-            () => service.SetChannelKeysAsync(VirtualKeys.T, VirtualKeys.Y, VirtualKeys.F13, Token));
+            () => service.SetChannelKeyAsync(Channel.Party, VirtualKeys.F13, Token));
 
         Assert.Equal(
             [new Problem(ChannelKeyBindings.PartyField, "The quick chat \"GG\" uses F13. Give it a different key first.")],
@@ -99,23 +99,34 @@ public sealed class SettingsServiceTests : IDisposable
     {
         var before = await Use(TestChats.Snapshot());
 
-        var exception = await Assert.ThrowsAsync<UserFacingException>(() => service.SetTypingAsync(-1, 1001, true, Token));
+        var tooShort = await Assert.ThrowsAsync<UserFacingException>(() => service.SetChatOpenWaitAsync(-1, Token));
+        var tooLong = await Assert.ThrowsAsync<UserFacingException>(() => service.SetBatchPauseAsync(1001, Token));
 
-        Assert.Equal([TypingSettings.ChatOpenWaitField, TypingSettings.BatchPauseField], exception.Problems.Select(p => p.Field));
+        Assert.Equal(TypingSettings.ChatOpenWaitField, Assert.Single(tooShort.Problems).Field);
+        Assert.Equal(TypingSettings.BatchPauseField, Assert.Single(tooLong.Problems).Field);
         Assert.Same(before, configuration.Current);
         Assert.Equal(0, settings.SaveCount);
     }
 
+    /// <summary>Neither knows about the other, so neither may put the other back.</summary>
     [Fact]
-    public async Task Fast_typing_can_be_turned_off()
+    public async Task Changes_made_at_the_same_time_all_stay()
     {
         await Use(TestChats.Snapshot());
 
-        var changed = await service.SetTypingAsync(40, 0, fastTyping: false, Token);
+        await Task.WhenAll(
+            service.SetChatOpenWaitAsync(40, Token),
+            service.SetBatchPauseAsync(0, Token),
+            service.SetFastTypingAsync(false, Token),
+            service.SetChannelKeyAsync(Channel.Party, VirtualKeys.U, Token),
+            service.SetChannelKeyAsync(Channel.All, VirtualKeys.F13, Token),
+            service.SetGameProcessNameAsync("Game.exe", Token),
+            service.SetGameTitlePrefixAsync("Game", Token));
 
-        Assert.Equal((40, 0, false), (changed.Typing.ChatOpenWaitMs, changed.Typing.BatchPauseMs, changed.Typing.PressesOnly));
-        Assert.Same(changed, Current);
-        Assert.Equal("Changed setting Typing", Assert.Single(logger.Entries).Message);
+        Assert.Equal(TypingSettings.Create(40, 0, pressesOnly: false).Value, Current.Typing);
+        Assert.Equal(ChannelKeyBindings.Create(VirtualKeys.F13, VirtualKeys.Y, VirtualKeys.U).Value, Current.ChannelKeys);
+        Assert.Equal(GameDetection.Create("Game.exe", "Game").Value, Current.GameDetection);
+        Assert.Same(settings.Stored, Current);
     }
 
     [Fact]
@@ -135,14 +146,29 @@ public sealed class SettingsServiceTests : IDisposable
     {
         await Use(TestChats.Snapshot());
 
-        var changed = await service.SetGameDetectionAsync("  Game.exe  ", "  Game  ", Token);
+        _ = await service.SetGameProcessNameAsync("  Game.exe  ", Token);
+        var changed = await service.SetGameTitlePrefixAsync("  Game  ", Token);
 
         Assert.Equal(("Game.exe", "Game"), (changed.GameDetection.ProcessName, changed.GameDetection.TitlePrefix));
 
-        var exception = await Assert.ThrowsAsync<UserFacingException>(() => service.SetGameDetectionAsync("Game", "", Token));
+        var name = await Assert.ThrowsAsync<UserFacingException>(() => service.SetGameProcessNameAsync("Game", Token));
+        var title = await Assert.ThrowsAsync<UserFacingException>(() => service.SetGameTitlePrefixAsync("a\tb", Token));
 
-        Assert.Equal(GameDetection.ProcessNameField, Assert.Single(exception.Problems).Field);
-        Assert.Equal("Game.exe", Current.GameDetection.ProcessName);
+        Assert.Equal(GameDetection.ProcessNameField, Assert.Single(name.Problems).Field);
+        Assert.Equal(GameDetection.TitlePrefixField, Assert.Single(title.Problems).Field);
+        Assert.Same(changed, Current);
+    }
+
+    [Fact]
+    public async Task A_window_the_player_points_at_becomes_the_game()
+    {
+        await Use(TestChats.Snapshot());
+
+        var changed = await service.UseAsGameAsync("Game.exe", "Untitled - Game", Token);
+
+        Assert.Equal(GameDetection.Create("Game.exe", "").Value, changed.GameDetection);
+        Assert.Same(changed, Current);
+        _ = await Assert.ThrowsAsync<UserFacingException>(() => service.UseAsGameAsync("", "Game", Token));
     }
 
     [Fact]

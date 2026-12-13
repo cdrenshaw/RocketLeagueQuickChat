@@ -1,4 +1,5 @@
 using RocketLeagueQuickChat.Domain.Chats;
+using RocketLeagueQuickChat.Domain.Common;
 using RocketLeagueQuickChat.Domain.Keys;
 
 namespace RocketLeagueQuickChat.Domain.Tests.Chats;
@@ -44,6 +45,40 @@ public class ChannelKeyBindingsTests
         var outcome = ChannelKeyBindings.Create(all, team, party);
 
         Assert.Equal(field, Assert.Single(outcome.Problems).Field);
+    }
+
+    [Fact]
+    public void One_chat_gets_another_key_and_the_others_keep_theirs()
+    {
+        var keys = ChannelKeyBindings.Default.With(Channel.Party, U).Value;
+
+        Assert.Equal((VirtualKeys.T, VirtualKeys.Y, (ushort?)U), (keys.All, keys.Team, keys.Party));
+        keys = keys.With(Channel.All, VirtualKeys.F13).Value;
+        Assert.Equal((VirtualKeys.F13, VirtualKeys.Y, (ushort?)U), (keys.All, keys.Team, keys.Party));
+        keys = keys.With(Channel.Team, VirtualKeys.T).Value;
+        Assert.Equal((VirtualKeys.F13, VirtualKeys.T, (ushort?)U), (keys.All, keys.Team, keys.Party));
+        Assert.Equal(keys, keys.With(Channel.Team, VirtualKeys.T).Value);
+        Assert.Null(keys.With(Channel.Party, null).Value.Party);
+    }
+
+    /// <summary>Only Party chat can be without a key.</summary>
+    [Theory]
+    [InlineData(Channel.All)]
+    [InlineData(Channel.Team)]
+    public void All_and_Team_chat_always_have_a_key(Channel channel) =>
+        Assert.Throws<ArgumentNullException>(() => ChannelKeyBindings.Default.With(channel, null));
+
+    [Theory]
+    [InlineData(Channel.All, VirtualKeys.Y, "Team chat uses Y. Give it a different key first.")]
+    [InlineData(Channel.Team, VirtualKeys.T, "All chat uses T. Give it a different key first.")]
+    [InlineData(Channel.Party, VirtualKeys.Y, "Team chat uses Y. Give it a different key first.")]
+    [InlineData(Channel.All, U, "Party chat uses U. Give it a different key first.")]
+    [InlineData(Channel.Party, VirtualKeys.CapsLock, "A chat key can't be a lock key.")]
+    public void A_key_that_cannot_be_had_says_why_on_its_own_field(Channel channel, ushort key, string message)
+    {
+        var keys = ChannelKeyBindings.Create(VirtualKeys.T, VirtualKeys.Y, U).Value;
+
+        Assert.Equal([new Problem(ChannelKeyBindings.FieldFor(channel), message)], keys.With(channel, key).Problems);
     }
 
     [Theory]

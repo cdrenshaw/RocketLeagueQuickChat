@@ -54,6 +54,35 @@ public sealed record ChannelKeyBindings
         return Outcome.From<ChannelKeyBindings>(problems, () => new(all, team, party));
     }
 
+    /// <summary>
+    /// The same keys with another one for one chat. Null takes the key away, which only Party chat can do without. A clash names
+    /// the other chat, because that is the one to change first: without that, a player whose game has two chats the other way
+    /// round wouldn't know how to get there.
+    /// </summary>
+    public Outcome<ChannelKeyBindings> With(Channel channel, ushort? key)
+    {
+        if (key is not { } newKey)
+        {
+            return channel == Channel.Party
+                ? Outcome.Valid(new ChannelKeyBindings(All, Team, null))
+                : throw new ArgumentNullException(nameof(key), $"{channel} chat always has a key.");
+        }
+
+        var field = FieldFor(channel);
+        List<Problem> problems = [.. Check(newKey, field)];
+        if (ChannelOf(newKey) is { } other && other != channel)
+        {
+            problems.Add(new Problem(field, $"{other} chat uses {VirtualKeys.DisplayName(newKey)}. Give it a different key first."));
+        }
+
+        return Outcome.From(problems, () => channel switch
+        {
+            Channel.All => new(newKey, Team, Party),
+            Channel.Team => new(All, newKey, Party),
+            _ => new ChannelKeyBindings(All, Team, newKey),
+        });
+    }
+
     /// <summary>The key that opens <paramref name="channel"/>, or null when Party chat has no key yet.</summary>
     public ushort? KeyFor(Channel channel) => channel switch
     {

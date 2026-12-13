@@ -71,6 +71,20 @@ public sealed record GameDetection
         return Outcome.From<GameDetection>(problems, () => new(name, prefix));
     }
 
+    public Outcome<GameDetection> WithProcessName(string processName) => Create(processName, TitlePrefix);
+
+    public Outcome<GameDetection> WithTitlePrefix(string titlePrefix) => Create(ProcessName, titlePrefix);
+
+    /// <summary>
+    /// Recognizes this window from now on. The title prefix stays only if the window's title starts with it; otherwise any title
+    /// will do, because a whole title often holds the name of something that is open just then.
+    /// </summary>
+    public Outcome<GameDetection> FittedTo(string processName, string windowTitle)
+    {
+        ArgumentNullException.ThrowIfNull(windowTitle);
+        return Create(processName, HasTitle(windowTitle) ? TitlePrefix : "");
+    }
+
     /// <summary>Whether a window belongs to the game, from its program's file name and its title.</summary>
     public bool Matches(string processName, string windowTitle)
     {
@@ -78,6 +92,8 @@ public sealed record GameDetection
         ArgumentNullException.ThrowIfNull(windowTitle);
 
         return string.Equals(processName, ProcessName, StringComparison.OrdinalIgnoreCase)
-            && windowTitle.StartsWith(TitlePrefix, StringComparison.OrdinalIgnoreCase);
+            && HasTitle(windowTitle);
     }
+
+    private bool HasTitle(string windowTitle) => windowTitle.StartsWith(TitlePrefix, StringComparison.OrdinalIgnoreCase);
 }

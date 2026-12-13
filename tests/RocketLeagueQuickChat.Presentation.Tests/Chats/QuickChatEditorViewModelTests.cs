@@ -348,7 +348,7 @@ public sealed class QuickChatEditorViewModelTests
         Assert.StartsWith("Party chat has no key yet", editor.ChannelHint, StringComparison.Ordinal);
         Assert.True(editor.IsChannelKeyMissing);
 
-        _ = await app.Settings.SetChannelKeysAsync(VirtualKeys.T, VirtualKeys.Y, VirtualKeys.U, Harness.Token);
+        _ = await app.Settings.SetChannelKeyAsync(Channel.Party, VirtualKeys.U, Harness.Token);
         app.Ui.Run();
         Assert.Equal("Opens with U in Rocket League.", editor.ChannelHint);
         Assert.False(editor.IsChannelKeyMissing);
