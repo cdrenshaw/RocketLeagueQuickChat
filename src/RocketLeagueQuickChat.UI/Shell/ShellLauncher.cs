@@ -1,0 +1,31 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using Microsoft.Extensions.Logging;
+using RocketLeagueQuickChat.Application;
+using RocketLeagueQuickChat.Presentation.Shell;
+using RocketLeagueQuickChat.UI.Startup;
+
+namespace RocketLeagueQuickChat.UI.Shell;
+
+/// <summary>Opens folders, files and addresses the way a double click does. The one place that starts another program.</summary>
+internal sealed class ShellLauncher(ILogger<ShellLauncher> logger) : IShellLauncher
+{
+    /// <summary>On the thread pool: Windows may take its time, and shows its own messages meanwhile.</summary>
+    public Task OpenAsync(string target) => Task.Run(() => Open(target));
+
+    private void Open(string target)
+    {
+        // With the separator it can only mean the folder, and not a program of the same name beside it.
+        var path = Directory.Exists(target) && !Path.EndsInDirectorySeparator(target) ? target + Path.DirectorySeparatorChar : target;
+        try
+        {
+            using var started = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch (Win32Exception exception)
+        {
+            UiLog.NotOpened(logger, exception.NativeErrorCode);
+            throw new UserFacingException($"Windows couldn't open {target}.", exception);
+        }
+    }
+}

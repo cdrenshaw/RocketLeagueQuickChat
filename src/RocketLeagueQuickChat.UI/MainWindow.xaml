@@ -40,11 +40,11 @@
     <Window.InputBindings>
         <KeyBinding
             Key="N"
-            Command="{Binding QuickChats.AddCommand}"
+            Command="{Binding AddCommand}"
             Modifiers="Control" />
         <KeyBinding
             Key="S"
-            Command="{Binding QuickChats.Editor.SaveCommand, FallbackValue={x:Null}}"
+            Command="{Binding SaveCommand}"
             Modifiers="Control" />
     </Window.InputBindings>
 

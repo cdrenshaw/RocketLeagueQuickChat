@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using RocketLeagueQuickChat.Application.Tests.TestSupport;
 using RocketLeagueQuickChat.Domain.Keys;
-using RocketLeagueQuickChat.Presentation.Chats;
+using RocketLeagueQuickChat.Presentation.Common;
 using RocketLeagueQuickChat.Presentation.Tests.TestSupport;
 using RocketLeagueQuickChat.UI.Controls;
 using RocketLeagueQuickChat.UI.Tests.Support;

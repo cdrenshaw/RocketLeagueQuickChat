@@ -54,6 +54,9 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
     /// <summary>The card the keyboard focus belongs on now, or null for the Add button.</summary>
     public event EventHandler<QuickChatCardViewModel?>? FocusRequested;
 
+    /// <summary>The editor's chat has no key, and the player wants to set it.</summary>
+    public event EventHandler<Channel>? ChannelKeyWanted;
+
     public ObservableCollection<QuickChatCardViewModel> Cards { get; } = [];
 
     [ObservableProperty]
@@ -62,6 +65,9 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
     /// <summary>The quick chat being added or changed, or null.</summary>
     [ObservableProperty]
     public partial QuickChatEditorViewModel? Editor { get; private set; }
+
+    /// <summary>The player is being asked about unsaved changes, or is about to be.</summary>
+    internal bool IsAsking => !closing.IsCompleted;
 
     public void Dispose()
     {
@@ -95,6 +101,8 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
         MarkEdited();
         FocusRequested?.Invoke(this, Cards.FirstOrDefault(c => c.Id == editor.Id));
     }
+
+    internal void AskForChannelKey(Channel channel) => ChannelKeyWanted?.Invoke(this, channel);
 
     internal async Task EditAsync(Guid id)
     {
@@ -232,7 +240,7 @@ public sealed partial class QuickChatListViewModel : ObservableObject, IDisposab
             overview,
             service,
             calls,
-            conflict => new KeyRecorderViewModel(hotkeys, conflict, recorderLogger));
+            whyNot => new KeyRecorderViewModel(hotkeys, QuickChatEditorViewModel.KeyTexts, whyNot, recorderLogger));
         editor.Key.RecordWhenShown = chat is null;
         Editor = editor;
         MarkEdited();

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RocketLeagueQuickChat.Application.Activity;
+using RocketLeagueQuickChat.Application.Autostart;
 using RocketLeagueQuickChat.Application.Chats;
 using RocketLeagueQuickChat.Application.Configuration;
 using RocketLeagueQuickChat.Application.Engine;
@@ -68,7 +69,8 @@ internal static class AppHost
         .AddSingleton<ITypingStatus>(provider => provider.GetRequiredService<QuickChatEngine>())
         .AddSingleton<InputConfigurationSync>()
         .AddSingleton<QuickChatService>()
-        .AddSingleton<SettingsService>();
+        .AddSingleton<SettingsService>()
+        .AddSingleton<AutostartService>();
 
     private static void AddUi(IServiceCollection services, DataFolder data, Dispatcher dispatcher)
     {
@@ -78,11 +80,14 @@ internal static class AppHost
             .AddSingleton<StartupSequence>()
             .AddHostedService(provider => provider.GetRequiredService<StartupSequence>())
             .AddSingleton(data)
+            .AddSingleton(ThisApp.Describe(data))
             .AddSingleton<IUiDispatcher>(new WpfUiDispatcher(dispatcher))
             .AddSingleton<AppShell>()
             .AddSingleton<IAppShell>(provider => provider.GetRequiredService<AppShell>())
             .AddSingleton<IDialogService, WpfDialogService>()
+            .AddSingleton<IShellLauncher, ShellLauncher>()
             .AddSingleton<AppTheme>()
+            .AddSingleton<IThemeSwitcher>(provider => provider.GetRequiredService<AppTheme>())
             .AddSingleton<TrayIcon>()
             .AddSingleton<MainWindow>()
 

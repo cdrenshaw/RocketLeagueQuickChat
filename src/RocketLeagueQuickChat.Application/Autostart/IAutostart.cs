@@ -1,9 +1,8 @@
 namespace RocketLeagueQuickChat.Application.Autostart;
 
 /// <summary>
-/// The current user's Run entry. Synchronous; called on the UI or startup thread. Members may throw
-/// <see cref="IOException"/>, <see cref="UnauthorizedAccessException"/> or
-/// <see cref="System.Security.SecurityException"/>, which the service wraps.
+/// The current user's Run entry. Synchronous, from any thread. Members may throw <see cref="IOException"/>,
+/// <see cref="UnauthorizedAccessException"/> or <see cref="System.Security.SecurityException"/>, which the service wraps.
 /// </summary>
 public interface IAutostart
 {

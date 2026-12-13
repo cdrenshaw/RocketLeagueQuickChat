@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RocketLeagueQuickChat.Application;
+using RocketLeagueQuickChat.Application.Autostart;
 using RocketLeagueQuickChat.Application.Configuration;
 using RocketLeagueQuickChat.Infrastructure.Windows.Startup;
 using RocketLeagueQuickChat.Presentation.Common;
@@ -94,6 +95,12 @@ internal sealed class AppLifetime(App app, IHost host, StartOptions options) : I
             hasStarted = true;
             shell.Open(showWindow: !options.StartInTray);
             _ = viewModel.RefreshAsync();
+            if (!services.GetRequiredService<DataFolder>().IsOverridden)
+            {
+                // Windows' entry may still name the folder this app was in before.
+                _ = Task.Run(services.GetRequiredService<AutostartService>().RefreshAtStartup);
+            }
+
             var elapsedMs = watch.ElapsedMilliseconds;
             UiLog.Started(logger, elapsedMs);
         }

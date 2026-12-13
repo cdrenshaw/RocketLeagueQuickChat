@@ -88,7 +88,7 @@ internal sealed class AppShell(Func<MainWindow> createWindow, AppTheme theme, Tr
         }
 
         e.Cancel = true;
-        if (await closing.ViewModel.QuickChats.TryCloseEditorAsync() && !isEnding)
+        if (await closing.ViewModel.TryLeaveAsync() && !isEnding)
         {
             closing.Hide();
         }

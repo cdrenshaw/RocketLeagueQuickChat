@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using RocketLeagueQuickChat.Application.Activity;
+using RocketLeagueQuickChat.Application.Autostart;
 using RocketLeagueQuickChat.Application.Chats;
 using RocketLeagueQuickChat.Application.Configuration;
 using RocketLeagueQuickChat.Application.Settings;
@@ -11,6 +12,7 @@ using RocketLeagueQuickChat.Domain.Settings;
 using RocketLeagueQuickChat.Presentation.Activity;
 using RocketLeagueQuickChat.Presentation.Chats;
 using RocketLeagueQuickChat.Presentation.Common;
+using RocketLeagueQuickChat.Presentation.Settings;
 using RocketLeagueQuickChat.Presentation.Shell;
 
 namespace RocketLeagueQuickChat.Presentation.Tests.TestSupport;
@@ -21,12 +23,24 @@ namespace RocketLeagueQuickChat.Presentation.Tests.TestSupport;
 /// </summary>
 internal sealed class Harness : IDisposable
 {
-    private Harness()
+    private readonly AppInfo info;
+
+    private Harness(bool isTrialRun)
     {
+        info = Info with { IsTrialRun = isTrialRun };
         Feed = new ActivityFeed(Time, NullLogger<ActivityFeed>.Instance);
         Service = new QuickChatService(Repository, Configuration, Hotkeys, NullLogger<QuickChatService>.Instance);
         Settings = new SettingsService(SettingsRepository, Configuration, NullLogger<SettingsService>.Instance);
     }
+
+    public static AppInfo Info { get; } = new(
+        "1.2.3",
+        @"C:\RLQC\data",
+        @"C:\RLQC\data\logs",
+        @"C:\RLQC\LICENSE.txt",
+        @"C:\RLQC\THIRD-PARTY-NOTICES.txt",
+        "https://example.com/rlqc",
+        IsTrialRun: false);
 
     public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
 
@@ -47,6 +61,12 @@ internal sealed class Harness : IDisposable
     public FakeDialogs Dialogs { get; } = new();
 
     public FakeAppShell App { get; } = new();
+
+    public FakeAutostart Autostart { get; } = new();
+
+    public FakeThemeSwitcher Themes { get; } = new();
+
+    public FakeShellLauncher Launcher { get; } = new();
 
     public ActiveConfiguration Configuration { get; } = new();
 
@@ -76,6 +96,8 @@ internal sealed class Harness : IDisposable
 
     public ActivityViewModel Activity { get; private set; } = null!;
 
+    public SettingsViewModel Page { get; private set; } = null!;
+
     public ShellViewModel Shell { get; private set; } = null!;
 
     public static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -85,9 +107,11 @@ internal sealed class Harness : IDisposable
     /// <summary>Setup is finished, and these are the quick chats.</summary>
     public static Task<Harness> StartAsync(params QuickChat[] chats) => StartAsync(TestChats.Settings, chats);
 
-    public static async Task<Harness> StartAsync(AppSettings settings, params QuickChat[] chats)
+    public static Task<Harness> StartAsync(AppSettings settings, params QuickChat[] chats) => StartAsync(isTrialRun: false, settings, chats);
+
+    public static async Task<Harness> StartAsync(bool isTrialRun, AppSettings settings, params QuickChat[] chats)
     {
-        var harness = new Harness();
+        var harness = new Harness(isTrialRun);
         harness.SettingsRepository.Stored = settings;
         harness.Repository.Seed(chats);
         var loader = new ConfigurationLoader(
@@ -118,6 +142,10 @@ internal sealed class Harness : IDisposable
 
     public void Dispose()
     {
+        Shell.Dispose();
+        Page.Dispose();
+        Page.GameDetection.Dispose();
+        Page.ChatKeys.Dispose();
         Activity.Dispose();
         List.Dispose();
         Undo.Dispose();
@@ -138,6 +166,15 @@ internal sealed class Harness : IDisposable
         Undo = new UndoDeleteViewModel(Service, Overview, calls, Notice, Time, Ui);
         List = new QuickChatListViewModel(Overview, Service, Hotkeys, Undo, Notice, calls, Dialogs, RecorderLog);
         Activity = new ActivityViewModel(Feed, Time, Ui);
-        Shell = new ShellViewModel(Overview, Status, FirstRun, List, Undo, Notice, Activity, App);
+        Page = new SettingsViewModel(
+            Overview,
+            Status,
+            new GeneralSettingsViewModel(
+                new AutostartService(Autostart, NullLogger<AutostartService>.Instance), Settings, Overview, Themes, Launcher, calls, info),
+            new ChatKeysViewModel(Overview, Settings, Hotkeys, calls, RecorderLog),
+            new TypingSettingsViewModel(Settings, Overview, calls),
+            new GameDetectionViewModel(Foreground, Settings, Overview, calls, Ui),
+            new AboutViewModel(info, Launcher, calls));
+        Shell = new ShellViewModel(Overview, Status, FirstRun, List, Undo, Page, Notice, Activity, App);
     }
 }

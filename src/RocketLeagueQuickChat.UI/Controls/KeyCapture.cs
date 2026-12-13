@@ -1,6 +1,6 @@
 using System.Windows.Input;
 using RocketLeagueQuickChat.Domain.Keys;
-using RocketLeagueQuickChat.Presentation.Chats;
+using RocketLeagueQuickChat.Presentation.Common;
 
 namespace RocketLeagueQuickChat.UI.Controls;
 

@@ -345,13 +345,44 @@ public sealed class QuickChatEditorViewModelTests
         Assert.False(editor.IsChannelKeyMissing);
 
         editor.Channel = Channel.Party;
-        Assert.StartsWith("Party chat has no key yet", editor.ChannelHint, StringComparison.Ordinal);
+        Assert.Equal("Party chat has no key yet, so this quick chat won't type.", editor.ChannelHint);
         Assert.True(editor.IsChannelKeyMissing);
 
         _ = await app.Settings.SetChannelKeyAsync(Channel.Party, VirtualKeys.U, Harness.Token);
         app.Ui.Run();
         Assert.Equal("Opens with U in Rocket League.", editor.ChannelHint);
         Assert.False(editor.IsChannelKeyMissing);
+    }
+
+    /// <summary>The player may change it on the other page while this editor is open.</summary>
+    [Fact]
+    public async Task A_chat_key_that_changes_is_compared_with_this_key_again()
+    {
+        using var app = await Harness.StartAsync();
+        var editor = await app.AddAsync();
+        editor.Key.Chord = new KeyChord(VirtualKeys.U);
+        Assert.Null(editor.KeyProblem);
+
+        _ = await app.Settings.SetChannelKeyAsync(Channel.Party, VirtualKeys.U, Harness.Token);
+        app.Ui.Run();
+        Assert.Contains("Party chat", editor.KeyProblem, StringComparison.Ordinal);
+
+        _ = await app.Settings.SetChannelKeyAsync(Channel.Party, null, Harness.Token);
+        app.Ui.Run();
+        Assert.Null(editor.KeyProblem);
+    }
+
+    [Fact]
+    public async Task Enter_cant_be_its_key()
+    {
+        using var app = await Harness.StartAsync();
+        var editor = await app.AddAsync();
+        editor.Key.StartCommand.Execute(null);
+
+        editor.Key.Press(VirtualKeys.Enter, KeyModifiers.None, isWindowsKeyDown: false);
+
+        Assert.Equal("RL Quick Chat presses Enter to send each message, so Enter can't be a quick chat key.", editor.Key.Refusal);
+        Assert.True(editor.Key.IsRecording);
     }
 
     // Unsaved changes

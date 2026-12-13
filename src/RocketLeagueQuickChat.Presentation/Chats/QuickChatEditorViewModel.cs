@@ -14,6 +14,12 @@ namespace RocketLeagueQuickChat.Presentation.Chats;
 /// <summary>One quick chat being added or changed. The list opens a new one each time, and closes it.</summary>
 public sealed partial class QuickChatEditorViewModel : ObservableObject
 {
+    internal static readonly KeyRecorderTexts KeyTexts = new(
+        "Key",
+        "Press a key or button… (Esc cancels)",
+        "Press a key or controller button. Escape cancels.",
+        "Press Enter, then the key or controller button to use.");
+
     private readonly QuickChatListViewModel list;
     private readonly QuickChatOverview overview;
     private readonly QuickChatService service;
@@ -29,7 +35,7 @@ public sealed partial class QuickChatEditorViewModel : ObservableObject
         QuickChatOverview overview,
         QuickChatService service,
         ServiceCalls calls,
-        Func<Func<KeyChord, Problem?>, KeyRecorderViewModel> createRecorder)
+        Func<Func<KeyChord, string?>, KeyRecorderViewModel> createRecorder)
     {
         this.list = list;
         this.overview = overview;
@@ -37,7 +43,7 @@ public sealed partial class QuickChatEditorViewModel : ObservableObject
         this.calls = calls;
         stored = new QuickChatDraft(chat?.Id, chat?.Message ?? "", chat?.Channel ?? Channel.All, chat?.Trigger);
 
-        Key = createRecorder(chord => overview.Snapshot.Chats.TriggerConflict(chord, stored.Id, overview.Snapshot.Settings.ChannelKeys));
+        Key = createRecorder(WhyNot);
         Key.Chord = stored.Trigger;
         Key.PropertyChanged += (_, e) =>
         {
@@ -122,6 +128,10 @@ public sealed partial class QuickChatEditorViewModel : ObservableObject
         ShowChannel();
         ShowKeyWarning();
 
+        // The chat keys change on the other page while this stays open, so a key that was fine may clash now, or the other way
+        // round.
+        KeyProblem = Key.Chord is { } chord ? ConflictOf(chord) : null;
+
         // Only when a check has seen the key in use and then free. Right after a save no check has looked at it yet.
         var isKeyInUse = stored is { Id: { } id, Trigger: { } key } && overview.IsKeyInUse(id, key);
         if (wasKeyInUse && !isKeyInUse)
@@ -198,6 +208,10 @@ public sealed partial class QuickChatEditorViewModel : ObservableObject
     [RelayCommand]
     private void Cancel() => list.CloseEditor(this);
 
+    /// <summary>"Set the key": leads to the settings page, and back once the key is picked. Nothing here is lost.</summary>
+    [RelayCommand]
+    private void SetChannelKey() => list.AskForChannelKey(Channel);
+
     /// <summary>The list ignores a second press.</summary>
     [RelayCommand(AllowConcurrentExecutions = true)]
     private Task DeleteAsync() => Id is { } id ? list.DeleteAsync(id) : Task.CompletedTask;
@@ -266,8 +280,15 @@ public sealed partial class QuickChatEditorViewModel : ObservableObject
         IsChannelKeyMissing = key is null;
         ChannelHint = key is { } known
             ? $"Opens with {VirtualKeys.DisplayName(known)} in Rocket League."
-            : $"{Channel} chat has no key yet, so this quick chat won't type. Set the key in Settings.";
+            : $"{Channel} chat has no key yet, so this quick chat won't type.";
     }
+
+    private string? WhyNot(KeyChord chord) =>
+        chord.CheckAsTrigger(QuickChat.TriggerField) is [var problem, ..] ? problem.Message : ConflictOf(chord);
+
+    /// <summary>Who else uses this key.</summary>
+    private string? ConflictOf(KeyChord chord) =>
+        overview.Snapshot.Chats.TriggerConflict(chord, stored.Id, overview.Snapshot.Settings.ChannelKeys)?.Message;
 
     private void ShowKeyWarning() =>
         KeyWarning = Key.Chord is { } chord ? Join(chord.WarningsAsTrigger(QuickChat.TriggerField)) : null;

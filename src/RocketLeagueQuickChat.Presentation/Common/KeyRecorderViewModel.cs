@@ -2,38 +2,46 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using RocketLeagueQuickChat.Application.Input;
-using RocketLeagueQuickChat.Domain.Chats;
-using RocketLeagueQuickChat.Domain.Common;
 using RocketLeagueQuickChat.Domain.Keys;
-using RocketLeagueQuickChat.Presentation.Common;
 
-namespace RocketLeagueQuickChat.Presentation.Chats;
+namespace RocketLeagueQuickChat.Presentation.Common;
 
 /// <summary>
 /// Picks a key by pressing it. Every hotkey is paused meanwhile, so a key that already belongs to a quick chat can be pressed
-/// without typing that message.
+/// without typing that message. Which keys will do is up to its owner.
 /// </summary>
 public sealed partial class KeyRecorderViewModel : ObservableObject
 {
-    public const string WindowsKeyMessage = "The Windows key can't be part of a quick chat key.";
+    public const string WindowsKeyMessage = "Press a key without the Windows key.";
 
     private readonly IHotkeySource hotkeys;
-    private readonly Func<KeyChord, Problem?> conflict;
+    private readonly Func<KeyChord, string?> whyNot;
     private readonly ILogger logger;
 
     /// <param name="hotkeys">Paused while recording.</param>
-    /// <param name="conflict">Who already has a key, if anyone.</param>
+    /// <param name="texts">What it says.</param>
+    /// <param name="whyNot">Why a key can't be used, or null if it can.</param>
     /// <param name="logger">For failures the player can do nothing about.</param>
-    internal KeyRecorderViewModel(IHotkeySource hotkeys, Func<KeyChord, Problem?> conflict, ILogger logger)
+    internal KeyRecorderViewModel(IHotkeySource hotkeys, KeyRecorderTexts texts, Func<KeyChord, string?> whyNot, ILogger logger)
     {
         this.hotkeys = hotkeys;
-        this.conflict = conflict;
+        this.whyNot = whyNot;
+        Texts = texts;
         this.logger = logger;
     }
 
-    /// <summary>The key picked, or null for none.</summary>
+    /// <summary>
+    /// The player picked a key or removed it. Not raised when <see cref="Chord"/> is only set to show something, so an owner
+    /// that stores what is picked doesn't store that again.
+    /// </summary>
+    public event EventHandler? Picked;
+
+    public KeyRecorderTexts Texts { get; }
+
+    /// <summary>The key shown, or null for none.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Text))]
+    [NotifyPropertyChangedFor(nameof(SpokenText))]
     [NotifyPropertyChangedFor(nameof(HasChord))]
     [NotifyCanExecuteChangedFor(nameof(ClearCommand))]
     public partial KeyChord? Chord { get; internal set; }
@@ -42,6 +50,9 @@ public sealed partial class KeyRecorderViewModel : ObservableObject
 
     /// <summary>"Ctrl+F1", or "No key".</summary>
     public string Text => Chord?.DisplayText ?? "No key";
+
+    /// <summary>"Party chat key: No key". A screen reader says it instead of the text alone.</summary>
+    public string SpokenText => $"{Texts.Name}: {Text}";
 
     [ObservableProperty]
     public partial bool IsRecording { get; private set; }
@@ -86,11 +97,12 @@ public sealed partial class KeyRecorderViewModel : ObservableObject
         // Emptied first, so that a screen reader also says it when the same key is refused again.
         Refusal = null;
         var chord = new KeyChord(key, modifiers);
-        Refusal = isWindowsKeyDown ? WindowsKeyMessage : WhyNot(chord);
+        Refusal = isWindowsKeyDown ? WindowsKeyMessage : whyNot(chord);
         if (Refusal is null)
         {
             End();
             Chord = chord;
+            Picked?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -115,6 +127,7 @@ public sealed partial class KeyRecorderViewModel : ObservableObject
     {
         End();
         Chord = null;
+        Picked?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -133,12 +146,6 @@ public sealed partial class KeyRecorderViewModel : ObservableObject
         Refusal = null;
         Held = "";
         IsRecording = false;
-    }
-
-    private string? WhyNot(KeyChord chord)
-    {
-        var problems = chord.CheckAsTrigger(QuickChat.TriggerField);
-        return problems.Count > 0 ? problems[0].Message : conflict(chord)?.Message;
     }
 
     private async Task LogFailureAsync(Func<Task> call)

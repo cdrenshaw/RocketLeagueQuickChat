@@ -2,13 +2,14 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
 using RocketLeagueQuickChat.Domain.Settings;
+using RocketLeagueQuickChat.Presentation.Shell;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 
 namespace RocketLeagueQuickChat.UI.Shell;
 
 /// <summary>Light, dark, or whatever Windows uses. A Windows contrast theme wins over all of them.</summary>
-internal sealed class AppTheme : IDisposable
+internal sealed class AppTheme : IThemeSwitcher, IDisposable
 {
     private const WindowBackdropType Backdrop = WindowBackdropType.Mica;
 
@@ -29,6 +30,7 @@ internal sealed class AppTheme : IDisposable
     private readonly Func<bool> isContrastTheme;
     private Theme theme = Theme.System;
     private Window? window;
+    private bool isWatching;
 
     public AppTheme()
         : this(() => SystemParameters.HighContrast)
@@ -54,6 +56,7 @@ internal sealed class AppTheme : IDisposable
     public void Use(Theme choice)
     {
         theme = choice;
+        WatchIfWanted();
         Apply();
     }
 
@@ -61,11 +64,7 @@ internal sealed class AppTheme : IDisposable
     public void Attach(Window shown)
     {
         window = shown;
-        if (theme == Theme.System)
-        {
-            SystemThemeWatcher.Watch(shown, Backdrop);
-        }
-
+        WatchIfWanted();
         Apply();
     }
 
@@ -78,6 +77,27 @@ internal sealed class AppTheme : IDisposable
         {
             Apply();
         }
+    }
+
+    /// <summary>WPF-UI listens twice to a window it's given twice, and can't let go of one that isn't loaded.</summary>
+    private void WatchIfWanted()
+    {
+        var isWanted = theme == Theme.System;
+        if (window is null || isWatching == isWanted)
+        {
+            return;
+        }
+
+        if (isWanted)
+        {
+            SystemThemeWatcher.Watch(window, Backdrop);
+        }
+        else
+        {
+            SystemThemeWatcher.UnWatch(window);
+        }
+
+        isWatching = isWanted;
     }
 
     private void Apply()

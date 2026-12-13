@@ -1,12 +1,12 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using RocketLeagueQuickChat.Presentation.Chats;
+using RocketLeagueQuickChat.Presentation.Common;
 
 namespace RocketLeagueQuickChat.UI.Controls;
 
 /// <summary>
-/// The box that shows a quick chat's key and picks another by pressing it. Its data context is a
+/// The box that shows a key and picks another by pressing it. Its data context is a
 /// <see cref="KeyRecorderViewModel"/>. It records only while it has the keyboard, because every hotkey is paused meanwhile.
 /// </summary>
 internal sealed class KeyRecorder : Button
