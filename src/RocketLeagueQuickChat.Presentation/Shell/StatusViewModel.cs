@@ -80,7 +80,7 @@ public sealed partial class StatusViewModel : ObservableObject, IDisposable
     /// <summary>"Listen in every app". Its caution follows the setting, so it also shows while quick chats are paused.</summary>
     public SwitchViewModel ListensEverywhere { get; }
 
-    /// <summary>What listening in every app means. Shown for as long as that's on.</summary>
+    /// <summary>What listening in every app means. Shown below the quick chats for as long as that's on.</summary>
     public string ListeningCaution { get; } = StatusText.ListeningCaution;
 
     public void Dispose()

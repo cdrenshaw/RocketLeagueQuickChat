@@ -112,6 +112,15 @@
                 <views:ChatKeyCard DataContext="{Binding ChatKeys.Keys[1]}" />
                 <views:ChatKeyCard DataContext="{Binding ChatKeys.Keys[2]}" />
                 <controls:SettingCard Title="Listen in every app" Caption="Your keys then type in any app, not only in Rocket League.">
+                    <controls:SettingCard.Style>
+                        <Style BasedOn="{StaticResource {x:Type controls:SettingCard}}" TargetType="controls:SettingCard">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ListensEverywhere.IsOn}" Value="True">
+                                    <Setter Property="Caution" Value="{Binding ListeningCaution}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </controls:SettingCard.Style>
                     <ui:ToggleSwitch
                         AutomationProperties.HelpText="Your keys then type in any app, not only in Rocket League."
                         AutomationProperties.Name="Listen in every app"

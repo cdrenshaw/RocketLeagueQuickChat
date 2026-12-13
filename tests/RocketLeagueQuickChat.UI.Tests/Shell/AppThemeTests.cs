@@ -90,18 +90,23 @@ public sealed class AppThemeTests
     [Theory]
     [InlineData(Theme.Light)]
     [InlineData(Theme.Dark)]
-    public Task A_contrast_theme_comes_before_the_players_choice(Theme choice) => WpfApp.RunAsync(() =>
+    public Task A_contrast_theme_comes_before_the_players_choice(Theme choice) => WpfApp.RunAsync(async () =>
     {
-        using var theme = new AppTheme(() => true);
-        theme.Use(Theme.System);
-        var ofWindows = ApplicationThemeManager.GetAppTheme();
-        WpfApp.Use(ofWindows == ApplicationTheme.Dark ? ApplicationTheme.Light : ApplicationTheme.Dark);
+        using (var theme = new AppTheme(() => true))
+        {
+            theme.Use(Theme.System);
+            var ofWindows = ApplicationThemeManager.GetAppTheme();
+            WpfApp.Use(ofWindows == ApplicationTheme.Dark ? ApplicationTheme.Light : ApplicationTheme.Dark);
 
-        theme.Use(choice);
+            theme.Use(choice);
 
-        Assert.Equal(ofWindows, ApplicationThemeManager.GetAppTheme());
+            Assert.Equal(ofWindows, ApplicationThemeManager.GetAppTheme());
+
+            // It sets its colors once more a moment later, and that would reach into the next test.
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
+
         WpfApp.Use(ApplicationTheme.Light);
-        return Task.CompletedTask;
     });
 
     /// <summary>

@@ -62,9 +62,9 @@ Use a private match or free play.
 
 ## The settings
 
-Accept the first-run notice and add a quick chat with a key first: S8 and S9 need both.
+Accept the first-run notice and add a quick chat with a key first: S8 and S10 need both.
 
-S4 and S5 need a copy that uses its normal data folder. With another one, **Start with Windows** isn't shown. Unless it's the installed app, turn **Start with Windows** off again after them, or Windows goes on starting this build.
+S4 and S5 need a copy that uses its normal data folder. With another one, **Start with Windows** isn't shown. Afterwards, turn the app on again in Task Manager. Then, unless it's the installed app, turn **Start with Windows** off, or Windows goes on starting this build.
 
 | # | Do this | Expect |
 |---|---|---|
@@ -76,4 +76,6 @@ S4 and S5 need a copy that uses its normal data folder. With another one, **Star
 | S6 | Choose Light, then Dark, then System, and switch Windows between light and dark each time | The window changes only with System |
 | S7 | Open a second program, go back to Settings, open **Game detection**, and choose **Use this window** | The readout names that program, and the header says when it's in front. **Reset game detection** brings the game back. |
 | S8 | Turn **Quick chats on** off and on in the tray menu | The icon turns gray and back, and the window's switch follows |
-| S9 | Look at the tray icon on a light and a dark taskbar with quick chats on, off, and with **Listen in every app** on | You can tell the three apart |
+| S9 | Turn **Listen in every app** on and off in Settings, with a double-click too | The card says what it means while it's on, nothing above it moves, and the Party key stays |
+| S10 | Look at the tray icon on a light and a dark taskbar with quick chats on, off, and with **Listen in every app** on | You can tell the three apart |
+| S11 | Click **Open data folder**, **Open log folder**, **GitHub**, **License** and **Third-party notices** | Each opens what it says |

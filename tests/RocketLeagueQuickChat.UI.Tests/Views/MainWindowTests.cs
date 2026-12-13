@@ -111,14 +111,14 @@ public sealed partial class MainWindowTests
 
     /// <summary>A state whose message never shows would prove nothing above.</summary>
     [Theory]
-    [InlineData("list", "Another app is using F14.")]
+    [InlineData("list", "Another app is using F14.|Your keys type in any app but this one: the chat key first, then the message, then Enter.")]
     [InlineData("adding", "Nothing happening? Another app may be using that key.")]
     [InlineData("not saved", "The disk is full.|F14 is already used by \"Nice shot!\".")]
     [InlineData("nothing typed", "The disk is full.")]
     [InlineData("after a delete", "Deleted \"GG go!\"")]
     [InlineData("no Party key", "Party chat has no key yet, so this quick chat won't type.")]
     [InlineData("settings", "Version 1.2.3|Party messages aren't typed until you set it.|Program: RocketLeague.exe|Recognized as Rocket League|What it doesn't do")]
-    [InlineData("settings with problems", "Windows has it turned off under Startup apps. Turn it on there.|The quick chat \"GG go!\" uses F13. Give it a different key first.|Wait for chat to open: use 0 to 1000 ms.|Pause in long messages: use 0 to 1000 ms.|A program name ends in .exe, such as RocketLeague.exe.|Use up to 256 characters of the window's title.|Not recognized as Rocket League")]
+    [InlineData("settings with problems", "Your keys type in any app but this one: the chat key first, then the message, then Enter.|Windows has it turned off under Startup apps. Turn it on there.|The quick chat \"GG go!\" uses F13. Give it a different key first.|Wait for chat to open: use 0 to 1000 ms.|Pause in long messages: use 0 to 1000 ms.|A program name ends in .exe, such as RocketLeague.exe.|Use up to 256 characters of the window's title.|Not recognized as Rocket League")]
     public Task Each_state_shows_what_it_is_for(string state, string texts) => WpfApp.RunAsync(async () =>
     {
         using var app = await WindowStates.StartAsync(state);

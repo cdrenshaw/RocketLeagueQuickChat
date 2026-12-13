@@ -4,6 +4,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using RocketLeagueQuickChat.Application.Tests.TestSupport;
 using RocketLeagueQuickChat.Domain.Chats;
 using RocketLeagueQuickChat.Domain.Keys;
@@ -221,6 +222,65 @@ public sealed class SettingsPageTests
 
         Assert.Equal(23, buttons.Count);
         Assert.All(buttons, b => Assert.Equal(ClickMode.Press, b.ClickMode));
+    });
+
+    /// <summary>
+    /// "Reset" for the Party chat key is right above this switch. If the page moved when it's turned on or off, a second click
+    /// would take that key away, and the game has none to bring back.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task A_second_click_on_Listen_in_every_app_hits_no_other_button(bool isOn) => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("settings");
+        var content = await Layout.ShowAsync(app, opensFolds: false);
+        var page = Layout.Shown(content).OfType<SettingsPage>().Single();
+        var scroll = Layout.Shown(page).OfType<ScrollViewer>().First();
+        var control = Layout.Shown(page).OfType<Wpf.Ui.Controls.ToggleSwitch>().Single(s => AutomationProperties.GetName(s) == "Listen in every app");
+        List<string> others = [];
+        var clicks = 0;
+        for (var height = 520; height <= 1600; height += 60)
+        {
+            var size = new Size(760, height);
+            for (var step = 0; step <= 8; step++)
+            {
+                app.Page.ListensEverywhere.IsOn = !isOn;
+                await Layout.RunAsync(content, size);
+                scroll.ScrollToVerticalOffset(scroll.ScrollableHeight * step / 8);
+                await Layout.RunAsync(content, size);
+                var place = Layout.Place(control, content);
+                if (place.IsEmpty || place.Height < control.RenderSize.Height)
+                {
+                    continue;
+                }
+
+                var mouse = new Point(place.X + (place.Width / 2), place.Y + (place.Height / 2));
+                Assert.Same(control, ButtonAt(mouse));
+                clicks++;
+
+                app.Page.ListensEverywhere.IsOn = isOn;
+                await Layout.RunAsync(content, size);
+                if (ButtonAt(mouse) is { } hit && hit != control)
+                {
+                    others.Add($"{height} high, scrolled {step}/8: {AutomationProperties.GetName(hit)}");
+                }
+            }
+        }
+
+        Assert.True(clicks > 40, $"{clicks}");
+        Assert.Empty(others);
+
+        ButtonBase? ButtonAt(Point point)
+        {
+            var hit = VisualTreeHelper.HitTest(content, point)?.VisualHit;
+            while (hit is not null and not ButtonBase)
+            {
+                hit = VisualTreeHelper.GetParent(hit);
+            }
+
+            return hit as ButtonBase;
+        }
     });
 
     /// <summary>A start with Windows would use the player's own data, not the folder this run was given.</summary>

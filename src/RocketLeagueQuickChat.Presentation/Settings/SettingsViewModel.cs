@@ -39,6 +39,9 @@ public sealed class SettingsViewModel : IDisposable
     /// <summary>The same switch as in the window's menu, so the two can't disagree.</summary>
     public SwitchViewModel ListensEverywhere { get; }
 
+    /// <summary>What that means. Shown beside the switch for as long as it's on.</summary>
+    public string ListeningCaution { get; } = StatusText.ListeningCaution;
+
     public TypingSettingsViewModel Typing { get; }
 
     public GameDetectionViewModel GameDetection { get; }
