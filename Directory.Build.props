@@ -27,6 +27,14 @@
         <NuGetAuditLevel>low</NuGetAuditLevel>
     </PropertyGroup>
 
+    <!--
+        Let the projects restore on Linux, where GitHub's automatic dependency submission runs. Without it, GitHub sees no
+        package versions to check for alerts. The app still runs only on Windows.
+    -->
+    <PropertyGroup>
+        <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    </PropertyGroup>
+
     <!-- Version resources. The version itself comes from the release tag (-p:Version), never from source. -->
     <PropertyGroup>
         <!-- Without one the SDK would say 1.0.0, which would look like a release. -->
