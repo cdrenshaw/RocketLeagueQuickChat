@@ -1,4 +1,10 @@
+using System.Windows;
+using System.Windows.Controls;
+using H.NotifyIcon;
 using Microsoft.Extensions.Logging.Abstractions;
+using RocketLeagueQuickChat.Application.Input;
+using RocketLeagueQuickChat.Application.Tests.TestSupport;
+using RocketLeagueQuickChat.Presentation.Shell;
 using RocketLeagueQuickChat.Presentation.Tests.TestSupport;
 using RocketLeagueQuickChat.UI.Shell;
 using RocketLeagueQuickChat.UI.Tests.Support;
@@ -57,7 +63,7 @@ public sealed class TrayIconTests
     public Task A_new_taskbar_gets_a_new_image() => WpfApp.RunAsync(async () =>
     {
         List<nint> images = [];
-        await UsingAsync(icon => images.Add(icon.Icon!.Handle), (tray, _) =>
+        await UsingAsync(icon => images.Add(icon.TrayIcon.Icon), (tray, _) =>
         {
             tray.OnTaskbarCreated();
 
@@ -65,6 +71,131 @@ public sealed class TrayIconTests
             return Task.CompletedTask;
         });
     });
+
+    [Theory]
+    [InlineData(StatusLevel.Active, TrayLook.Usual)]
+    [InlineData(StatusLevel.Idle, TrayLook.Usual)]
+    [InlineData(StatusLevel.Paused, TrayLook.Gray)]
+    [InlineData(StatusLevel.Attention, TrayLook.Dot)]
+    [InlineData(StatusLevel.Caution, TrayLook.Dot)]
+    [InlineData(StatusLevel.Problem, TrayLook.Dot)]
+    public void Each_state_has_its_look(StatusLevel level, object look) => Assert.Equal(look, TrayLooks.For(level));
+
+    /// <summary>Going from one state to another with the same look is no reason to bother Explorer.</summary>
+    [Fact]
+    public Task The_image_changes_only_with_the_look() => WpfApp.RunAsync(async () =>
+    {
+        List<nint> images = [];
+        await UsingAsync(_ => { }, Change, (tray, app) =>
+        {
+            _ = Assert.Single(images);
+
+            Report(app, ArmingVerdict.GameNotInFront);
+            Assert.Equal(StatusLevel.Idle, app.Status.TrayLevel);
+            var count = images.Count;
+
+            Report(app, ArmingVerdict.Armed);
+            Assert.Equal(StatusLevel.Active, app.Status.TrayLevel);
+            Assert.Equal(count, images.Count);
+
+            Report(app, ArmingVerdict.SwitchedOff);
+            Assert.Equal(count + 1, images.Count);
+
+            Report(app, ArmingVerdict.ListeningEverywhere);
+            Assert.Equal(count + 2, images.Count);
+            return Task.CompletedTask;
+        });
+
+        bool Change(TaskbarIcon icon, nint image)
+        {
+            images.Add(image);
+            return true;
+        }
+    });
+
+    /// <summary>A new taskbar that comes before Explorer has taken it gets the new image too.</summary>
+    [Fact]
+    public Task An_image_that_Windows_refuses_is_sent_again() => WpfApp.RunAsync(async () =>
+    {
+        List<nint> images = [];
+        var isBusy = false;
+        TaskbarIcon? created = null;
+        await UsingAsync(icon => created = icon, Change, async (tray, app) =>
+        {
+            Report(app, ArmingVerdict.GameNotInFront);
+            images.Clear();
+            isBusy = true;
+
+            Report(app, ArmingVerdict.SwitchedOff);
+            Assert.Equal(Assert.Single(images), created!.TrayIcon.Icon);
+
+            await UntilAsync(() => images.Count >= 3);
+            isBusy = false;
+            var sofar = images.Count;
+            await UntilAsync(() => images.Count > sofar);
+
+            Assert.Equal(sofar + 1, images.Count);
+            _ = Assert.Single(images.Distinct());
+        });
+
+        bool Change(TaskbarIcon icon, nint image)
+        {
+            images.Add(image);
+            return !isBusy;
+        }
+    });
+
+    [Fact]
+    public Task After_many_refusals_the_image_waits_for_the_next_change() => WpfApp.RunAsync(async () =>
+    {
+        var sent = 0;
+        await UsingAsync(
+            _ => { },
+            (_, _) =>
+            {
+                sent++;
+                return false;
+            },
+            async (_, app) =>
+            {
+                await UntilAsync(() => sent >= 20);
+                Assert.Equal(20, sent);
+
+                Report(app, ArmingVerdict.SwitchedOff);
+                await UntilAsync(() => sent >= 40);
+                Assert.Equal(40, sent);
+            });
+    });
+
+    [Fact]
+    public Task The_menu_shows_the_state_and_has_the_master_switch() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG", TestChats.F13));
+        Report(app, ArmingVerdict.GameNotInFront);
+        var menu = TrayIcon.BuildMenu(app.Shell);
+        await Layout.RunAsync(menu);
+        var items = menu.Items.OfType<MenuItem>().ToList();
+
+        Assert.Equal(["Ready: switch to Rocket League", "_Quick chats on", "_Open", "E_xit"], items.Select(i => i.Header));
+        Assert.Equal([false, true, true, true], items.Select(i => i.IsEnabled));
+        Assert.Same(app.Shell.OpenCommand, items[2].Command);
+        Assert.Same(app.Shell.ExitCommand, items[3].Command);
+
+        // It stays right while the menu is open.
+        Report(app, ArmingVerdict.Armed);
+        Assert.Equal("Armed: Rocket League is in front", items[0].Header);
+
+        var master = items[1];
+        Assert.True(master is { IsCheckable: true, IsChecked: true });
+        master.IsChecked = false;
+        Assert.False(app.Status.Enabled.IsOn);
+    });
+
+    private static void Report(Harness app, ArmingVerdict verdict)
+    {
+        app.Hotkeys.RaiseStatus(new HotkeyStatus(verdict, 1, []));
+        app.Ui.Run();
+    }
 
     private static void Ask(ref int asked, int refusals)
     {
@@ -75,11 +206,14 @@ public sealed class TrayIconTests
         }
     }
 
-    private static async Task UsingAsync(Action<H.NotifyIcon.TaskbarIcon> create, Func<TrayIcon, Harness, Task> test)
+    private static Task UsingAsync(Action<TaskbarIcon> create, Func<TrayIcon, Harness, Task> test) =>
+        UsingAsync(create, (icon, image) => icon.TrayIcon.UpdateIcon(image), test);
+
+    private static async Task UsingAsync(Action<TaskbarIcon> create, Func<TaskbarIcon, nint, bool> change, Func<TrayIcon, Harness, Task> test)
     {
-        using var app = await Harness.StartAsync();
+        using var app = await Harness.StartAsync(TestChats.Chat("GG", TestChats.F13));
         using var theme = new AppTheme(() => false);
-        using var tray = new TrayIcon(theme, new QueuedDispatcher(), NullLogger<TrayIcon>.Instance, create, TimeSpan.FromMilliseconds(1));
+        using var tray = new TrayIcon(theme, new QueuedDispatcher(), NullLogger<TrayIcon>.Instance, create, change, TimeSpan.FromMilliseconds(1));
         tray.Show(app.Shell);
         await test(tray, app);
     }

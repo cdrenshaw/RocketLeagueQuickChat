@@ -49,4 +49,7 @@ internal static partial class UiLog
 
     [LoggerMessage(EventId = 5115, Level = LogLevel.Warning, Message = "Windows couldn't open what the player asked for (error {ErrorCode})")]
     public static partial void NotOpened(ILogger logger, int errorCode);
+
+    [LoggerMessage(EventId = 5116, Level = LogLevel.Debug, Message = "Windows didn't take the tray icon's new image; it's asked again in a while")]
+    public static partial void TrayImageNotChanged(ILogger logger);
 }
