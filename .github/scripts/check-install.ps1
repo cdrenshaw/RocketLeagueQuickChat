@@ -32,8 +32,13 @@ $install = "$env:LOCALAPPDATA\RocketLeagueQuickChat"
 $app = "$install\current\RLQC.exe"
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
-$shortcuts = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", [Environment]::GetFolderPath('Desktop')
+$shortcuts = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", [Environment]::GetFolderPath('Desktop') | Where-Object { $_ }
 $problems = [Collections.Generic.List[string]]::new()
+
+# The names of the programs that start with Windows. A new Windows account has none, and not even the key for them.
+function Get-Autostart {
+    (Get-Item $runKey -ErrorAction SilentlyContinue)?.Property | Where-Object { $_ }
+}
 
 # Everything an installer for one user could reasonably have written to. One line for each thing that is there.
 function Get-Footprint {
@@ -46,7 +51,7 @@ function Get-Footprint {
         Get-ChildItem $folder -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "Shortcut $($_.Name) in $(Split-Path $folder -Leaf)" }
     }
 
-    (Get-Item $runKey -ErrorAction SilentlyContinue)?.Property | ForEach-Object { "Starts with Windows: $_" }
+    Get-Autostart | ForEach-Object { "Starts with Windows: $_" }
     foreach ($hive in 'HKCU:', 'HKLM:') {
         Get-ChildItem "$hive\Software\Microsoft\Windows\CurrentVersion\Uninstall" -ErrorAction SilentlyContinue |
             ForEach-Object { "Installed app $hive $($_.PSChildName)" }
@@ -85,7 +90,7 @@ if ((Test-Path $install) -or (Get-Process RLQC -ErrorAction SilentlyContinue)) {
     throw 'RL Quick Chat is already on this PC, or running. This check would replace it.'
 }
 
-if ((Get-ItemProperty $runKey -ErrorAction SilentlyContinue)?.PSObject.Properties['RLQC']) {
+if ('RLQC' -in @(Get-Autostart)) {
     throw 'A copy of RL Quick Chat already starts with Windows on this PC. This check would take that away.'
 }
 
@@ -174,7 +179,7 @@ finally {
         Start-Process "$install\Update.exe" '--uninstall', '--silent' -Wait
     }
 
-    if ((Get-ItemProperty $runKey -ErrorAction SilentlyContinue)?.PSObject.Properties['RLQC']) {
+    if ('RLQC' -in @(Get-Autostart)) {
         Remove-ItemProperty $runKey RLQC
     }
 
