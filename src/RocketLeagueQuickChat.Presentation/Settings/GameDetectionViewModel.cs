@@ -116,8 +116,6 @@ public sealed partial class GameDetectionViewModel : ObservableObject, IDisposab
         await Task.WhenAll(ProcessName.LastChange, TitlePrefix.LastChange);
         if (await calls.TryAsync(() => StoreAsync(store)))
         {
-            // Text that was stored after that is what counts then, so the boxes wait for it too.
-            await Task.WhenAll(ProcessName.LastChange, TitlePrefix.LastChange);
             ProcessName.RevertCommand.Execute(null);
             TitlePrefix.RevertCommand.Execute(null);
         }

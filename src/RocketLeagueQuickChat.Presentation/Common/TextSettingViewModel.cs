@@ -13,6 +13,7 @@ public sealed partial class TextSettingViewModel : ObservableObject
     private readonly ServiceCalls calls;
     private string stored = "";
     private int underWay;
+    private bool isReverted;
 
     /// <param name="store">Stores the text and calls <see cref="Show"/> with what is stored then, or throws.</param>
     /// <param name="calls">Says why it couldn't be stored.</param>
@@ -50,18 +51,26 @@ public sealed partial class TextSettingViewModel : ObservableObject
         }
     }
 
-    partial void OnTextChanged(string value) => Problem = null;
+    partial void OnTextChanged(string value)
+    {
+        Problem = null;
+        isReverted = false;
+    }
 
     /// <summary>The player is done with the box.</summary>
     [RelayCommand(AllowConcurrentExecutions = true)]
     private Task CommitAsync() => LastChange = StoreAsync(LastChange, Text);
 
-    /// <summary>Puts back what is stored, whatever was typed.</summary>
+    /// <summary>
+    /// Puts back what is stored, whatever was typed. A commit that is still under way changes that, so the box then takes over
+    /// what it stored.
+    /// </summary>
     [RelayCommand]
     private void Revert()
     {
         Text = stored;
         Problem = null;
+        isReverted = underWay > 0;
     }
 
     /// <summary>
@@ -86,6 +95,12 @@ public sealed partial class TextSettingViewModel : ObservableObject
         }
 
         underWay--;
+        if (isReverted)
+        {
+            Revert();
+            return;
+        }
+
         if (Text != text)
         {
             return;

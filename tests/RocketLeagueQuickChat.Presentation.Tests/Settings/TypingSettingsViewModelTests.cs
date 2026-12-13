@@ -26,19 +26,21 @@ public sealed class TypingSettingsViewModelTests
         using var app = await Harness.StartAsync();
         var typing = app.Page.Typing;
 
-        await CommitAsync(typing.ChatOpenWait, "0040");
+        await CommitAsync(typing.ChatOpenWait, " 0040 ");
         await CommitAsync(typing.BatchPause, "15");
         typing.FastTyping.IsOn = false;
         await typing.FastTyping.LastChange;
 
         Assert.Equal(TypingSettings.Create(40, 15, pressesOnly: false).Value, app.SettingsRepository.Stored.Typing);
         Assert.Equal("40", typing.ChatOpenWait.Text);
+        Assert.False(typing.FastTyping.IsOn);
     }
 
     [Theory]
     [InlineData("1001")]
     [InlineData("-5")]
     [InlineData("12.5")]
+    [InlineData("1,000")]
     [InlineData("fast")]
     [InlineData("")]
     [InlineData("99999999999")]

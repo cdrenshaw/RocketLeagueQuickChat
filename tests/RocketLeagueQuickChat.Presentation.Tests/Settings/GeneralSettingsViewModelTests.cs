@@ -99,7 +99,7 @@ public sealed class GeneralSettingsViewModelTests
         Assert.False(app.Page.General.StartWithWindows.IsOn);
     }
 
-    /// <summary>A switch that has to go back must do that after the click is over.</summary>
+    /// <summary>The window never waits for the registry to be written.</summary>
     [Fact]
     public void The_registry_is_changed_off_the_ui_thread() => UiThread.Run(async () =>
     {

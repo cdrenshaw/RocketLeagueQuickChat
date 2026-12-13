@@ -72,10 +72,7 @@ public sealed partial class GeneralSettingsViewModel : ObservableObject
 
     internal void Show(AppSettings stored) => ThemeChoice.Show(stored.Theme);
 
-    /// <summary>
-    /// On the thread pool even though it's quick: a switch that has to go back must do that after the click is over, or WPF
-    /// overwrites it.
-    /// </summary>
+    /// <summary>On the thread pool, so the window never waits for the registry to be written.</summary>
     private async Task SetStartWithWindowsAsync(bool isOn)
     {
         if (!CanStartWithWindows)

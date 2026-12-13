@@ -139,7 +139,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>The shortcuts still arrive while a question about the editor is on screen, and then they mean nothing.</summary>
+    /// <summary>
+    /// Not while a question about the editor is on screen. The question takes the window's shortcuts away, so this is only for
+    /// whatever gets past it.
+    /// </summary>
     private void GoTo(ShellPage page)
     {
         if (!QuickChats.IsAsking)

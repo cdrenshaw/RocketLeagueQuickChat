@@ -178,6 +178,47 @@ public sealed class TextSettingViewModelTests : IDisposable
         Assert.Equal("40", stored);
     });
 
+    /// <summary>Enter, and Esc before it was stored. The box mustn't show a value that isn't in use.</summary>
+    [Fact]
+    public void Putting_it_back_too_late_shows_what_was_stored_meanwhile() => UiThread.Run(async () =>
+    {
+        var first = Hold();
+        var second = Hold();
+        Commit("40");
+        Commit("50");
+        setting.RevertCommand.Execute(null);
+        Assert.Equal("25", setting.Text);
+
+        first.SetResult();
+        second.SetResult();
+        await setting.LastChange;
+
+        Assert.Equal("50", stored);
+        Assert.Equal("50", setting.Text);
+        Assert.False(setting.IsChanged);
+
+        void Commit(string text)
+        {
+            setting.Text = text;
+            setting.CommitCommand.Execute(null);
+        }
+    });
+
+    /// <summary>What was typed since is the player's again.</summary>
+    [Fact]
+    public void A_text_typed_after_putting_it_back_is_left_alone() => UiThread.Run(async () =>
+    {
+        var gate = Hold();
+        setting.Text = "40";
+        setting.CommitCommand.Execute(null);
+        setting.RevertCommand.Execute(null);
+        setting.Text = "6";
+        gate.SetResult();
+        await setting.LastChange;
+
+        Assert.Equal("6", setting.Text);
+    });
+
     [Fact]
     public void A_refresh_during_a_commit_leaves_the_box_alone() => UiThread.Run(async () =>
     {
