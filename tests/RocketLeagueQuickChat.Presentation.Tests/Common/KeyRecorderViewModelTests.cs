@@ -1,10 +1,8 @@
 using RocketLeagueQuickChat.Application.Tests.Fakes;
-using RocketLeagueQuickChat.Domain.Chats;
-using RocketLeagueQuickChat.Domain.Common;
 using RocketLeagueQuickChat.Domain.Keys;
-using RocketLeagueQuickChat.Presentation.Chats;
+using RocketLeagueQuickChat.Presentation.Common;
 
-namespace RocketLeagueQuickChat.Presentation.Tests.Chats;
+namespace RocketLeagueQuickChat.Presentation.Tests.Common;
 
 public sealed class KeyRecorderViewModelTests
 {
@@ -17,7 +15,8 @@ public sealed class KeyRecorderViewModelTests
     public KeyRecorderViewModelTests() =>
         recorder = new KeyRecorderViewModel(
             hotkeys,
-            chord => chord == Taken ? new Problem(QuickChat.TriggerField, "F4 is already used by \"GG\".") : null,
+            new KeyRecorderTexts("Key", "Press a key", "Press a key now.", "Press Enter first."),
+            chord => chord == Taken ? "F4 is taken." : null,
             logger);
 
     public static TheoryData<string> Endings => ["key", "escape", "cancel", "clear"];
@@ -120,10 +119,8 @@ public sealed class KeyRecorderViewModelTests
     {
         Start();
 
-        recorder.Press(VirtualKeys.Enter, KeyModifiers.None, isWindowsKeyDown: false);
-        Assert.Equal("RL Quick Chat presses Enter to send each message, so Enter can't be a quick chat key.", recorder.Refusal);
         recorder.Press(Taken.Key, KeyModifiers.None, isWindowsKeyDown: false);
-        Assert.Equal("F4 is already used by \"GG\".", recorder.Refusal);
+        Assert.Equal("F4 is taken.", recorder.Refusal);
         recorder.Press(VirtualKeys.F13, KeyModifiers.None, isWindowsKeyDown: true);
         Assert.Equal(KeyRecorderViewModel.WindowsKeyMessage, recorder.Refusal);
         Assert.True(recorder.IsRecording);
@@ -151,7 +148,36 @@ public sealed class KeyRecorderViewModelTests
         recorder.Press(Taken.Key, KeyModifiers.None, isWindowsKeyDown: false);
         recorder.Press(Taken.Key, KeyModifiers.None, isWindowsKeyDown: false);
 
-        Assert.Equal(["F4 is already used by \"GG\".", null, "F4 is already used by \"GG\"."], said);
+        Assert.Equal(["F4 is taken.", null, "F4 is taken."], said);
+    }
+
+    /// <summary>An owner that stores what is picked must not hear of a key that is only shown.</summary>
+    [Fact]
+    public void Only_what_the_player_does_counts_as_picked()
+    {
+        List<KeyChord?> picked = [];
+        recorder.Picked += (_, _) => picked.Add(recorder.Chord);
+
+        recorder.Chord = new KeyChord(VirtualKeys.F24);
+        Start();
+        recorder.Press(Taken.Key, KeyModifiers.None, isWindowsKeyDown: false);
+        recorder.Press(VirtualKeys.Escape, KeyModifiers.None, isWindowsKeyDown: false);
+        Assert.Empty(picked);
+
+        Start();
+        recorder.Press(VirtualKeys.F13, KeyModifiers.None, isWindowsKeyDown: false);
+        recorder.ClearCommand.Execute(null);
+        Assert.Equal([new KeyChord(VirtualKeys.F13), null], picked);
+    }
+
+    [Fact]
+    public void A_screen_reader_hears_whose_key_it_is()
+    {
+        Assert.Equal("Key: No key", recorder.SpokenText);
+
+        recorder.Chord = new KeyChord(VirtualKeys.F13, KeyModifiers.Control);
+
+        Assert.Equal("Key: Ctrl+F13", recorder.SpokenText);
     }
 
     [Fact]

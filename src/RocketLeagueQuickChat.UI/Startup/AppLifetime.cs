@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RocketLeagueQuickChat.Application;
+using RocketLeagueQuickChat.Application.Autostart;
 using RocketLeagueQuickChat.Application.Configuration;
 using RocketLeagueQuickChat.Infrastructure.Windows.Startup;
 using RocketLeagueQuickChat.Presentation.Common;
@@ -66,6 +67,13 @@ internal sealed class AppLifetime(App app, IHost host, StartOptions options) : I
 
     public void Dispose() => startup.Dispose();
 
+    /// <summary>
+    /// Windows' entry may still name the folder this app was in before. With another data folder this is a trial run, and the
+    /// entry belongs to the copy the player really uses.
+    /// </summary>
+    internal static Task RefreshAutostartAsync(DataFolder data, AutostartService autostart) =>
+        data.IsOverridden ? Task.CompletedTask : Task.Run(autostart.RefreshAtStartup);
+
     private async void OnStartup(object sender, StartupEventArgs e)
     {
         try
@@ -94,6 +102,8 @@ internal sealed class AppLifetime(App app, IHost host, StartOptions options) : I
             hasStarted = true;
             shell.Open(showWindow: !options.StartInTray);
             _ = viewModel.RefreshAsync();
+            _ = RefreshAutostartAsync(services.GetRequiredService<DataFolder>(), services.GetRequiredService<AutostartService>());
+
             var elapsedMs = watch.ElapsedMilliseconds;
             UiLog.Started(logger, elapsedMs);
         }

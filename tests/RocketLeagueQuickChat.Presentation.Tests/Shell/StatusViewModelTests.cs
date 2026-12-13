@@ -36,6 +36,7 @@ public sealed class StatusViewModelTests
         app.Typing.Begin(new TypingRun(Guid.NewGuid(), "GG", Channel.All));
         app.Ui.Run();
         Assert.Equal("Typing \"GG\"", app.Status.Title);
+        Assert.Equal("Typing", app.Status.TrayStatus);
         Assert.Equal("RL Quick Chat: Typing", app.Status.TrayText);
 
         app.Typing.End();
@@ -45,6 +46,39 @@ public sealed class StatusViewModelTests
         // The state was the same all along, so a screen reader has nothing to say.
         Assert.Equal(app.Status.Title, before);
         Assert.DoesNotContain(nameof(StatusViewModel.Announcement), changed);
+    }
+
+    /// <summary>It would flicker with every message otherwise.</summary>
+    [Fact]
+    public async Task The_tray_icon_stays_as_it_is_while_a_message_is_typed()
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG", TestChats.F13));
+        app.Hotkeys.RaiseStatus(new HotkeyStatus(ArmingVerdict.ListeningEverywhere, 1, []));
+        app.Ui.Run();
+        Assert.Equal(StatusLevel.Caution, app.Status.TrayLevel);
+
+        app.Typing.Begin(new TypingRun(Guid.NewGuid(), "GG", Channel.All));
+        app.Ui.Run();
+        Assert.Equal(StatusLevel.Active, app.Status.Level);
+        Assert.Equal(StatusLevel.Caution, app.Status.TrayLevel);
+
+        app.Hotkeys.RaiseStatus(new HotkeyStatus(ArmingVerdict.SwitchedOff, 0, []));
+        app.Typing.End();
+        app.Ui.Run();
+        Assert.Equal(StatusLevel.Paused, app.Status.TrayLevel);
+    }
+
+    [Fact]
+    public async Task The_tooltip_changes_with_the_state()
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG", TestChats.F13));
+        List<string?> changed = [];
+        app.Status.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        app.Typing.Begin(new TypingRun(Guid.NewGuid(), "GG", Channel.All));
+        app.Ui.Run();
+
+        Assert.Contains(nameof(StatusViewModel.TrayText), changed);
     }
 
     [Fact]

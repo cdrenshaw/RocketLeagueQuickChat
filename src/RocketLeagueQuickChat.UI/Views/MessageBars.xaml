@@ -20,6 +20,43 @@
     </UserControl.Resources>
 
     <StackPanel>
+        <!-- On the settings page the switch's own card says this, because a bar that opens or closes there moves the page. -->
+        <Border>
+            <Border.Style>
+                <Style BasedOn="{StaticResource Bar}" TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Page}" Value="{x:Static shell:ShellPage.QuickChats}" />
+                                <Condition Binding="{Binding Status.ListensEverywhere.IsOn}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible" />
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <DockPanel>
+                <ui:Button
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center"
+                    Command="{Binding Status.ListenOnlyInTheGameCommand}"
+                    Content="Only in Rocket League"
+                    DockPanel.Dock="Right" />
+                <ui:SymbolIcon
+                    Margin="0,0,10,0"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    FontSize="20"
+                    Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                    Symbol="Warning20" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Style="{StaticResource BodyLine}"
+                    Text="{Binding Status.ListeningCaution}" />
+            </DockPanel>
+        </Border>
+
         <Border
             DataContext="{Binding Notice}"
             Style="{StaticResource Bar}"

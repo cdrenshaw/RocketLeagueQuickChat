@@ -41,7 +41,13 @@ public sealed class SwitchViewModelTests
         var toggle = Create();
         fails = true;
         List<bool> seen = [];
-        toggle.PropertyChanged += (_, _) => seen.Add(toggle.IsOn);
+        toggle.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SwitchViewModel.IsOn))
+            {
+                seen.Add(toggle.IsOn);
+            }
+        };
 
         toggle.IsOn = true;
         await toggle.LastChange;

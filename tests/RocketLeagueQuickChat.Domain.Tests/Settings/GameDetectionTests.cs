@@ -29,6 +29,27 @@ public class GameDetectionTests
         Assert.True(GameDetection.Create("RocketLeague.exe", "").Value.Matches("RocketLeague.exe", "anything"));
 
     [Fact]
+    public void The_name_and_the_title_change_one_at_a_time()
+    {
+        Assert.Equal(GameDetection.Create("Game.exe", "Rocket League").Value, GameDetection.Default.WithProcessName(" Game.exe ").Value);
+        Assert.Equal(GameDetection.Create("RocketLeague.exe", "").Value, GameDetection.Default.WithTitlePrefix(" ").Value);
+        Assert.Equal(GameDetection.ProcessNameField, Assert.Single(GameDetection.Default.WithProcessName("Game").Problems).Field);
+        Assert.Equal(GameDetection.TitlePrefixField, Assert.Single(GameDetection.Default.WithTitlePrefix("a\tb").Problems).Field);
+    }
+
+    [Theory]
+    [InlineData("Game.exe", "rocket league (64-bit)", "Rocket League")]
+    [InlineData("Game.exe", "Untitled - Game", "")]
+    [InlineData("Game.exe", "", "")]
+    public void A_window_the_player_points_at_is_recognized_from_then_on(string process, string title, string prefix)
+    {
+        var fitted = GameDetection.Default.FittedTo(process, title).Value;
+
+        Assert.Equal((process, prefix), (fitted.ProcessName, fitted.TitlePrefix));
+        Assert.True(fitted.Matches(process, title));
+    }
+
+    [Fact]
     public void Names_are_trimmed()
     {
         var detection = GameDetection.Create("  Game.exe ", " Game ").Value;

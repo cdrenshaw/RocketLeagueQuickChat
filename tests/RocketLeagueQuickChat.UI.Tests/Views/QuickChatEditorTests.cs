@@ -8,6 +8,7 @@ using RocketLeagueQuickChat.Domain.Chats;
 using RocketLeagueQuickChat.Presentation.Tests.TestSupport;
 using RocketLeagueQuickChat.UI.Controls;
 using RocketLeagueQuickChat.UI.Tests.Support;
+using RocketLeagueQuickChat.UI.Views;
 
 namespace RocketLeagueQuickChat.UI.Tests.Views;
 
@@ -24,7 +25,7 @@ public sealed class QuickChatEditorTests
         using var app = await WindowStates.StartAsync("editing");
         var editor = app.List.Editor!;
         editor.Channel = channel == Channel.All ? Channel.Team : Channel.All;
-        var choices = Layout.Shown(await Layout.ShowAsync(app)).OfType<RadioButton>().ToList();
+        var choices = ChoicesIn(await Layout.ShowAsync(app));
 
         var choice = choices.Single(c => Equals(c.Content, content));
         Assert.Equal(name, AutomationProperties.GetName(choice));
@@ -49,6 +50,22 @@ public sealed class QuickChatEditorTests
         Assert.Same(editor.Key.ClearCommand, buttons.Single(b => AutomationProperties.GetName(b) == "Remove the key").Command);
 
         ButtonBase Button(string content) => buttons.Single(b => Equals(b.Content, content));
+    });
+
+    [Fact]
+    public Task A_chat_without_a_key_has_a_button_that_leads_to_it() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("no Party key");
+        var editor = app.List.Editor!;
+        var content = await Layout.ShowAsync(app);
+
+        Assert.Same(editor.SetChannelKeyCommand, Assert.Single(Buttons()).Command);
+
+        editor.Channel = Channel.Team;
+        await Layout.RunAsync(content);
+        Assert.Empty(Buttons());
+
+        IEnumerable<ButtonBase> Buttons() => Layout.Shown(content).OfType<ButtonBase>().Where(b => Equals(b.Content, "Set the key"));
     });
 
     [Fact]
@@ -95,7 +112,7 @@ public sealed class QuickChatEditorTests
         using var app = await Harness.StartAsync();
         var editor = await app.AddAsync();
         var content = await Layout.ShowAsync(app);
-        var choices = Layout.Shown(content).OfType<RadioButton>().ToList();
+        var choices = ChoicesIn(content);
         var before = choices.ConvertAll(Place);
 
         editor.Key.StartCommand.Execute(null);
@@ -125,4 +142,7 @@ public sealed class QuickChatEditorTests
             Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(problem));
         }
     });
+
+    private static List<RadioButton> ChoicesIn(FrameworkElement content) =>
+        [.. Layout.Shown(Layout.Shown(content).OfType<QuickChatEditor>().Single()).OfType<RadioButton>()];
 }

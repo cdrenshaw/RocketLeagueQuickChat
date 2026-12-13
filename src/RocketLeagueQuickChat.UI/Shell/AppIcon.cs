@@ -22,11 +22,17 @@ internal static class AppIcon
     private static readonly Uri Source = new("pack://application:,,,/RLQC;component/Assets/app.ico");
 
     /// <summary>Whoever gets it disposes it.</summary>
-    public static Icon ForTray(DpiScale scale)
+    public static Icon ForTray(DpiScale scale, TrayLook look)
     {
         // By its exact size, because the class would take the nearest one, which may be smaller.
-        var size = Pick(scale).PixelWidth;
-        using var file = System.Windows.Application.GetResourceStream(Source).Stream;
+        var image = Pick(scale);
+        var size = image.PixelWidth;
+        using var file = look switch
+        {
+            TrayLook.Gray => TrayImage.ToIconFile(TrayImage.Gray(image)),
+            TrayLook.Dot => TrayImage.ToIconFile(TrayImage.WithDot(image)),
+            _ => System.Windows.Application.GetResourceStream(Source).Stream,
+        };
         return new Icon(file, size, size);
     }
 

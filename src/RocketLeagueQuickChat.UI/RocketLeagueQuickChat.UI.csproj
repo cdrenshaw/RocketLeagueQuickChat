@@ -24,13 +24,24 @@
 
     <ItemGroup>
         <PackageReference Include="H.NotifyIcon.Wpf" />
-        <PackageReference Include="Microsoft.Extensions.Hosting" />
+        <!-- The path is for its notices, below. -->
+        <PackageReference Include="Microsoft.Extensions.Hosting" GeneratePathProperty="true" />
         <PackageReference Include="WPF-UI" />
     </ItemGroup>
 
     <!-- The tray icon reads it from inside the program. -->
     <ItemGroup>
         <Resource Include="Assets\app.ico" />
+    </ItemGroup>
+
+    <!--
+        About opens these, and the licenses ask for them to come along. LICENSE gets an extension, because Windows can't open a
+        file without one. .NET's own notices are the same in every one of its packages.
+    -->
+    <ItemGroup>
+        <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="$(PkgMicrosoft_Extensions_Hosting)\THIRD-PARTY-NOTICES.TXT" Link="DOTNET-THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <ItemGroup>

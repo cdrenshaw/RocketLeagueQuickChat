@@ -8,9 +8,21 @@ Many controllers come with software that maps a controller button to a keyboard 
 
 Unofficial; not affiliated with Psyonix or Epic Games.
 
+## Chat keys
+
+The app opens chat with the same keys as you do. Under **Settings → Rocket League**, set them to the ones in the game's own controls:
+
+| Chat | Key at first |
+|---|---|
+| All | T |
+| Team | Y |
+| Party | None. Party messages aren't typed until you set it. |
+
+In the game's chat settings, Match Chat must allow at least friends and teammates.
+
 ## Typing settings
 
-Settings → Typing has three settings. The defaults suit most players.
+**Settings → Typing** has three settings. The defaults suit most players.
 
 | Setting | Default | What it does |
 |---|---|---|

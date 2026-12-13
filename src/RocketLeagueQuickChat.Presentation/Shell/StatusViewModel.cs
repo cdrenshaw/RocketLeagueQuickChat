@@ -60,8 +60,19 @@ public sealed partial class StatusViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string Announcement { get; private set; } = "";
 
+    /// <summary>The state as the tray's menu shows it.</summary>
     [ObservableProperty]
-    public partial string TrayText { get; private set; } = "";
+    [NotifyPropertyChangedFor(nameof(TrayText))]
+    public partial string TrayStatus { get; private set; } = "";
+
+    /// <summary>The tray icon's tooltip.</summary>
+    public string TrayText => $"{StatusText.AppName}: {TrayStatus}";
+
+    /// <summary>
+    /// What the tray icon looks like. Like <see cref="Announcement"/>, it stays as it is while a message is being typed.
+    /// </summary>
+    [ObservableProperty]
+    public partial StatusLevel TrayLevel { get; private set; }
 
     /// <summary>The master switch: "Quick chats", on or off.</summary>
     public SwitchViewModel Enabled { get; }
@@ -69,7 +80,7 @@ public sealed partial class StatusViewModel : ObservableObject, IDisposable
     /// <summary>"Listen in every app". Its caution follows the setting, so it also shows while quick chats are paused.</summary>
     public SwitchViewModel ListensEverywhere { get; }
 
-    /// <summary>What listening in every app means. Shown for as long as that's on.</summary>
+    /// <summary>What listening in every app means. Shown below the quick chats for as long as that's on.</summary>
     public string ListeningCaution { get; } = StatusText.ListeningCaution;
 
     public void Dispose()
@@ -103,10 +114,11 @@ public sealed partial class StatusViewModel : ObservableObject, IDisposable
         Level = display.Level;
         Title = display.Title;
         Subtitle = display.Subtitle;
-        TrayText = StatusText.DescribeForTray(display, run);
+        TrayStatus = StatusText.DescribeForTray(display, run);
         if (run is null)
         {
             Announcement = display.Title;
+            TrayLevel = display.Level;
         }
 
         Enabled.Show(snapshot.Settings.IsEnabled);

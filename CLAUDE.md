@@ -59,7 +59,7 @@ Six projects, innermost first (ADR 0002):
 
 - **Warnings are errors**, with `AnalysisLevel` latest-recommended and code style enforced at build. Fix the code rather than suppressing a rule. A suppression needs a comment saying why.
 - **Central package management:** versions live in `Directory.Packages.props`, with transitive pinning on. Pin a vulnerable transitive package there, with a GHSA comment.
-- **No version in source.** The release tag supplies it.
+- **No version in source.** The release tag supplies it. A build without one calls itself `0.0.0-dev`.
 - **Tests:** xUnit v3 on Microsoft.Testing.Platform, plain `Assert`, hand-written fakes, `FakeTimeProvider` for time. Name tests `What_happens_when_something`.
 - **Logging:** `[LoggerMessage]` source-generated methods.
 - **Errors the user can act on:** throw `UserFacingException`.

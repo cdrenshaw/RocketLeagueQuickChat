@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
@@ -6,9 +8,13 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
 using RocketLeagueQuickChat.Application.Tests.TestSupport;
+using RocketLeagueQuickChat.Presentation.Shell;
 using RocketLeagueQuickChat.Presentation.Tests.TestSupport;
 using RocketLeagueQuickChat.UI.Controls;
+using RocketLeagueQuickChat.UI.Shell;
 using RocketLeagueQuickChat.UI.Tests.Support;
 using RocketLeagueQuickChat.UI.Views;
 using Wpf.Ui.Appearance;
@@ -98,18 +104,21 @@ public sealed partial class MainWindowTests
 
         List<string> names = [.. Layout.SpokenNames(content), .. Layout.SpokenNames(panel)];
 
-        Assert.Contains("Add quick chat", names);
+        Assert.Contains(app.Shell.Page == ShellPage.Settings ? "What it does" : "Add quick chat", names);
         Assert.Contains("Nothing appears in chat?", names);
         Assert.DoesNotContain(names, name => TypeName().IsMatch(name));
     });
 
     /// <summary>A state whose message never shows would prove nothing above.</summary>
     [Theory]
-    [InlineData("list", "Another app is using F14.")]
+    [InlineData("list", "Another app is using F14.|Your keys type in any app but this one: the chat key first, then the message, then Enter.")]
     [InlineData("adding", "Nothing happening? Another app may be using that key.")]
     [InlineData("not saved", "The disk is full.|F14 is already used by \"Nice shot!\".")]
     [InlineData("nothing typed", "The disk is full.")]
     [InlineData("after a delete", "Deleted \"GG go!\"")]
+    [InlineData("no Party key", "Party chat has no key yet, so this quick chat won't type.")]
+    [InlineData("settings", "Version 1.2.3|Party messages aren't typed until you set it.|Program: RocketLeague.exe|Recognized as Rocket League|What it doesn't do")]
+    [InlineData("settings with problems", "Your keys type in any app but this one: the chat key first, then the message, then Enter.|Windows has it turned off under Startup apps. Turn it on there.|The quick chat \"GG go!\" uses F13. Give it a different key first.|Wait for chat to open: use 0 to 1000 ms.|Pause in long messages: use 0 to 1000 ms.|A program name ends in .exe, such as RocketLeague.exe.|Use up to 256 characters of the window's title.|Not recognized as Rocket League")]
     public Task Each_state_shows_what_it_is_for(string state, string texts) => WpfApp.RunAsync(async () =>
     {
         using var app = await WindowStates.StartAsync(state);
@@ -169,10 +178,81 @@ public sealed partial class MainWindowTests
         Assert.All(controls, c => Assert.NotEqual("", UIElementAutomationPeer.CreatePeerForElement(c).GetName()));
     });
 
+    [Theory]
+    [MemberData(nameof(States))]
+    public Task Nothing_lies_over_anything_else_in_the_smallest_window(string state) => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync(state);
+        var content = await Layout.ShowAsync(app);
+        var window = Window.GetWindow(content);
+        await Layout.RunAsync(content, new Size(window.MinWidth, window.MinHeight));
+
+        var places = Layout.Shown(content)
+            .Where(c => c is ButtonBase { TemplatedParent: not ScrollBar } or TextBox or ListBoxItem)
+            .Cast<FrameworkElement>()
+            .Select(c => (Control: c, Place: Layout.Place(c, content)))
+            .Where(c => c.Place is { IsEmpty: false, Width: > 0, Height: > 0 })
+            .ToList();
+
+        var overlaps = places.SelectMany((a, i) => places.Skip(i + 1)
+            .Where(b => !a.Control.IsAncestorOf(b.Control) && Rect.Intersect(a.Place, b.Place) is { IsEmpty: false, Width: > 1, Height: > 1 })
+            .Select(b => $"{a.Control} {a.Place} and {b.Control} {b.Place}"));
+        Assert.Empty(overlaps);
+        Assert.All(places, c => Assert.True(new Rect(0, 0, window.MinWidth, window.MinHeight).Contains(c.Place), $"{c.Control} {c.Place}"));
+    });
+
+    /// <summary>
+    /// Texts too, and in a window as tall as the page: what is scrolled out of sight counts as nowhere, and most of this page is.
+    /// </summary>
+    [Theory]
+    [InlineData("settings")]
+    [InlineData("settings with problems")]
+    public Task Nothing_on_the_settings_page_lies_over_a_control_or_a_text(string state) => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync(state);
+        var content = await Layout.ShowAsync(app);
+        var size = new Size(Window.GetWindow(content).MinWidth, 4000);
+        await Layout.RunAsync(content, size);
+        var page = Layout.Shown(content).OfType<SettingsPage>().Single();
+        var controls = Layout.Shown(page).Where(c => c is ButtonBase { TemplatedParent: not ScrollBar and not Expander } or TextBox).ToList();
+        var texts = Layout.Shown(page).OfType<TextBlock>().Where(t => t.Text.Length > 0 && !controls.Any(c => c.IsAncestorOf(t)));
+        var all = controls.Concat(texts).Cast<FrameworkElement>().ToList();
+        Assert.True(Layout.Place(all[^1], content).Bottom < size.Height);
+
+        // What was folded away slides into its place.
+        for (var patience = 100; patience > 0 && Overlaps().Any(); patience--)
+        {
+            await Task.Delay(50);
+        }
+
+        Assert.Empty(Overlaps());
+
+        IEnumerable<string> Overlaps()
+        {
+            var places = all.ConvertAll(c => Layout.Place(c, content));
+            return from a in Enumerable.Range(0, all.Count)
+                   from b in Enumerable.Range(a + 1, all.Count - a - 1)
+                   where !all[a].IsAncestorOf(all[b]) && !all[b].IsAncestorOf(all[a])
+                   where Rect.Intersect(places[a], places[b]) is { IsEmpty: false, Width: > 1, Height: > 1 }
+                   select $"{all[a]} {places[a]} and {all[b]} {places[b]}";
+        }
+    });
+
+    /// <summary>Buttons on this page can fail too, and that is where it says so.</summary>
+    [Fact]
+    public Task A_message_shows_on_the_settings_page_too() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("settings");
+        app.Notice.ShowProblem("Windows couldn't open the folder.");
+
+        Assert.Contains("Windows couldn't open the folder.", Layout.Texts(await Layout.ShowAsync(app)));
+    });
+
     /// <summary>The order things are written in is the order Tab goes through them.</summary>
     [Theory]
-    [InlineData("editing", "Quick chats|Add quick chat|More|F13, All chat, GG go!, on|No key, All chat, Nice shot!, on|Key: F13|Remove the key|All chat|Team chat|Party chat|Message|Save|Cancel|Delete|Activity")]
-    [InlineData("after a delete", "Quick chats|Add quick chat|More|No key, All chat, Nice shot!, on|Undo|Close, and don't undo|Activity")]
+    [InlineData("editing", "Quick chats on|Quick chats|Settings|Add quick chat|More|F13, All chat, GG go!, on|No key, All chat, Nice shot!, on|Key: F13|Remove the key|All chat|Team chat|Party chat|Message|Save|Cancel|Delete|Activity")]
+    [InlineData("after a delete", "Quick chats on|Quick chats|Settings|Add quick chat|More|No key, All chat, Nice shot!, on|Undo|Close, and don't undo|Activity")]
+    [InlineData("settings", "Quick chats on|Quick chats|Settings|More|Start with Windows|Theme: System|Theme: Light|Theme: Dark|All chat key: T|Reset All chat key|Team chat key: Y|Reset Team chat key|Party chat key: No key|Reset Party chat key|Listen in every app|Wait for chat to open, in milliseconds|Pause in long messages, in milliseconds|Fast typing|Reset typing|Game detection|Program name|Window title starts with|Use this window|Reset game detection|Open data folder|Open log folder|GitHub|License|Third-party notices|What this app does and doesn't do|Activity")]
     public Task Tab_goes_from_top_to_bottom(string state, string order) => WpfApp.RunAsync(async () =>
     {
         using var app = await WindowStates.StartAsync(state);
@@ -187,14 +267,16 @@ public sealed partial class MainWindowTests
 
         // A number on one of them would put it before all the others, and the list is one stop, however many cards it has.
         Assert.All(stops, c => Assert.Equal(int.MaxValue, c.TabIndex));
-        Assert.Equal(KeyboardNavigationMode.Once, KeyboardNavigation.GetTabNavigation(Layout.Shown(content).OfType<ListBox>().Single()));
+        Assert.All(
+            Layout.Shown(content).OfType<ListBox>(),
+            list => Assert.Equal(KeyboardNavigationMode.Once, KeyboardNavigation.GetTabNavigation(list)));
     });
 
     [Fact]
     public Task The_master_switch_turns_every_key_off() => WpfApp.RunAsync(async () =>
     {
         using var app = await WindowStates.StartAsync("editing");
-        var master = Layout.Shown(await Layout.ShowAsync(app)).OfType<ToggleButton>().Single(b => Equals(b.Content, "Quick chats"));
+        var master = Layout.Shown(await Layout.ShowAsync(app)).OfType<Wpf.Ui.Controls.ToggleSwitch>().Single(b => Equals(b.Content, "Quick chats"));
         Assert.True(master.IsChecked);
 
         master.IsChecked = false;
@@ -219,6 +301,112 @@ public sealed partial class MainWindowTests
 
         Assert.True(TestKeyboard.Down(window, Key.Escape));
         Assert.Null(app.List.Editor);
+    });
+
+    /// <summary>The question is about the editor, so it has to be on screen. What Windows calls when the player closes the window.</summary>
+    [Fact]
+    public Task Closing_from_the_settings_asks_beside_the_unsaved_changes() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("editing");
+        var window = (MainWindow)Window.GetWindow(await Layout.ShowAsync(app));
+        app.List.Editor!.Message = "Something else";
+        app.Shell.ShowSettingsCommand.Execute(null);
+        app.Dialogs.Answer = SaveChoice.Cancel;
+        using var theme = new AppTheme(() => false);
+        using var tray = new TrayIcon(theme, app.Ui, NullLogger<TrayIcon>.Instance);
+        using var host = new HostApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true }).Build();
+        var shell = new AppShell(() => window, theme, tray, host, NullLogger<AppShell>.Instance);
+        var closing = new CancelEventArgs();
+
+        _ = typeof(AppShell)
+            .GetMethod("OnWindowClosing", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(shell, [window, closing]);
+
+        Assert.True(closing.Cancel);
+        Assert.Equal(1, app.Dialogs.AskedCount);
+        Assert.Equal(ShellPage.QuickChats, app.Shell.Page);
+    });
+
+    /// <summary>WPF leaves the keyboard on the window when what had it goes away, and nobody can see it there.</summary>
+    [Theory]
+    [InlineData("settings", "Settings")]
+    [InlineData("after a delete", "Add quick chat")]
+    public Task When_what_had_the_keyboard_is_gone_the_page_takes_it(string state, string name) => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync(state);
+        var window = Window.GetWindow(await Layout.ShowAsync(app));
+        var gone = new Button { Visibility = Visibility.Collapsed };
+
+        window.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, gone, window) { RoutedEvent = Keyboard.GotKeyboardFocusEvent });
+
+        var focused = Assert.IsType<UIElement>(FocusManager.GetFocusedElement(window), exactMatch: false);
+        Assert.Equal(name, UIElementAutomationPeer.CreatePeerForElement(focused).GetName());
+    });
+
+    [Fact]
+    public Task Each_tab_and_its_shortcut_lead_to_its_page() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("editing");
+        var content = await Layout.ShowAsync(app);
+        var window = Window.GetWindow(content);
+        Assert.True(Tab("Quick chats").IsChecked);
+
+        Tab("Settings").IsChecked = true;
+        await ExpectAsync(ShellPage.Settings);
+
+        Tab("Quick chats").IsChecked = true;
+        await ExpectAsync(ShellPage.QuickChats);
+
+        Press(Key.D2);
+        await ExpectAsync(ShellPage.Settings);
+        Assert.True(Tab("Settings").IsChecked);
+
+        Press(Key.D1);
+        await ExpectAsync(ShellPage.QuickChats);
+        Assert.True(Tab("Quick chats").IsChecked);
+
+        Assert.Same(app.Shell.AddCommand, Shortcut(Key.N).Command);
+        Assert.Same(app.Shell.SaveCommand, Shortcut(Key.S).Command);
+
+        // A shortcut asks the real keyboard whether Ctrl is down, so it can't be pressed here.
+        void Press(Key key) => Shortcut(key).Command.Execute(null);
+
+        KeyBinding Shortcut(Key key) =>
+            window.InputBindings.OfType<KeyBinding>().Single(b => b.Key == key && b.Modifiers == ModifierKeys.Control);
+
+        RadioButton Tab(string name) => Layout.Shown(content).OfType<RadioButton>().Single(t => Equals(t.Content, name));
+
+        async Task ExpectAsync(ShellPage page)
+        {
+            await Layout.RunAsync(content);
+            Assert.Equal(page, app.Shell.Page);
+            var shown = Layout.Shown(content).ToList();
+            Assert.Equal(page == ShellPage.Settings, shown.OfType<SettingsPage>().Any());
+            Assert.Equal(page == ShellPage.QuickChats, shown.OfType<QuickChatList>().Any());
+            Assert.Equal(page == ShellPage.QuickChats, shown.OfType<QuickChatEditor>().Any());
+            Assert.Equal(page == ShellPage.QuickChats, shown.OfType<ButtonBase>().Any(b => Equals(b.Content, "Add quick chat")));
+        }
+    });
+
+    /// <summary>A new view would lose the place of the caret, and start recording a key again for a new quick chat.</summary>
+    [Fact]
+    public Task The_open_editor_is_the_same_one_after_a_look_at_the_settings() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("editing");
+        var content = await Layout.ShowAsync(app);
+        var window = Window.GetWindow(content);
+        var editor = Layout.Shown(content).OfType<QuickChatEditor>().Single();
+
+        app.Shell.ShowSettingsCommand.Execute(null);
+        await Layout.RunAsync(content);
+
+        // It isn't on screen, so Esc doesn't mean it.
+        Assert.False(TestKeyboard.Down(window, Key.Escape));
+        Assert.NotNull(app.List.Editor);
+
+        app.Shell.ShowQuickChatsCommand.Execute(null);
+        await Layout.RunAsync(content);
+        Assert.Same(editor, Layout.Shown(content).OfType<QuickChatEditor>().Single());
     });
 
     /// <summary>The second one could answer the question that the first one brought up.</summary>

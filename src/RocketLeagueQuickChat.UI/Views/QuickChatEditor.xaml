@@ -94,6 +94,13 @@
                         </TextBlock.Style>
                     </TextBlock>
 
+                    <ui:Button
+                        Margin="0,8,0,0"
+                        ClickMode="Press"
+                        Command="{Binding SetChannelKeyCommand}"
+                        Content="Set the key"
+                        Visibility="{Binding IsChannelKeyMissing, Converter={StaticResource VisibleWhen}}" />
+
                     <DockPanel Margin="0,20,0,6">
                         <TextBlock
                             VerticalAlignment="Bottom"

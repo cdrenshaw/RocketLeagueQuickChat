@@ -17,6 +17,8 @@ internal sealed class FakeAutostart : IAutostart
 
     public Exception? Failure { get; set; }
 
+    public int LastWriteThreadId { get; private set; }
+
     public int RefreshCount => Volatile.Read(ref refreshCount);
 
     public AutostartState GetState()
@@ -27,12 +29,14 @@ internal sealed class FakeAutostart : IAutostart
 
     public void Enable()
     {
+        LastWriteThreadId = Environment.CurrentManagedThreadId;
         ThrowIfFailing();
         State = StaysDisabledInTaskManager ? AutostartState.DisabledInTaskManager : AutostartState.On;
     }
 
     public void Disable()
     {
+        LastWriteThreadId = Environment.CurrentManagedThreadId;
         ThrowIfFailing();
         State = AutostartState.Off;
     }

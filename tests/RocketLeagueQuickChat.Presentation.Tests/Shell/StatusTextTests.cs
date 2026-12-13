@@ -14,7 +14,7 @@ public sealed class StatusTextTests
 
     [Theory]
     [InlineData(ArmingVerdict.NotRunning, StatusLevel.Problem, "Your keys aren't working", "Exit RL Quick Chat, then start it again.")]
-    [InlineData(ArmingVerdict.SetupNotFinished, StatusLevel.Attention, "Finish setup", "Read the notice below to turn on your keys.")]
+    [InlineData(ArmingVerdict.SetupNotFinished, StatusLevel.Attention, "Finish setup", "Read the notice under Quick chats to turn on your keys.")]
     [InlineData(ArmingVerdict.NoKeys, StatusLevel.Attention, "No quick chat is ready", "Give one a key and turn it on.")]
     [InlineData(ArmingVerdict.SwitchedOff, StatusLevel.Paused, "Paused", "Turn quick chats on to use your keys.")]
     [InlineData(ArmingVerdict.CapturingKey, StatusLevel.Idle, "Choosing a key", "Your other keys are paused until you're done.")]
@@ -70,7 +70,7 @@ public sealed class StatusTextTests
         var typing = StatusText.Describe(ArmingVerdict.Armed, Run, true, new ChatReadiness(1, 0));
         var ready = StatusText.Describe(ArmingVerdict.Armed, null, true, new ChatReadiness(1, 0));
 
-        Assert.Equal("RL Quick Chat: Typing", StatusText.DescribeForTray(typing, Run));
-        Assert.Equal("RL Quick Chat: Armed: Rocket League is in front", StatusText.DescribeForTray(ready, null));
+        Assert.Equal("Typing", StatusText.DescribeForTray(typing, Run));
+        Assert.Equal("Armed: Rocket League is in front", StatusText.DescribeForTray(ready, null));
     }
 }

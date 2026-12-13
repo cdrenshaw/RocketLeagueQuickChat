@@ -23,11 +23,14 @@ public sealed class FirstRunNoticeViewModelTests
     public void Its_button_stays_usable_while_the_answer_is_stored() => UiThread.Run(async () =>
     {
         using var app = await Harness.StartAsync(AppSettings.Default);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.SettingsRepository.SaveGate = gate;
 
         var accept = app.FirstRun.AcceptCommand.ExecuteAsync(null);
 
         Assert.False(accept.IsCompleted);
         Assert.True(app.FirstRun.AcceptCommand.CanExecute(null));
+        gate.SetResult();
         await accept;
     });
 

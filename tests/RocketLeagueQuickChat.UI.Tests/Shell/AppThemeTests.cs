@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -5,6 +7,7 @@ using RocketLeagueQuickChat.Domain.Settings;
 using RocketLeagueQuickChat.UI.Shell;
 using RocketLeagueQuickChat.UI.Tests.Support;
 using Wpf.Ui.Appearance;
+using Wpf.Ui.Controls;
 
 namespace RocketLeagueQuickChat.UI.Tests.Shell;
 
@@ -82,4 +85,69 @@ public sealed class AppThemeTests
         Assert.Equal(expected, ApplicationThemeManager.GetAppTheme());
         return Task.CompletedTask;
     });
+
+    /// <summary>The Theme card promises it, and it's for whoever needs the contrast.</summary>
+    [Theory]
+    [InlineData(Theme.Light)]
+    [InlineData(Theme.Dark)]
+    public Task A_contrast_theme_comes_before_the_players_choice(Theme choice) => WpfApp.RunAsync(async () =>
+    {
+        using (var theme = new AppTheme(() => true))
+        {
+            theme.Use(Theme.System);
+            var ofWindows = ApplicationThemeManager.GetAppTheme();
+            WpfApp.Use(ofWindows == ApplicationTheme.Dark ? ApplicationTheme.Light : ApplicationTheme.Dark);
+
+            theme.Use(choice);
+
+            Assert.Equal(ofWindows, ApplicationThemeManager.GetAppTheme());
+
+            // It sets its colors once more a moment later, and that would reach into the next test.
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        }
+
+        WpfApp.Use(ApplicationTheme.Light);
+    });
+
+    /// <summary>
+    /// The window hears about each new Windows theme only while the player wants that one. It's a real window that nobody sees,
+    /// because WPF-UI can't let go of one that was never loaded.
+    /// </summary>
+    [Fact]
+    public Task The_window_follows_Windows_only_while_the_player_wants_that() => WpfApp.RunAsync(() =>
+    {
+        var window = new FluentWindow { Left = -20000, Top = -20000, Width = 100, Height = 100, ShowActivated = false, ShowInTaskbar = false };
+        using var theme = new AppTheme(() => false);
+        theme.Attach(window);
+        window.Show();
+        try
+        {
+            Assert.Equal(1, Watched());
+
+            theme.Use(Theme.Dark);
+            Assert.Equal(0, Watched());
+
+            theme.Use(Theme.Light);
+            Assert.Equal(0, Watched());
+
+            theme.Use(Theme.System);
+            theme.Use(Theme.System);
+            Assert.Equal(1, Watched());
+        }
+        finally
+        {
+            theme.Use(Theme.Light);
+            window.Close();
+        }
+
+        return Task.CompletedTask;
+    });
+
+    /// <summary>WPF-UI doesn't say how many windows it watches.</summary>
+    private static int Watched()
+    {
+        var windows = typeof(SystemThemeWatcher).GetField("_observedWindows", BindingFlags.Static | BindingFlags.NonPublic)?.GetValue(null)
+            ?? throw new InvalidOperationException("WPF-UI keeps the windows it watches elsewhere now.");
+        return ((IEnumerable)windows).Cast<object>().Count();
+    }
 }

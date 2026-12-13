@@ -34,7 +34,7 @@ internal static class StatusText
             ArmingVerdict.NotRunning => new(
                 StatusLevel.Problem, "Your keys aren't working", $"Exit {AppName}, then start it again."),
             ArmingVerdict.SetupNotFinished => new(
-                StatusLevel.Attention, "Finish setup", "Read the notice below to turn on your keys."),
+                StatusLevel.Attention, "Finish setup", "Read the notice under Quick chats to turn on your keys."),
             ArmingVerdict.NoKeys when !hasChats => new(
                 StatusLevel.Attention, "Add a quick chat to get started", "It types your message when you press its key."),
             ArmingVerdict.NoKeys => new(
@@ -54,9 +54,8 @@ internal static class StatusText
         };
     }
 
-    /// <summary>The tray icon's tooltip. It never shows a message, which anyone walking past could read.</summary>
-    public static string DescribeForTray(StatusDisplay display, TypingRun? run) =>
-        $"{AppName}: {(run is null ? display.Title : "Typing")}";
+    /// <summary>The state for the tray. It never shows a message, which anyone walking past could read.</summary>
+    public static string DescribeForTray(StatusDisplay display, TypingRun? run) => run is null ? display.Title : "Typing";
 
     private static string Chats(int count) =>
         count == 1 ? "1 quick chat" : string.Create(CultureInfo.InvariantCulture, $"{count} quick chats");

@@ -79,6 +79,41 @@
         <Setter Property="CornerRadius" Value="5" />
     </Style>
 
+    <!-- What the app does and doesn't do: headings and the points under them. -->
+    <Style x:Key="DisclosureSections" TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ItemContainerStyle">
+            <Setter.Value>
+                <!-- Without a name, a screen reader reads the name of the item's class. -->
+                <Style TargetType="ContentPresenter">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Heading}" />
+                </Style>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <StackPanel Margin="0,12,0,0">
+                        <TextBlock
+                            FontWeight="SemiBold"
+                            Style="{StaticResource BodyLine}"
+                            Text="{Binding Heading}" />
+                        <ItemsControl Focusable="False" ItemsSource="{Binding Points}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock
+                                        Margin="0,4,0,0"
+                                        Style="{StaticResource BodyLine}"
+                                        Text="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Icons. The words beside them always say it too. -->
 
     <Style x:Key="ChannelIcon" TargetType="ui:SymbolIcon">
@@ -180,13 +215,92 @@
         </Setter>
     </Style>
 
+    <!-- One of the window's pages. The line under its name says which one is on screen. -->
+    <Style x:Key="PageTab" TargetType="RadioButton">
+        <Setter Property="ClickMode" Value="Press" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid Background="Transparent">
+                        <ContentPresenter Margin="0,4,0,7" />
+                        <Border
+                            x:Name="Line"
+                            Height="3"
+                            VerticalAlignment="Bottom"
+                            Background="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                            CornerRadius="1.5"
+                            Visibility="Hidden" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <Setter TargetName="Line" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Only what's in it can have the keyboard focus. -->
+    <Style TargetType="controls:SettingCard">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:SettingCard">
+                    <Border
+                        MinHeight="60"
+                        Padding="16,11"
+                        Style="{StaticResource Card}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource BodyLine}" Text="{TemplateBinding Title}" />
+                                <TextBlock
+                                    Margin="0,2,0,0"
+                                    Style="{StaticResource Caption}"
+                                    Text="{TemplateBinding Caption}"
+                                    Visibility="{TemplateBinding Caption,
+                                                                 Converter={StaticResource VisibleWhen}}" />
+                                <TextBlock Style="{StaticResource FieldProblem}" Text="{TemplateBinding Problem}" />
+                                <TextBlock Style="{StaticResource FieldCaution}" Text="{TemplateBinding Caution}" />
+                            </StackPanel>
+                            <ContentPresenter
+                                Grid.Column="1"
+                                Margin="24,0,0,0"
+                                VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- WPF takes the style of exactly this class, not of the one it comes from. -->
+    <Style BasedOn="{StaticResource {x:Type ui:TextBox}}" TargetType="controls:SettingBox">
+        <Setter Property="ClearButtonEnabled" Value="False" />
+        <Setter Property="SpellCheck.IsEnabled" Value="False" />
+    </Style>
+
     <!-- Its data context is a KeyRecorderViewModel. -->
     <Style TargetType="controls:KeyRecorder">
         <Setter Property="MinHeight" Value="36" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}" />
-        <Setter Property="AutomationProperties.Name" Value="{Binding Text, StringFormat='Key: {0}'}" />
-        <Setter Property="AutomationProperties.HelpText" Value="Press Enter, then the key or controller button to use." />
+        <Setter Property="AutomationProperties.Name" Value="{Binding SpokenText}" />
+        <Setter Property="AutomationProperties.HelpText" Value="{Binding Texts.Help}" />
         <Setter Property="controls:Announce.Text" Value="{Binding Text}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -221,7 +335,7 @@
                             <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                             <Setter TargetName="Surface" Property="BorderThickness" Value="2" />
                             <Setter TargetName="Surface" Property="Padding" Value="9,5" />
-                            <Setter TargetName="Text" Property="Text" Value="Press a key or button… (Esc cancels)" />
+                            <Setter TargetName="Text" Property="Text" Value="{Binding Texts.Prompt}" />
                         </DataTrigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
@@ -236,9 +350,9 @@
         </Setter>
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsRecording}" Value="True">
-                <Setter Property="AutomationProperties.Name" Value="Press a key or controller button. Escape cancels." />
+                <Setter Property="AutomationProperties.Name" Value="{Binding Texts.SpokenPrompt}" />
                 <Setter Property="AutomationProperties.HelpText" Value="" />
-                <Setter Property="controls:Announce.Text" Value="Press a key or controller button. Escape cancels." />
+                <Setter Property="controls:Announce.Text" Value="{Binding Texts.SpokenPrompt}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
