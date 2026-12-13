@@ -69,6 +69,19 @@ public sealed class StatusViewModelTests
     }
 
     [Fact]
+    public async Task The_tooltip_changes_with_the_state()
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG", TestChats.F13));
+        List<string?> changed = [];
+        app.Status.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        app.Typing.Begin(new TypingRun(Guid.NewGuid(), "GG", Channel.All));
+        app.Ui.Run();
+
+        Assert.Contains(nameof(StatusViewModel.TrayText), changed);
+    }
+
+    [Fact]
     public async Task The_count_is_of_quick_chats_that_can_work_not_of_hotkeys_registered_now()
     {
         using var app = await Harness.StartAsync(

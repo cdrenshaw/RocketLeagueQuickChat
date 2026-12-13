@@ -14,7 +14,7 @@ WPF has a built-in Fluent theme (`ThemeMode`), but in .NET 11:
 ## Decision
 
 - **Use WPF-UI** (`WPF-UI` 4.3.0) for the Fluent window, theme and controls.
-- **One `FluentWindow`.** A two-way segmented selector switches between *Quick chats* and *Settings*. With no navigation framework there's no page provider, so `WPF-UI.DependencyInjection` isn't used.
+- **One `FluentWindow`.** Two tabs, *Quick chats* and *Settings*, switch between its pages. With no navigation framework there's no page provider, so `WPF-UI.DependencyInjection` isn't used.
   - Both pages stay alive, and the other one is only hidden. Going to *Settings* for a missing chat key and back keeps the message that is being written.
   - A setting is stored as soon as it's changed. There's no Save button. A text box stores on Enter and when the keyboard leaves it, which includes a switch to another program; WPF's own `LostFocus` doesn't notice that.
   - The waits use plain text boxes, not WPF-UI's `NumberBox`, whose caret jumps while typing (#1770).

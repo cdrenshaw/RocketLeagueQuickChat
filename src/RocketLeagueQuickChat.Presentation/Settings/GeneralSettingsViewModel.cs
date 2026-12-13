@@ -78,6 +78,11 @@ public sealed partial class GeneralSettingsViewModel : ObservableObject
     /// </summary>
     private async Task SetStartWithWindowsAsync(bool isOn)
     {
+        if (!CanStartWithWindows)
+        {
+            return;
+        }
+
         _ = await calls.TryAsync(() => Task.Run(() => autostart.SetEnabled(isOn)));
         Refresh();
     }

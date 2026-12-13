@@ -132,6 +132,54 @@ public sealed class TypingSettingsViewModelTests
         Assert.Equal("The disk is full.", app.Notice.Text);
     }
 
+    [Fact]
+    public async Task Fast_typing_stays_off_once_it_is_stored()
+    {
+        using var app = await Harness.StartAsync();
+
+        app.Page.Typing.FastTyping.IsOn = false;
+        await app.Page.Typing.FastTyping.LastChange;
+
+        Assert.False(app.Page.Typing.FastTyping.IsOn);
+    }
+
+    [Fact]
+    public async Task Blanks_around_a_wait_are_fine_and_separators_are_not()
+    {
+        using var app = await Harness.StartAsync();
+
+        await CommitAsync(app.Page.Typing.ChatOpenWait, " 40 ");
+
+        Assert.Equal(40, app.SettingsRepository.Stored.Typing.ChatOpenWaitMs);
+        Assert.Null(app.Page.Typing.ChatOpenWait.Problem);
+
+        await CommitAsync(app.Page.Typing.ChatOpenWait, "1,000");
+
+        Assert.Equal(40, app.SettingsRepository.Stored.Typing.ChatOpenWaitMs);
+        Assert.NotNull(app.Page.Typing.ChatOpenWait.Problem);
+    }
+
+    /// <summary>The wait in the middle can only let a mistake through, never fail without one.</summary>
+    [Fact]
+    public void Reset_waits_for_changes_that_are_queued_behind_a_slow_one() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync();
+        var typing = app.Page.Typing;
+        app.SettingsRepository.SaveGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        typing.FastTyping.IsOn = false;
+        typing.FastTyping.IsOn = true;
+        typing.FastTyping.IsOn = false;
+
+        var reset = typing.ResetCommand.ExecuteAsync(null);
+        await Task.Delay(100);
+        app.SettingsRepository.SaveGate.SetResult();
+        await reset;
+        await typing.FastTyping.LastChange;
+
+        Assert.Equal(TypingSettings.Default, app.SettingsRepository.Stored.Typing);
+        Assert.True(typing.FastTyping.IsOn);
+    });
+
     private static Task CommitAsync(TextSettingViewModel setting, string text)
     {
         setting.Text = text;

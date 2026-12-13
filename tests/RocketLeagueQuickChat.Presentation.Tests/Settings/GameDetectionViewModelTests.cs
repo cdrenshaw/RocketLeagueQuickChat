@@ -2,6 +2,7 @@ using RocketLeagueQuickChat.Application;
 using RocketLeagueQuickChat.Application.Tests.TestSupport;
 using RocketLeagueQuickChat.Domain.Settings;
 using RocketLeagueQuickChat.Presentation.Common;
+using RocketLeagueQuickChat.Presentation.Settings;
 using RocketLeagueQuickChat.Presentation.Tests.TestSupport;
 
 namespace RocketLeagueQuickChat.Presentation.Tests.Settings;
@@ -163,6 +164,56 @@ public sealed class GameDetectionViewModelTests
 
         Assert.False(app.Page.GameDetection.HasLastWindow);
     }
+
+    [Fact]
+    public async Task The_verdict_is_announced_when_it_changes()
+    {
+        using var app = await Harness.StartAsync();
+        Use(app, TestWindows.Game);
+        List<string?> changed = [];
+        app.Page.GameDetection.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        await CommitAsync(app.Page.GameDetection.ProcessName, "Other.exe");
+
+        Assert.Contains(nameof(GameDetectionViewModel.LastVerdict), changed);
+    }
+
+    /// <summary>Windows reports it on the input thread.</summary>
+    [Fact]
+    public async Task A_change_of_window_waits_for_the_ui_thread()
+    {
+        using var app = await Harness.StartAsync();
+        app.Foreground.LastOtherWindow = TestWindows.Notepad;
+
+        app.Foreground.SwitchTo(TestWindows.Notepad);
+        Assert.False(app.Page.GameDetection.HasLastWindow);
+
+        app.Ui.Run();
+        Assert.True(app.Page.GameDetection.HasLastWindow);
+    }
+
+    /// <summary>The wait in the middle can only let a mistake through, never fail without one.</summary>
+    [Fact]
+    public void The_button_waits_for_changes_that_are_queued_behind_a_slow_one() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync();
+        var detection = app.Page.GameDetection;
+        Use(app, TestWindows.Notepad);
+        app.SettingsRepository.SaveGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        detection.ProcessName.Text = "First.exe";
+        detection.ProcessName.CommitCommand.Execute(null);
+        detection.ProcessName.Text = "Second.exe";
+        detection.ProcessName.CommitCommand.Execute(null);
+
+        var use = detection.UseLastWindowCommand.ExecuteAsync(null);
+        await Task.Delay(100);
+        app.SettingsRepository.SaveGate.SetResult();
+        await use;
+        await detection.ProcessName.LastChange;
+
+        Assert.Equal("notepad.exe", app.SettingsRepository.Stored.GameDetection.ProcessName);
+        Assert.Equal("notepad.exe", detection.ProcessName.Text);
+    });
 
     private static void Use(Harness app, Application.Input.ForegroundWindow window)
     {

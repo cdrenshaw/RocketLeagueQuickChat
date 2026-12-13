@@ -1,3 +1,5 @@
+using System.Drawing;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using H.NotifyIcon;
@@ -8,6 +10,7 @@ using RocketLeagueQuickChat.Presentation.Shell;
 using RocketLeagueQuickChat.Presentation.Tests.TestSupport;
 using RocketLeagueQuickChat.UI.Shell;
 using RocketLeagueQuickChat.UI.Tests.Support;
+using Wpf.Ui.Appearance;
 
 namespace RocketLeagueQuickChat.UI.Tests.Shell;
 
@@ -81,7 +84,6 @@ public sealed class TrayIconTests
     [InlineData(StatusLevel.Problem, TrayLook.Dot)]
     public void Each_state_has_its_look(StatusLevel level, object look) => Assert.Equal(look, TrayLooks.For(level));
 
-    /// <summary>Going from one state to another with the same look is no reason to bother Explorer.</summary>
     [Fact]
     public Task The_image_changes_only_with_the_look() => WpfApp.RunAsync(async () =>
     {
@@ -106,52 +108,61 @@ public sealed class TrayIconTests
             return Task.CompletedTask;
         });
 
-        bool Change(TaskbarIcon icon, nint image)
+        bool Change(TaskbarIcon icon, nint image, string text)
         {
-            images.Add(image);
+            if (images.Count == 0 || images[^1] != image)
+            {
+                images.Add(image);
+            }
+
             return true;
         }
     });
 
-    /// <summary>A new taskbar that comes before Explorer has taken it gets the new image too.</summary>
+    /// <summary>
+    /// The image and the text together, so they never say different things for long. A new taskbar that comes before Explorer has
+    /// taken them gets them too.
+    /// </summary>
     [Fact]
-    public Task An_image_that_Windows_refuses_is_sent_again() => WpfApp.RunAsync(async () =>
+    public Task A_change_that_Windows_refuses_is_sent_again() => WpfApp.RunAsync(async () =>
     {
-        List<nint> images = [];
+        List<(nint Image, string Text)> sent = [];
         var isBusy = false;
         TaskbarIcon? created = null;
         await UsingAsync(icon => created = icon, Change, async (tray, app) =>
         {
             Report(app, ArmingVerdict.GameNotInFront);
-            images.Clear();
             isBusy = true;
 
             Report(app, ArmingVerdict.SwitchedOff);
-            Assert.Equal(Assert.Single(images), created!.TrayIcon.Icon);
+            var last = sent[^1];
+            Assert.Equal("RL Quick Chat: Paused", last.Text);
+            Assert.Equal(last, (created!.TrayIcon.Icon, created.TrayIcon.ToolTip));
 
-            await UntilAsync(() => images.Count >= 3);
+            sent.Clear();
+            await UntilAsync(() => sent.Count >= 3);
             isBusy = false;
-            var sofar = images.Count;
-            await UntilAsync(() => images.Count > sofar);
+            var sofar = sent.Count;
+            await UntilAsync(() => sent.Count > sofar);
 
-            Assert.Equal(sofar + 1, images.Count);
-            _ = Assert.Single(images.Distinct());
+            Assert.Equal(sofar + 1, sent.Count);
+            Assert.Equal(last, Assert.Single(sent.Distinct()));
         });
 
-        bool Change(TaskbarIcon icon, nint image)
+        bool Change(TaskbarIcon icon, nint image, string text)
         {
-            images.Add(image);
+            sent.Add((image, text));
             return !isBusy;
         }
     });
 
     [Fact]
-    public Task After_many_refusals_the_image_waits_for_the_next_change() => WpfApp.RunAsync(async () =>
+    public Task After_many_refusals_a_change_waits_for_the_next_one() => WpfApp.RunAsync(async () =>
     {
         var sent = 0;
         await UsingAsync(
             _ => { },
-            (_, _) =>
+            (_, _, _) =>
             {
                 sent++;
                 return false;
@@ -161,10 +172,43 @@ public sealed class TrayIconTests
                 await UntilAsync(() => sent >= 20);
                 Assert.Equal(20, sent);
 
+                // A first try for the text and one for the image, which both start counting anew.
                 Report(app, ArmingVerdict.SwitchedOff);
-                await UntilAsync(() => sent >= 40);
-                Assert.Equal(40, sent);
+                await UntilAsync(() => sent >= 41);
+                Assert.Equal(41, sent);
             });
+    });
+
+    /// <summary>Each is a handle that Windows has only so many of.</summary>
+    [Fact]
+    public Task An_image_is_freed_once_there_is_another() => WpfApp.RunAsync(() => UsingAsync(_ => { }, (tray, app) =>
+    {
+        var field = typeof(TrayIcon).GetField("image", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var first = (Icon)field.GetValue(tray)!;
+        Assert.NotEqual(0, first.Handle);
+
+        Report(app, ArmingVerdict.SwitchedOff);
+
+        _ = Assert.Throws<ObjectDisposedException>(() => first.Handle);
+        Assert.NotEqual(0, ((Icon)field.GetValue(tray)!).Handle);
+        return Task.CompletedTask;
+    }));
+
+    /// <summary>Until there is a window, nothing else hears about another Windows theme.</summary>
+    [Fact]
+    public Task The_menu_has_the_colors_Windows_uses_now() => WpfApp.RunAsync(async () =>
+    {
+        TaskbarIcon? created = null;
+        await UsingAsync(icon => created = icon, (_, _) =>
+        {
+            WpfApp.Use(ApplicationTheme.HighContrast);
+
+            created!.RaiseEvent(new RoutedEventArgs(TaskbarIcon.PreviewTrayContextMenuOpenEvent));
+
+            Assert.NotEqual(ApplicationTheme.HighContrast, ApplicationThemeManager.GetAppTheme());
+            Assert.Equal(6, created.ContextMenu.Items.Count);
+            return Task.CompletedTask;
+        });
     });
 
     [Fact]
@@ -207,9 +251,16 @@ public sealed class TrayIconTests
     }
 
     private static Task UsingAsync(Action<TaskbarIcon> create, Func<TrayIcon, Harness, Task> test) =>
-        UsingAsync(create, (icon, image) => icon.TrayIcon.UpdateIcon(image), test);
+        UsingAsync(
+            create,
+            (icon, image, text) =>
+            {
+                icon.TrayIcon.UpdateToolTip(text);
+                return icon.TrayIcon.UpdateIcon(image);
+            },
+            test);
 
-    private static async Task UsingAsync(Action<TaskbarIcon> create, Func<TaskbarIcon, nint, bool> change, Func<TrayIcon, Harness, Task> test)
+    private static async Task UsingAsync(Action<TaskbarIcon> create, Func<TaskbarIcon, nint, string, bool> change, Func<TrayIcon, Harness, Task> test)
     {
         using var app = await Harness.StartAsync(TestChats.Chat("GG", TestChats.F13));
         using var theme = new AppTheme(() => false);

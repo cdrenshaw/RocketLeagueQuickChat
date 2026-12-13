@@ -59,7 +59,9 @@ public sealed class ShellPageTests
 
         app.Shell.ShowSettingsCommand.Execute(null);
         app.Shell.SaveCommand.Execute(null);
+        await TaskOf(app);
         Assert.NotNull(app.List.Editor);
+        Assert.Equal("GG", Assert.Single(app.Stored).Message);
 
         app.Shell.ShowQuickChatsCommand.Execute(null);
         app.Shell.SaveCommand.Execute(null);
@@ -239,6 +241,20 @@ public sealed class ShellPageTests
         await party.OnKeyReleasedAsync();
 
         Assert.Equal(ShellPage.Settings, app.Shell.Page);
+    }
+
+    [Fact]
+    public async Task Exit_from_the_settings_asks_beside_the_unsaved_changes()
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG"));
+        (await app.EditAsync("GG")).Message = "Well played";
+        app.Shell.ShowSettingsCommand.Execute(null);
+        app.Dialogs.Answer = SaveChoice.Cancel;
+
+        await app.Shell.ExitCommand.ExecuteAsync(null);
+
+        Assert.Equal(ShellPage.QuickChats, app.Shell.Page);
+        Assert.Equal(0, app.App.ExitCount);
     }
 
     private static ChatKeyViewModel Party(Harness app) => app.Page.ChatKeys.Keys.Single(key => key.Channel == Channel.Party);

@@ -168,6 +168,57 @@ public sealed class ChatKeyViewModelTests
         Assert.Equal(["Suspend", "Resume"], app.Hotkeys.CaptureCalls);
     }
 
+    [Fact]
+    public async Task A_refusal_comes_before_an_old_failure()
+    {
+        using var app = await Harness.StartAsync();
+        var party = Key(app, Channel.Party);
+        app.SettingsRepository.FailNext(new UserFacingException("The disk is full."));
+        Press(party, VirtualKeys.U);
+        await party.LastChange;
+        Assert.Equal("The disk is full.", party.Problem);
+
+        party.Recorder.StartCommand.Execute(null);
+        party.Recorder.Press(VirtualKeys.Y, KeyModifiers.None, isWindowsKeyDown: false);
+
+        Assert.Equal("Team chat uses Y. Give it a different key first.", party.Problem);
+    }
+
+    [Fact]
+    public async Task Reset_clears_an_old_failure()
+    {
+        using var app = await Harness.StartAsync();
+        var party = Key(app, Channel.Party);
+        app.SettingsRepository.FailNext(new UserFacingException("The disk is full."));
+        Press(party, VirtualKeys.U);
+        await party.LastChange;
+        Assert.NotNull(party.Problem);
+
+        party.ResetCommand.Execute(null);
+
+        Assert.Null(party.Problem);
+    }
+
+    [Fact]
+    public async Task The_problem_is_announced_when_it_changes()
+    {
+        using var app = await Harness.StartAsync();
+        var party = Key(app, Channel.Party);
+        List<string?> changed = [];
+        party.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        party.Recorder.StartCommand.Execute(null);
+        party.Recorder.Press(VirtualKeys.Y, KeyModifiers.None, isWindowsKeyDown: false);
+        Assert.Contains(nameof(ChatKeyViewModel.Problem), changed);
+
+        party.Recorder.Cancel();
+        changed.Clear();
+        app.SettingsRepository.FailNext(new UserFacingException("The disk is full."));
+        Press(party, VirtualKeys.U);
+        await party.LastChange;
+        Assert.Contains(nameof(ChatKeyViewModel.Problem), changed);
+    }
+
     private static ChatKeyViewModel Key(Harness app, Channel channel) => app.Page.ChatKeys.Keys.Single(key => key.Channel == channel);
 
     private static void Press(ChatKeyViewModel key, ushort virtualKey)

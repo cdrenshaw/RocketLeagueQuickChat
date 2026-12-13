@@ -37,11 +37,27 @@ public sealed class SettingBoxTests
         box.Text = "40";
 
         // Its own menu is still about this box.
-        Leave(box, new ContextMenu());
-        Leave(box, new MenuItem());
+        var item = new MenuItem();
+        var menu = new ContextMenu { PlacementTarget = box, Items = { item } };
+        Leave(box, menu);
+        Leave(box, item);
         Assert.Null(setting.CommitCommand.ExecutionTask);
 
         Leave(box, null);
+        await setting.CommitCommand.ExecutionTask!;
+        Assert.Equal(40, app.SettingsRepository.Stored.Typing.ChatOpenWaitMs);
+    });
+
+    /// <summary>A right click on the "..." button doesn't go through that button, and the menu has Exit in it.</summary>
+    [Fact]
+    public Task It_stores_when_another_menu_opens() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await Harness.StartAsync();
+        var (box, setting) = await StartAsync(app);
+        box.Text = "40";
+
+        Leave(box, new ContextMenu { PlacementTarget = new Button() });
+
         await setting.CommitCommand.ExecutionTask!;
         Assert.Equal(40, app.SettingsRepository.Stored.Typing.ChatOpenWaitMs);
     });

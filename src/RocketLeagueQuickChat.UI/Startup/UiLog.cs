@@ -38,8 +38,8 @@ internal static partial class UiLog
     [LoggerMessage(EventId = 5111, Level = LogLevel.Error, Message = "Stopping failed")]
     public static partial void StopFailed(ILogger logger, Exception exception);
 
-    [LoggerMessage(EventId = 5112, Level = LogLevel.Debug, Message = "The tray icon's text couldn't be changed")]
-    public static partial void TrayTextNotChanged(ILogger logger, Exception exception);
+    [LoggerMessage(EventId = 5112, Level = LogLevel.Debug, Message = "Windows didn't take the tray icon's new image or text; it's asked again in a while")]
+    public static partial void TrayIconNotChanged(ILogger logger);
 
     [LoggerMessage(EventId = 5113, Level = LogLevel.Information, Message = "Windows took the tray icon at try {Try}")]
     public static partial void TrayIconTaken(ILogger logger, int @try);
@@ -49,7 +49,4 @@ internal static partial class UiLog
 
     [LoggerMessage(EventId = 5115, Level = LogLevel.Warning, Message = "Windows couldn't open what the player asked for (error {ErrorCode})")]
     public static partial void NotOpened(ILogger logger, int errorCode);
-
-    [LoggerMessage(EventId = 5116, Level = LogLevel.Debug, Message = "Windows didn't take the tray icon's new image; it's asked again in a while")]
-    public static partial void TrayImageNotChanged(ILogger logger);
 }

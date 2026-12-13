@@ -42,6 +42,9 @@ internal sealed class FakeSettingsRepository : ISettingsRepository
     /// <summary>Calls made on a thread that isn't a thread pool thread: in the app, the UI thread.</summary>
     public int CallsOffThreadPool => Volatile.Read(ref callsOffThreadPool);
 
+    /// <summary>While set, a save waits for it: a slow disk.</summary>
+    public TaskCompletionSource? SaveGate { get; set; }
+
     public void FailNext(Exception exception)
     {
         lock (sync)
@@ -59,15 +62,19 @@ internal sealed class FakeSettingsRepository : ISettingsRepository
         return Task.FromResult(Stored);
     }
 
-    public Task SaveAsync(AppSettings settings, CancellationToken cancellationToken)
+    public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
         NoteThread();
         cancellationToken.ThrowIfCancellationRequested();
         ThrowIfFailing();
+        if (SaveGate is { } gate)
+        {
+            await gate.Task;
+        }
+
         Stored = settings;
         Interlocked.Increment(ref saveCount);
-        return Task.CompletedTask;
     }
 
     private void NoteThread()

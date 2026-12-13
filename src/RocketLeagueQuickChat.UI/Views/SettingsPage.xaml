@@ -19,6 +19,10 @@
         <Style BasedOn="{StaticResource {x:Type ui:ToggleSwitch}}" TargetType="ui:ToggleSwitch">
             <Setter Property="ClickMode" Value="Press" />
         </Style>
+        <!-- What opens and closes the folded parts. -->
+        <Style BasedOn="{StaticResource {x:Type ToggleButton}}" TargetType="ToggleButton">
+            <Setter Property="ClickMode" Value="Press" />
+        </Style>
         <Style x:Key="Section" BasedOn="{StaticResource SectionTitle}" TargetType="TextBlock">
             <Setter Property="Margin" Value="0,28,0,4" />
         </Style>

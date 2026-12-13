@@ -141,6 +141,23 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Same(TypingSettings.Default, settings.Stored.Typing);
     }
 
+    /// <summary>One at a time, each as the last one: a setter that puts the others back to their defaults shows only then.</summary>
+    [Fact]
+    public async Task Each_typing_setting_leaves_the_others_as_they_were()
+    {
+        await Use(TestChats.Snapshot());
+        _ = await service.SetChatOpenWaitAsync(40, Token);
+        _ = await service.SetBatchPauseAsync(15, Token);
+        _ = await service.SetFastTypingAsync(false, Token);
+
+        var last = await service.SetChatOpenWaitAsync(41, Token);
+        Assert.Equal((41, 15, false), (last.Typing.ChatOpenWaitMs, last.Typing.BatchPauseMs, last.Typing.PressesOnly));
+        last = await service.SetBatchPauseAsync(16, Token);
+        Assert.Equal((41, 16, false), (last.Typing.ChatOpenWaitMs, last.Typing.BatchPauseMs, last.Typing.PressesOnly));
+        last = await service.SetFastTypingAsync(true, Token);
+        Assert.Equal((41, 16, true), (last.Typing.ChatOpenWaitMs, last.Typing.BatchPauseMs, last.Typing.PressesOnly));
+    }
+
     [Fact]
     public async Task Game_detection_is_trimmed_and_checked()
     {

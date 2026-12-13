@@ -34,11 +34,21 @@ internal sealed partial class MainWindow : FluentWindow
     /// <summary>Where questions appear.</summary>
     public ContentDialogHost Dialogs => DialogHost;
 
-    /// <summary>The player is back. What they did meanwhile may matter here: close an app that held a key, say.</summary>
+    /// <summary>
+    /// The player is back. What they did meanwhile may matter here: close an app that held a key, say. It may also take away the
+    /// button that had the keyboard. WPF then gives it to nothing at all, and no shortcut would work.
+    /// </summary>
     protected override void OnActivated(EventArgs e)
     {
         base.OnActivated(e);
         _ = ViewModel.RefreshAsync();
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (IsActive && Keyboard.FocusedElement is null)
+            {
+                FocusPage();
+            }
+        });
     }
 
     /// <summary>The window is on another screen, or this one has another scale now.</summary>

@@ -25,7 +25,7 @@ internal sealed class TrayIcon : IDisposable
     private readonly IUiDispatcher ui;
     private readonly ILogger<TrayIcon> logger;
     private readonly Action<TaskbarIcon> create;
-    private readonly Func<TaskbarIcon, nint, bool> change;
+    private readonly Func<TaskbarIcon, nint, string, bool> change;
     private readonly TimeSpan pause;
     private TaskbarIcon? icon;
     private Icon? image;
@@ -33,8 +33,8 @@ internal sealed class TrayIcon : IDisposable
     private ShellViewModel? shell;
     private DispatcherTimer? retry;
     private int tries;
-    private int imageTries;
-    private bool isImageDue;
+    private int changeTries;
+    private bool isChangeDue;
 
     /// <summary>
     /// Efficiency Mode would slow the typing down whenever the window is hidden, which is nearly always. An Explorer too busy to
@@ -46,7 +46,7 @@ internal sealed class TrayIcon : IDisposable
             ui,
             logger,
             icon => icon.ForceCreate(enablesEfficiencyMode: false),
-            (icon, image) => icon.TrayIcon.UpdateIcon(image),
+            Change,
             TimeSpan.FromSeconds(15))
     {
     }
@@ -55,14 +55,14 @@ internal sealed class TrayIcon : IDisposable
     /// <param name="ui">The UI thread.</param>
     /// <param name="logger">For what Explorer refuses.</param>
     /// <param name="create">Asks Explorer for the icon, and throws if it refuses.</param>
-    /// <param name="change">Gives Explorer another image. False if it refuses.</param>
+    /// <param name="change">Gives Explorer an image and a tooltip. False if it refuses.</param>
     /// <param name="pause">How long to wait before Explorer is asked again.</param>
     internal TrayIcon(
         AppTheme theme,
         IUiDispatcher ui,
         ILogger<TrayIcon> logger,
         Action<TaskbarIcon> create,
-        Func<TaskbarIcon, nint, bool> change,
+        Func<TaskbarIcon, nint, string, bool> change,
         TimeSpan pause)
     {
         this.theme = theme;
@@ -78,7 +78,6 @@ internal sealed class TrayIcon : IDisposable
         shell = viewModel;
         icon = new TaskbarIcon
         {
-            ToolTipText = shell.Status.TrayText,
             LeftClickCommand = new RelayCommand(Open),
             NoLeftClickDelay = true,
         };
@@ -128,14 +127,28 @@ internal sealed class TrayIcon : IDisposable
         image = null;
     }
 
+    /// <summary>The library says no to an image with false, and to a text with an exception.</summary>
+    private static bool Change(TaskbarIcon icon, nint image, string text)
+    {
+        try
+        {
+            icon.TrayIcon.UpdateToolTip(text);
+            return icon.TrayIcon.UpdateIcon(image);
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Whatever is refused once more starts the next pause.</summary>
     private void AskAgain()
     {
         retry?.Stop();
         Create();
-        if (isImageDue)
+        if (isChangeDue)
         {
-            SendImage();
+            Send();
         }
     }
 
@@ -147,33 +160,36 @@ internal sealed class TrayIcon : IDisposable
     {
         var old = image;
         image = AppIcon.ForTray(AppIcon.OfMainScreen(), look);
-        imageTries = 0;
-        SendImage();
+        changeTries = 0;
+        Send();
         old?.Dispose();
     }
 
-    private void SendImage()
+    /// <summary>The image and the tooltip go together, so they can't say different things for long.</summary>
+    private void Send()
     {
-        if (icon is null || image is null)
+        if (icon is null || image is null || shell is null)
         {
             return;
         }
 
-        imageTries++;
-        isImageDue = !change(icon, image.Handle);
-        if (!isImageDue)
+        changeTries++;
+        var text = shell.Status.TrayText;
+        isChangeDue = !change(icon, image.Handle, text);
+        if (!isChangeDue)
         {
             return;
         }
 
         // For a new taskbar, which the library gives the icon to by itself.
         icon.TrayIcon.Icon = image.Handle;
-        if (imageTries == 1)
+        icon.TrayIcon.ToolTip = text;
+        if (changeTries == 1)
         {
-            UiLog.TrayImageNotChanged(logger);
+            UiLog.TrayIconNotChanged(logger);
         }
 
-        if (imageTries < MaxTries)
+        if (changeTries < MaxTries)
         {
             retry?.Start();
         }
@@ -270,26 +286,13 @@ internal sealed class TrayIcon : IDisposable
 
         if (e.PropertyName == nameof(StatusViewModel.TrayText))
         {
-            ShowText(icon, shell.Status.TrayText);
+            changeTries = 0;
+            Send();
         }
         else if (e.PropertyName == nameof(StatusViewModel.TrayLevel) && TrayLooks.For(shell.Status.TrayLevel) is var next && next != look)
         {
             look = next;
             ShowImage();
-        }
-    }
-
-    private void ShowText(TaskbarIcon icon, string text)
-    {
-        try
-        {
-            icon.ToolTipText = text;
-        }
-        catch (InvalidOperationException exception)
-        {
-            // Explorer is restarting. It asks for the icon again when it's back, and gets this text then.
-            icon.TrayIcon.ToolTip = text;
-            UiLog.TrayTextNotChanged(logger, exception);
         }
     }
 }

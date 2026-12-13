@@ -1,6 +1,10 @@
+using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
 using RocketLeagueQuickChat.Presentation.Common;
+using ContextMenu = System.Windows.Controls.ContextMenu;
+using ItemsControl = System.Windows.Controls.ItemsControl;
+using MenuItem = System.Windows.Controls.MenuItem;
 using TextBox = Wpf.Ui.Controls.TextBox;
 
 namespace RocketLeagueQuickChat.UI.Controls;
@@ -38,10 +42,13 @@ internal sealed class SettingBox : TextBox
     {
         base.OnLostKeyboardFocus(e);
 
-        // Its own menu only borrows the keyboard.
-        if (e.NewFocus is not (System.Windows.Controls.ContextMenu or System.Windows.Controls.MenuItem))
+        // Its own menu only borrows the keyboard. Any other may lead out of the app.
+        if (MenuOf(e.NewFocus)?.PlacementTarget != this)
         {
             Setting?.CommitCommand.Execute(null);
         }
     }
+
+    private static ContextMenu? MenuOf(IInputElement? element) =>
+        element as ContextMenu ?? (element is MenuItem item ? ItemsControl.ItemsControlFromItemContainer(item) as ContextMenu : null);
 }

@@ -86,6 +86,31 @@ public sealed class GeneralSettingsViewModelTests
         Assert.False(app.Page.General.StartWithWindows.IsOn);
     }
 
+    /// <summary>Whatever the page shows.</summary>
+    [Fact]
+    public async Task A_trial_run_cant_turn_it_on()
+    {
+        using var app = await Harness.StartAsync(isTrialRun: true, TestChats.Settings);
+
+        app.Page.General.StartWithWindows.IsOn = true;
+        await app.Page.General.StartWithWindows.LastChange;
+
+        Assert.Equal(AutostartState.Off, app.Autostart.State);
+        Assert.False(app.Page.General.StartWithWindows.IsOn);
+    }
+
+    /// <summary>A switch that has to go back must do that after the click is over.</summary>
+    [Fact]
+    public void The_registry_is_changed_off_the_ui_thread() => UiThread.Run(async () =>
+    {
+        using var app = await Harness.StartAsync();
+
+        app.Page.General.StartWithWindows.IsOn = true;
+        await app.Page.General.StartWithWindows.LastChange;
+
+        Assert.NotEqual(Environment.CurrentManagedThreadId, app.Autostart.LastWriteThreadId);
+    });
+
     [Fact]
     public async Task The_theme_is_stored_and_then_used()
     {

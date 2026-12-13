@@ -110,6 +110,18 @@ public sealed class SettingsPageTests
                 ["Window title starts with"] = page.GameDetection.TitlePrefix,
             },
             boxes);
+        Assert.All((await ShownAsync(app)).OfType<SettingBox>(), b => Assert.False(b.ClearButtonEnabled));
+    });
+
+    /// <summary>The player switches to the game and back to see whether it's recognized.</summary>
+    [Fact]
+    public Task The_verdict_on_the_last_window_is_said_when_it_changes() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("settings");
+
+        var text = (await ShownAsync(app)).OfType<TextBlock>().Single(t => t.Text == app.Page.GameDetection.LastVerdict);
+
+        Assert.Equal(text.Text, Announce.GetText(text));
     });
 
     /// <summary>Each problem is beside the box it's about, and is said when it appears.</summary>
@@ -148,9 +160,9 @@ public sealed class SettingsPageTests
     {
         using var app = await WindowStates.StartAsync("settings with problems");
 
-        var buttons = (await ShownAsync(app)).OfType<ButtonBase>().Where(b => b.TemplatedParent is not (ScrollBar or Expander)).ToList();
+        var buttons = (await ShownAsync(app)).OfType<ButtonBase>().Where(b => b.TemplatedParent is not ScrollBar).ToList();
 
-        Assert.Equal(21, buttons.Count);
+        Assert.Equal(23, buttons.Count);
         Assert.All(buttons, b => Assert.Equal(ClickMode.Press, b.ClickMode));
     });
 
@@ -172,9 +184,15 @@ public sealed class SettingsPageTests
     {
         using var app = await WindowStates.StartAsync("no Party key");
         var content = await Layout.ShowAsync(app);
+        var party = app.Page.ChatKeys.Keys[2];
+        List<object> broughtIntoView = [];
+        ((FrameworkElement)content).AddHandler(
+            FrameworkElement.RequestBringIntoViewEvent,
+            new RequestBringIntoViewEventHandler((_, e) => broughtIntoView.Add(((FrameworkElement)e.TargetObject).DataContext)),
+            handledEventsToo: true);
         app.List.Editor!.SetChannelKeyCommand.Execute(null);
         await Layout.RunAsync(content);
-        var party = app.Page.ChatKeys.Keys[2];
+        Assert.Contains(party, broughtIntoView);
         var recorder = Layout.Shown(content).OfType<KeyRecorder>().Single(r => ReferenceEquals(r.DataContext, party.Recorder));
         party.Recorder.StartCommand.Execute(null);
 

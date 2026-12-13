@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
@@ -6,10 +8,13 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
 using RocketLeagueQuickChat.Application.Tests.TestSupport;
 using RocketLeagueQuickChat.Presentation.Shell;
 using RocketLeagueQuickChat.Presentation.Tests.TestSupport;
 using RocketLeagueQuickChat.UI.Controls;
+using RocketLeagueQuickChat.UI.Shell;
 using RocketLeagueQuickChat.UI.Tests.Support;
 using RocketLeagueQuickChat.UI.Views;
 using Wpf.Ui.Appearance;
@@ -198,9 +203,9 @@ public sealed partial class MainWindowTests
 
     /// <summary>The order things are written in is the order Tab goes through them.</summary>
     [Theory]
-    [InlineData("editing", "Quick chats|Quick chats|Settings|Add quick chat|More|F13, All chat, GG go!, on|No key, All chat, Nice shot!, on|Key: F13|Remove the key|All chat|Team chat|Party chat|Message|Save|Cancel|Delete|Activity")]
-    [InlineData("after a delete", "Quick chats|Quick chats|Settings|Add quick chat|More|No key, All chat, Nice shot!, on|Undo|Close, and don't undo|Activity")]
-    [InlineData("settings", "Quick chats|Quick chats|Settings|More|Start with Windows|Theme: System|Theme: Light|Theme: Dark|All chat key: T|Reset All chat key|Team chat key: Y|Reset Team chat key|Party chat key: No key|Reset Party chat key|Listen in every app|Wait for chat to open, in milliseconds|Pause in long messages, in milliseconds|Fast typing|Reset typing|Game detection|Program name|Window title starts with|Use this window|Reset game detection|Open data folder|Open log folder|GitHub|License|Third-party notices|What this app does and doesn't do|Activity")]
+    [InlineData("editing", "Quick chats on|Quick chats|Settings|Add quick chat|More|F13, All chat, GG go!, on|No key, All chat, Nice shot!, on|Key: F13|Remove the key|All chat|Team chat|Party chat|Message|Save|Cancel|Delete|Activity")]
+    [InlineData("after a delete", "Quick chats on|Quick chats|Settings|Add quick chat|More|No key, All chat, Nice shot!, on|Undo|Close, and don't undo|Activity")]
+    [InlineData("settings", "Quick chats on|Quick chats|Settings|More|Start with Windows|Theme: System|Theme: Light|Theme: Dark|All chat key: T|Reset All chat key|Team chat key: Y|Reset Team chat key|Party chat key: No key|Reset Party chat key|Listen in every app|Wait for chat to open, in milliseconds|Pause in long messages, in milliseconds|Fast typing|Reset typing|Game detection|Program name|Window title starts with|Use this window|Reset game detection|Open data folder|Open log folder|GitHub|License|Third-party notices|What this app does and doesn't do|Activity")]
     public Task Tab_goes_from_top_to_bottom(string state, string order) => WpfApp.RunAsync(async () =>
     {
         using var app = await WindowStates.StartAsync(state);
@@ -251,6 +256,46 @@ public sealed partial class MainWindowTests
         Assert.Null(app.List.Editor);
     });
 
+    /// <summary>The question is about the editor, so it has to be on screen. What Windows calls when the player closes the window.</summary>
+    [Fact]
+    public Task Closing_from_the_settings_asks_beside_the_unsaved_changes() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("editing");
+        var window = (MainWindow)Window.GetWindow(await Layout.ShowAsync(app));
+        app.List.Editor!.Message = "Something else";
+        app.Shell.ShowSettingsCommand.Execute(null);
+        app.Dialogs.Answer = SaveChoice.Cancel;
+        using var theme = new AppTheme(() => false);
+        using var tray = new TrayIcon(theme, app.Ui, NullLogger<TrayIcon>.Instance);
+        using var host = new HostApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true }).Build();
+        var shell = new AppShell(() => window, theme, tray, host, NullLogger<AppShell>.Instance);
+        var closing = new CancelEventArgs();
+
+        _ = typeof(AppShell)
+            .GetMethod("OnWindowClosing", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(shell, [window, closing]);
+
+        Assert.True(closing.Cancel);
+        Assert.Equal(1, app.Dialogs.AskedCount);
+        Assert.Equal(ShellPage.QuickChats, app.Shell.Page);
+    });
+
+    /// <summary>WPF leaves the keyboard on the window when what had it goes away, and nobody can see it there.</summary>
+    [Theory]
+    [InlineData("settings", "Settings")]
+    [InlineData("after a delete", "Add quick chat")]
+    public Task When_what_had_the_keyboard_is_gone_the_page_takes_it(string state, string name) => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync(state);
+        var window = Window.GetWindow(await Layout.ShowAsync(app));
+        var gone = new Button { Visibility = Visibility.Collapsed };
+
+        window.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, gone, window) { RoutedEvent = Keyboard.GotKeyboardFocusEvent });
+
+        var focused = Assert.IsType<UIElement>(FocusManager.GetFocusedElement(window), exactMatch: false);
+        Assert.Equal(name, UIElementAutomationPeer.CreatePeerForElement(focused).GetName());
+    });
+
     [Fact]
     public Task Each_tab_and_its_shortcut_lead_to_its_page() => WpfApp.RunAsync(async () =>
     {
@@ -273,9 +318,14 @@ public sealed partial class MainWindowTests
         await ExpectAsync(ShellPage.QuickChats);
         Assert.True(Tab("Quick chats").IsChecked);
 
+        Assert.Same(app.Shell.AddCommand, Shortcut(Key.N).Command);
+        Assert.Same(app.Shell.SaveCommand, Shortcut(Key.S).Command);
+
         // A shortcut asks the real keyboard whether Ctrl is down, so it can't be pressed here.
-        void Press(Key key) =>
-            window.InputBindings.OfType<KeyBinding>().Single(b => b.Key == key && b.Modifiers == ModifierKeys.Control).Command.Execute(null);
+        void Press(Key key) => Shortcut(key).Command.Execute(null);
+
+        KeyBinding Shortcut(Key key) =>
+            window.InputBindings.OfType<KeyBinding>().Single(b => b.Key == key && b.Modifiers == ModifierKeys.Control);
 
         RadioButton Tab(string name) => Layout.Shown(content).OfType<RadioButton>().Single(t => Equals(t.Content, name));
 

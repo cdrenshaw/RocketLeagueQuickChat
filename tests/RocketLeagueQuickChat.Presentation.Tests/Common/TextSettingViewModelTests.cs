@@ -164,6 +164,45 @@ public sealed class TextSettingViewModelTests : IDisposable
         Assert.Equal([5003], log.EventIds);
     }
 
+    [Fact]
+    public void A_text_typed_while_the_one_before_is_stored_is_left_alone() => UiThread.Run(async () =>
+    {
+        var gate = Hold();
+        setting.Text = "40";
+        setting.CommitCommand.Execute(null);
+        setting.Text = "4";
+        gate.SetResult();
+        await setting.LastChange;
+
+        Assert.Equal("4", setting.Text);
+        Assert.Equal("40", stored);
+    });
+
+    [Fact]
+    public void A_refresh_during_a_commit_leaves_the_box_alone() => UiThread.Run(async () =>
+    {
+        var gate = Hold();
+        setting.Text = "40";
+        setting.CommitCommand.Execute(null);
+        setting.Text = "25";
+        setting.Show("30");
+        Assert.Equal("25", setting.Text);
+        gate.SetResult();
+        await setting.LastChange;
+    });
+
+    [Fact]
+    public async Task After_a_commit_a_refresh_shows_what_is_stored_again()
+    {
+        setting.Text = "40";
+        setting.CommitCommand.Execute(null);
+        await setting.LastChange;
+
+        setting.Show("50");
+
+        Assert.Equal("50", setting.Text);
+    }
+
     private TaskCompletionSource Hold()
     {
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

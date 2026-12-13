@@ -62,7 +62,9 @@ Use a private match or free play.
 
 ## The settings
 
-S4 and S5 need a copy that uses its normal data folder. With another one, **Start with Windows** isn't shown.
+Accept the first-run notice and add a quick chat with a key first: S8 and S9 need both.
+
+S4 and S5 need a copy that uses its normal data folder. With another one, **Start with Windows** isn't shown. Unless it's the installed app, turn **Start with Windows** off again after them, or Windows goes on starting this build.
 
 | # | Do this | Expect |
 |---|---|---|
@@ -70,7 +72,7 @@ S4 and S5 need a copy that uses its normal data folder. With another one, **Star
 | S2 | Change **Wait for chat to open** to 1000, switch to the game without pressing Enter, and press the button | The message comes a second after chat opens. Put it back with **Reset typing**. |
 | S3 | Turn **Fast typing** off, then send a long message | It takes a little longer and is complete |
 | S4 | Turn on **Start with Windows**, sign out, and sign in again | The app is in the tray and no window opens |
-| S5 | Turn the app off in Task Manager's startup list, then go back to Settings | It says so. The app doesn't turn itself on again. |
+| S5 | Turn the app off in Task Manager's startup list, then go back to Settings | It says so, and **Open Startup apps** leads to where you can turn it on again. The app doesn't do that itself. After you turn it on there and come back, Ctrl+1 and Ctrl+2 still work. |
 | S6 | Choose Light, then Dark, then System, and switch Windows between light and dark each time | The window changes only with System |
 | S7 | Open a second program, go back to Settings, open **Game detection**, and choose **Use this window** | The readout names that program, and the header says when it's in front. **Reset game detection** brings the game back. |
 | S8 | Turn **Quick chats on** off and on in the tray menu | The icon turns gray and back, and the window's switch follows |
