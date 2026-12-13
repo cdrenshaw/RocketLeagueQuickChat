@@ -131,8 +131,12 @@ public sealed class GameDetectionViewModelTests
         var detection = app.Page.GameDetection;
         await CommitAsync(detection.ProcessName, "Other.exe");
 
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.SettingsRepository.SaveGate = gate;
         var reset = detection.ResetCommand.ExecuteAsync(null);
+        await app.SettingsRepository.SaveWaiting;
         var commit = CommitAsync(detection.TitlePrefix, "Other");
+        gate.SetResult();
         await reset;
         await commit;
 

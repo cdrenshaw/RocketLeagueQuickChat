@@ -86,6 +86,24 @@ public sealed class AppThemeTests
         return Task.CompletedTask;
     });
 
+    /// <summary>The Theme card promises it, and it's for whoever needs the contrast.</summary>
+    [Theory]
+    [InlineData(Theme.Light)]
+    [InlineData(Theme.Dark)]
+    public Task A_contrast_theme_comes_before_the_players_choice(Theme choice) => WpfApp.RunAsync(() =>
+    {
+        using var theme = new AppTheme(() => true);
+        theme.Use(Theme.System);
+        var ofWindows = ApplicationThemeManager.GetAppTheme();
+        WpfApp.Use(ofWindows == ApplicationTheme.Dark ? ApplicationTheme.Light : ApplicationTheme.Dark);
+
+        theme.Use(choice);
+
+        Assert.Equal(ofWindows, ApplicationThemeManager.GetAppTheme());
+        WpfApp.Use(ApplicationTheme.Light);
+        return Task.CompletedTask;
+    });
+
     /// <summary>
     /// The window hears about each new Windows theme only while the player wants that one. It's a real window that nobody sees,
     /// because WPF-UI can't let go of one that was never loaded.

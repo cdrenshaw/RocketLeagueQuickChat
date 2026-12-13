@@ -201,6 +201,53 @@ public sealed partial class MainWindowTests
         Assert.All(places, c => Assert.True(new Rect(0, 0, window.MinWidth, window.MinHeight).Contains(c.Place), $"{c.Control} {c.Place}"));
     });
 
+    /// <summary>
+    /// Texts too, and in a window as tall as the page: what is scrolled out of sight counts as nowhere, and most of this page is.
+    /// </summary>
+    [Theory]
+    [InlineData("settings")]
+    [InlineData("settings with problems")]
+    public Task Nothing_on_the_settings_page_lies_over_a_control_or_a_text(string state) => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync(state);
+        var content = await Layout.ShowAsync(app);
+        var size = new Size(Window.GetWindow(content).MinWidth, 4000);
+        await Layout.RunAsync(content, size);
+        var page = Layout.Shown(content).OfType<SettingsPage>().Single();
+        var controls = Layout.Shown(page).Where(c => c is ButtonBase { TemplatedParent: not ScrollBar and not Expander } or TextBox).ToList();
+        var texts = Layout.Shown(page).OfType<TextBlock>().Where(t => t.Text.Length > 0 && !controls.Any(c => c.IsAncestorOf(t)));
+        var all = controls.Concat(texts).Cast<FrameworkElement>().ToList();
+        Assert.True(Layout.Place(all[^1], content).Bottom < size.Height);
+
+        // What was folded away slides into its place.
+        for (var patience = 100; patience > 0 && Overlaps().Any(); patience--)
+        {
+            await Task.Delay(50);
+        }
+
+        Assert.Empty(Overlaps());
+
+        IEnumerable<string> Overlaps()
+        {
+            var places = all.ConvertAll(c => Layout.Place(c, content));
+            return from a in Enumerable.Range(0, all.Count)
+                   from b in Enumerable.Range(a + 1, all.Count - a - 1)
+                   where !all[a].IsAncestorOf(all[b]) && !all[b].IsAncestorOf(all[a])
+                   where Rect.Intersect(places[a], places[b]) is { IsEmpty: false, Width: > 1, Height: > 1 }
+                   select $"{all[a]} {places[a]} and {all[b]} {places[b]}";
+        }
+    });
+
+    /// <summary>Buttons on this page can fail too, and that is where it says so.</summary>
+    [Fact]
+    public Task A_message_shows_on_the_settings_page_too() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("settings");
+        app.Notice.ShowProblem("Windows couldn't open the folder.");
+
+        Assert.Contains("Windows couldn't open the folder.", Layout.Texts(await Layout.ShowAsync(app)));
+    });
+
     /// <summary>The order things are written in is the order Tab goes through them.</summary>
     [Theory]
     [InlineData("editing", "Quick chats on|Quick chats|Settings|Add quick chat|More|F13, All chat, GG go!, on|No key, All chat, Nice shot!, on|Key: F13|Remove the key|All chat|Team chat|Party chat|Message|Save|Cancel|Delete|Activity")]

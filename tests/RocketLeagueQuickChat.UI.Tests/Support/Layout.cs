@@ -12,7 +12,7 @@ namespace RocketLeagueQuickChat.UI.Tests.Support;
 /// <summary>Lays the real window out without ever showing it. On the UI thread.</summary>
 internal static class Layout
 {
-    public static async Task<FrameworkElement> ShowAsync(Harness app)
+    public static async Task<FrameworkElement> ShowAsync(Harness app, bool opensFolds = true)
     {
         // The app knows every window that was ever made until it's closed, and gives each of them every new theme.
         foreach (var old in System.Windows.Application.Current.Windows.OfType<Window>().ToList())
@@ -26,7 +26,7 @@ internal static class Layout
 
         // What's folded away is part of the window too.
         var folded = Shown(content).OfType<Expander>().ToList();
-        if (folded.Count > 0)
+        if (opensFolds && folded.Count > 0)
         {
             folded.ForEach(expander => expander.IsExpanded = true);
             await RunAsync(content);

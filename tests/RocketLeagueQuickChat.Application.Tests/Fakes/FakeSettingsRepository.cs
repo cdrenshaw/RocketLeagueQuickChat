@@ -10,6 +10,7 @@ namespace RocketLeagueQuickChat.Application.Tests.Fakes;
 internal sealed class FakeSettingsRepository : ISettingsRepository
 {
     private readonly Lock sync = new();
+    private readonly TaskCompletionSource saveWaiting = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private AppSettings stored = AppSettings.Default;
     private Exception? failNext;
     private int saveCount;
@@ -45,6 +46,9 @@ internal sealed class FakeSettingsRepository : ISettingsRepository
     /// <summary>While set, a save waits for it: a slow disk.</summary>
     public TaskCompletionSource? SaveGate { get; set; }
 
+    /// <summary>Done once a save waits for <see cref="SaveGate"/>. Whatever is stored after that comes after that save.</summary>
+    public Task SaveWaiting => saveWaiting.Task;
+
     public void FailNext(Exception exception)
     {
         lock (sync)
@@ -70,6 +74,7 @@ internal sealed class FakeSettingsRepository : ISettingsRepository
         ThrowIfFailing();
         if (SaveGate is { } gate)
         {
+            _ = saveWaiting.TrySetResult();
             await gate.Task;
         }
 

@@ -79,11 +79,17 @@ public sealed class AppIconTests
 
         // The letters are still there, and the dot is as big as they are wide.
         Assert.Contains(dot, IsBlue);
-        Assert.InRange(dot.Count(p => p is { R: > 240, G: > 160 and < 200, B: < 30, A: 255 }), 25, 45);
+        Assert.InRange(dot.Count(IsAmber), 25, 45);
         Assert.DoesNotContain(usual, p => p is { R: > 200, B: < 60, A: > 100 });
+
+        // At the lower right, where it covers the least of them.
+        var size = (int)Math.Sqrt(dot.Count);
+        var places = Enumerable.Range(0, dot.Count).Where(i => IsAmber(dot[i])).Select(i => (X: i % size, Y: i / size));
+        Assert.All(places, p => Assert.True(p.X >= size / 2 && p.Y >= size / 2, p.ToString()));
         return Task.CompletedTask;
 
         static bool IsBlue(System.Drawing.Color p) => p is { R: < 80, G: > 100, B: > 200, A: 255 };
+        static bool IsAmber(System.Drawing.Color p) => p is { R: > 240, G: > 160 and < 200, B: < 30, A: 255 };
     });
 
     /// <summary>More than Windows offers, so only a title bar is asked: the tray's class can't read the biggest image.</summary>

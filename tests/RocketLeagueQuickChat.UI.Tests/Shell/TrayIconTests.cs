@@ -127,32 +127,29 @@ public sealed class TrayIconTests
     public Task A_change_that_Windows_refuses_is_sent_again() => WpfApp.RunAsync(async () =>
     {
         List<(nint Image, string Text)> sent = [];
-        var isBusy = false;
+        var refusals = 0;
         TaskbarIcon? created = null;
         await UsingAsync(icon => created = icon, Change, async (tray, app) =>
         {
             Report(app, ArmingVerdict.GameNotInFront);
-            isBusy = true;
+            sent.Clear();
+            refusals = 5;
 
             Report(app, ArmingVerdict.SwitchedOff);
+            Assert.Equal(2, sent.Count);
             var last = sent[^1];
             Assert.Equal("RL Quick Chat: Paused", last.Text);
             Assert.Equal(last, (created!.TrayIcon.Icon, created.TrayIcon.ToolTip));
 
-            sent.Clear();
-            await UntilAsync(() => sent.Count >= 3);
-            isBusy = false;
-            var sofar = sent.Count;
-            await UntilAsync(() => sent.Count > sofar);
-
-            Assert.Equal(sofar + 1, sent.Count);
-            Assert.Equal(last, Assert.Single(sent.Distinct()));
+            await UntilAsync(() => sent.Count >= 6);
+            Assert.Equal(6, sent.Count);
+            Assert.Equal(last, Assert.Single(sent.Skip(1).Distinct()));
         });
 
         bool Change(TaskbarIcon icon, nint image, string text)
         {
             sent.Add((image, text));
-            return !isBusy;
+            return refusals-- <= 0;
         }
     });
 
@@ -181,18 +178,45 @@ public sealed class TrayIconTests
 
     /// <summary>Each is a handle that Windows has only so many of.</summary>
     [Fact]
-    public Task An_image_is_freed_once_there_is_another() => WpfApp.RunAsync(() => UsingAsync(_ => { }, (tray, app) =>
+    public Task An_image_is_freed_once_it_isnt_shown_any_more() => WpfApp.RunAsync(() => UsingAsync(_ => { }, (tray, app) =>
     {
         var field = typeof(TrayIcon).GetField("image", BindingFlags.Instance | BindingFlags.NonPublic)!;
         var first = (Icon)field.GetValue(tray)!;
         Assert.NotEqual(0, first.Handle);
 
         Report(app, ArmingVerdict.SwitchedOff);
-
         _ = Assert.Throws<ObjectDisposedException>(() => first.Handle);
-        Assert.NotEqual(0, ((Icon)field.GetValue(tray)!).Handle);
+        var second = (Icon)field.GetValue(tray)!;
+        Assert.NotEqual(0, second.Handle);
+
+        tray.Dispose();
+        _ = Assert.Throws<ObjectDisposedException>(() => second.Handle);
         return Task.CompletedTask;
     }));
+
+    /// <summary>The player may have turned quick chats off last time. Nothing changes after the start, so the first image says it.</summary>
+    [Fact]
+    public Task The_icon_starts_with_the_look_and_the_text_of_the_state() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG", TestChats.F13));
+        Report(app, ArmingVerdict.SwitchedOff);
+        TaskbarIcon? created = null;
+        using var theme = new AppTheme(() => false);
+        using var tray = new TrayIcon(theme, new QueuedDispatcher(), NullLogger<TrayIcon>.Instance, icon => created = icon, Change, TimeSpan.FromMinutes(1));
+
+        tray.Show(app.Shell);
+
+        using var first = Icon.FromHandle(created!.TrayIcon.Icon);
+        using var image = first.ToBitmap();
+        Assert.All(
+            Enumerable.Range(0, image.Width * image.Height).Select(i => image.GetPixel(i % image.Width, i / image.Width)),
+            p => Assert.True(p.R == p.G && p.G == p.B, p.ToString()));
+        Assert.Equal("RL Quick Chat: Paused", created.TrayIcon.ToolTip);
+
+        Report(app, ArmingVerdict.Armed);
+        Assert.Equal(app.Status.TrayText, created.TrayIcon.ToolTip);
+        Assert.NotEqual("RL Quick Chat: Paused", created.TrayIcon.ToolTip);
+    });
 
     /// <summary>Until there is a window, nothing else hears about another Windows theme.</summary>
     [Fact]
@@ -251,14 +275,7 @@ public sealed class TrayIconTests
     }
 
     private static Task UsingAsync(Action<TaskbarIcon> create, Func<TrayIcon, Harness, Task> test) =>
-        UsingAsync(
-            create,
-            (icon, image, text) =>
-            {
-                icon.TrayIcon.UpdateToolTip(text);
-                return icon.TrayIcon.UpdateIcon(image);
-            },
-            test);
+        UsingAsync(create, Change, test);
 
     private static async Task UsingAsync(Action<TaskbarIcon> create, Func<TaskbarIcon, nint, string, bool> change, Func<TrayIcon, Harness, Task> test)
     {
@@ -267,6 +284,13 @@ public sealed class TrayIconTests
         using var tray = new TrayIcon(theme, new QueuedDispatcher(), NullLogger<TrayIcon>.Instance, create, change, TimeSpan.FromMilliseconds(1));
         tray.Show(app.Shell);
         await test(tray, app);
+    }
+
+    /// <summary>An icon that was never created only remembers them.</summary>
+    private static bool Change(TaskbarIcon icon, nint image, string text)
+    {
+        icon.TrayIcon.UpdateToolTip(text);
+        return icon.TrayIcon.UpdateIcon(image);
     }
 
     /// <summary>And then a little longer, for what shouldn't happen.</summary>

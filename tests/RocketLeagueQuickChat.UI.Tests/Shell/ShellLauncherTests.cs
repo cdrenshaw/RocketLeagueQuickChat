@@ -20,4 +20,18 @@ public sealed class ShellLauncherTests
         Assert.Equal($"Windows couldn't open {missing}.", refusal.Message);
         Assert.DoesNotContain("missing", Assert.Single(log.Entries).Message, StringComparison.Ordinal);
     }
+
+    /// <summary>Without the shell, Windows takes everything for a program.</summary>
+    [Fact]
+    public void A_folder_a_file_and_an_address_are_opened_the_way_a_double_click_does()
+    {
+        using var folder = new TempFolder();
+        _ = Directory.CreateDirectory(folder.Path);
+        var file = Path.Combine(folder.Path, "notes.txt");
+
+        var asked = new[] { folder.Path, file, "https://example.com/" }.Select(ShellLauncher.StartInfoFor).ToList();
+
+        Assert.All(asked, info => Assert.True(info.UseShellExecute));
+        Assert.Equal([folder.Path + Path.DirectorySeparatorChar, file, "https://example.com/"], asked.Select(info => info.FileName));
+    }
 }

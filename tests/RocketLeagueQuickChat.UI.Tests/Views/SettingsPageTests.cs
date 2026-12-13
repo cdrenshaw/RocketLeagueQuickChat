@@ -110,7 +110,64 @@ public sealed class SettingsPageTests
                 ["Window title starts with"] = page.GameDetection.TitlePrefix,
             },
             boxes);
-        Assert.All((await ShownAsync(app)).OfType<SettingBox>(), b => Assert.False(b.ClearButtonEnabled));
+        Assert.All((await ShownAsync(app)).OfType<SettingBox>(), b => Assert.False(b.ClearButtonEnabled || SpellCheck.GetIsEnabled(b)));
+    });
+
+    /// <summary>What a setting is for stands under its name, and a screen reader says it after the control's name.</summary>
+    [Fact]
+    public Task Each_caption_is_shown_and_said() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("settings");
+
+        var cards = (await ShownAsync(app)).OfType<SettingCard>().Where(c => !string.IsNullOrEmpty(c.Caption)).ToList();
+
+        Assert.Equal(
+            ["Start with Windows", "Theme", "Listen in every app", "Wait for chat to open", "Pause in long messages", "Fast typing", "Window title starts with"],
+            cards.Select(c => c.Title));
+        Assert.All(cards, card =>
+        {
+            Assert.Contains(card.Caption!, Layout.Texts(card));
+            var controls = Layout.Shown(card).Where(c => c is ToggleButton or SettingBox).ToList();
+            Assert.NotEmpty(controls);
+            Assert.All(controls, c => Assert.Equal(card.Caption, AutomationProperties.GetHelpText(c)));
+        });
+    });
+
+    [Fact]
+    public Task It_says_what_the_game_needs_and_who_made_the_app() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("settings");
+
+        var texts = (await ShownAsync(app)).OfType<TextBlock>().Select(t => t.Text).ToList();
+
+        Assert.Contains("In Rocket League's chat settings, Match Chat must allow at least friends and teammates.", texts);
+        Assert.Contains("These must be the keys that open each chat in the game. You'll find them in Rocket League's settings, under Controls.", texts);
+        Assert.Contains("Unofficial. Not affiliated with Psyonix or Epic Games.", texts);
+    });
+
+    [Fact]
+    public Task What_few_players_need_is_folded_away() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("settings");
+
+        var folds = Layout.Shown(await Layout.ShowAsync(app, opensFolds: false)).OfType<Expander>().ToList();
+
+        Assert.Equal(["Game detection", "What this app does and doesn't do"], folds.Select(f => f.Header));
+        Assert.All(folds, f => Assert.False(f.IsExpanded));
+    });
+
+    [Fact]
+    public Task Without_a_last_window_there_is_only_the_hint() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await Harness.StartAsync(TestChats.Chat("GG", TestChats.F13));
+        app.Shell.ShowSettingsCommand.Execute(null);
+
+        var shown = await ShownAsync(app);
+
+        var texts = shown.OfType<TextBlock>().Select(t => t.Text).ToList();
+        Assert.Contains("Switch to Rocket League, then come back here.", texts);
+        Assert.DoesNotContain(texts, t => t.StartsWith("Program: ", StringComparison.Ordinal) || t.StartsWith("Window class: ", StringComparison.Ordinal));
+        Assert.DoesNotContain(shown.OfType<ButtonBase>(), b => Equals(b.Content, "Use this window"));
     });
 
     /// <summary>The player switches to the game and back to see whether it's recognized.</summary>

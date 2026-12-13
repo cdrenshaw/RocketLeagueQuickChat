@@ -96,8 +96,12 @@ public sealed class TypingSettingsViewModelTests
         var typing = app.Page.Typing;
         await CommitAsync(typing.ChatOpenWait, "40");
 
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        app.SettingsRepository.SaveGate = gate;
         var reset = typing.ResetCommand.ExecuteAsync(null);
+        await app.SettingsRepository.SaveWaiting;
         var commit = CommitAsync(typing.BatchPause, "50");
+        gate.SetResult();
         await reset;
         await commit;
 
