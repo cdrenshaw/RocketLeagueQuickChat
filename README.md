@@ -4,9 +4,37 @@ RL Quick Chat types your own quick chat messages into Rocket League when you pre
 
 Many controllers come with software that maps a controller button to a keyboard key. Bind that key to a message in RL Quick Chat. Pressing the button while Rocket League is in front then opens the chat channel you picked (all, team or party), types the message in a fraction of a second, and sends it.
 
-> **Status:** early development. There is no release yet.
+> **Status:** early versions. Please [report](https://github.com/cdrenshaw/RocketLeagueQuickChat/issues) what doesn't work.
 
 Unofficial; not affiliated with Psyonix or Epic Games.
+
+## Install
+
+You need Windows 10 or 11 (64-bit), and controller software that can map a button to a keyboard key.
+
+1. Download `RocketLeagueQuickChat-win-Setup.exe` from the [newest release](https://github.com/cdrenshaw/RocketLeagueQuickChat/releases) and run it. It installs the app for you alone and needs no administrator rights.
+2. In your controller's software, map a button to a keyboard key. F13 to F24 are best, if it offers them.
+3. In RL Quick Chat, choose **Add quick chat**, press that button, and type the message.
+
+Closing the window leaves the app in the tray, where it keeps working while you play.
+
+**Windows may say that it doesn't recognize the app,** because few people have downloaded it yet. Check that the publisher it shows isn't "Unknown publisher", then choose **More info → Run anyway**.
+
+**Updates:** the app looks for a new version on GitHub when it starts, and downloads it. It's installed when you choose **Restart to update**, or the next time the app starts. You can turn the check off under **Settings → Updates**.
+
+**Without installing:** unpack `RocketLeagueQuickChat-win-Portable.zip` into a folder of your own and start `RL Quick Chat.exe`. It updates itself the same way, and keeps your quick chats in `%APPDATA%\RocketLeagueQuickChat` too. To remove it, turn off **Start with Windows**, exit the app and delete the folder.
+
+**Uninstall** it under Windows' **Settings → Apps**. Your quick chats stay in `%APPDATA%\RocketLeagueQuickChat`; delete that folder too if you don't want them any more.
+
+## Is this safe, and is it allowed?
+
+- **What it does:** it listens for the keys you choose, checks which window is in front, and types through standard Windows input.
+- **What it doesn't do:** it doesn't open or read the game's process, inject code, use drivers or overlays, run as administrator, or collect data. The only network call is the update check on GitHub.
+- **What the game can see:** Windows marks every key this app presses as synthetic, and the game and Easy Anti-Cheat can see that.
+- **What the signature means:** it shows who published this app. It is not approval from Epic, Psyonix or Easy Anti-Cheat.
+- **The rules:** Psyonix has said gameplay macros break the Code of Conduct. This app only types chat messages, but there is no official ruling on chat macros. **Use it at your own risk.**
+
+The app says the same before you first use it. All of its code is here, and [ADR 0005](docs/adr/0005-input-engine.md) describes exactly how it types.
 
 ## Chat keys
 
@@ -51,7 +79,7 @@ dotnet build RocketLeagueQuickChat.slnx -c Release
 dotnet test --solution RocketLeagueQuickChat.slnx --no-build -c Release
 ```
 
-The design decisions are in [docs/adr](docs/adr/README.md).
+The design decisions are in [docs/adr](docs/adr/README.md), and [docs/releasing](docs/releasing/README.md) says how a release is made.
 
 ## License
 

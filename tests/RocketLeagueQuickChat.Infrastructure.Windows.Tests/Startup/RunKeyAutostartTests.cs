@@ -69,6 +69,27 @@ public sealed class RunKeyAutostartTests : IDisposable
         Assert.Null(Registry.CurrentUser.OpenSubKey(RunPath));
     }
 
+    [Fact]
+    public void Uninstalling_takes_the_programs_own_entry_away()
+    {
+        autostart.Enable();
+
+        autostart.RemoveForThisProgram();
+        autostart.RemoveForThisProgram();
+
+        Assert.Null(RunValue);
+    }
+
+    [Fact]
+    public void Uninstalling_leaves_the_entry_of_a_copy_somewhere_else()
+    {
+        new RunKeyAutostart(@"D:\Portable\current\RLQC.exe", RunPath, ApprovedPath).Enable();
+
+        autostart.RemoveForThisProgram();
+
+        Assert.Equal(@"""D:\Portable\current\RLQC.exe"" --tray", RunValue);
+    }
+
     // The first byte is what Task Manager writes: 2 or 6 for on, 3 or 7 for off.
     [Theory]
     [InlineData(2, AutostartState.On)]

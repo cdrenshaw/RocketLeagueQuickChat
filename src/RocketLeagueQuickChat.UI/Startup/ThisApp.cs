@@ -10,14 +10,18 @@ internal static class ThisApp
     internal const string LicenseFileName = "LICENSE.txt";
     internal const string NoticesFileName = "THIRD-PARTY-NOTICES.txt";
 
+    // Not the entry assembly: in a test that's the test's own.
+    private static readonly Assembly Program = typeof(Program).Assembly;
+
+    /// <summary>The SDK puts the commit after a plus sign, in 40 characters.</summary>
+    public static string Version { get; } =
+        Program.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+
     public static AppInfo Describe(DataFolder data)
     {
-        // Not the entry assembly: in a test that's the test's own.
-        var program = typeof(Program).Assembly;
-        var version = program.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
-        var repository = program.GetCustomAttributes<AssemblyMetadataAttribute>().Single(a => a.Key == "RepositoryUrl").Value!;
+        var repository = Program.GetCustomAttributes<AssemblyMetadataAttribute>().Single(a => a.Key == "RepositoryUrl").Value!;
         return new AppInfo(
-            WithoutCommit(version),
+            Version,
             data.Paths.DataFolder,
             data.Paths.LogsFolder,
             Path.Combine(AppContext.BaseDirectory, LicenseFileName),
@@ -25,7 +29,4 @@ internal static class ThisApp
             repository,
             data.IsOverridden);
     }
-
-    /// <summary>The SDK puts the commit after a plus sign, in 40 characters.</summary>
-    private static string WithoutCommit(string version) => version.Split('+')[0];
 }

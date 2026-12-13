@@ -26,6 +26,7 @@
         <PackageReference Include="H.NotifyIcon.Wpf" />
         <!-- The path is for its notices, below. -->
         <PackageReference Include="Microsoft.Extensions.Hosting" GeneratePathProperty="true" />
+        <PackageReference Include="Velopack" />
         <PackageReference Include="WPF-UI" />
     </ItemGroup>
 

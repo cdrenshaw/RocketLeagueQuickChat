@@ -88,3 +88,26 @@ S4 and S5 need a copy that uses its normal data folder. With another one, **Star
 | S9 | Turn **Listen in every app** on and off in Settings, with a double-click too | The card says what it means while it's on, nothing above it moves, and the Party key stays |
 | S10 | Look at the tray icon on a light and a dark taskbar with quick chats on, off, and with **Listen in every app** on | You can tell the three apart |
 | S11 | Under **Data**, click **Data** and **Log**. Under **About**, click **GitHub**, **License** and **Third-party notices** | Each opens what it says |
+
+## The installed app
+
+Do these with the installer from the draft release, downloaded with a browser, on a PC or a Windows account that doesn't have the app. [docs/releasing](../releasing/README.md) says where this and the next part fit.
+
+| # | Do this | Expect |
+|---|---|---|
+| I1 | Right-click the installer and look under **Properties → Digital Signatures** | A signature with the publisher's name and a timestamp |
+| I2 | Run it | If Windows warns, it names the publisher. Nothing asks for an administrator. The app opens. |
+| I3 | Look for the app in the Start menu and in Windows' list of installed apps | It's in both, with its icon |
+| I4 | Do C1, C2 and C6 | The same as there |
+| I5 | Turn **Start with Windows** on, leave the app open, and uninstall it in Windows' list of installed apps | The app closes. Its folder, its shortcut and its entry in Task Manager's startup list are gone. Your quick chats are there again when you install it once more. |
+
+## An update
+
+These need a published version and an older one, so the first release has none of them. Install the older version first, and again before U3 and U4.
+
+| # | Do this | Expect |
+|---|---|---|
+| U1 | Start the older version, wait two minutes, and open **Settings → Updates** | It says that the new version is ready. **Restart to update** is there and in the tray menu. |
+| U2 | Choose **Restart to update**, with Rocket League open | The new version opens within seconds, with your quick chats. The game isn't affected. |
+| U3 | Turn **Start with Windows** on, wait until the update is ready again, and restart the PC | The new version is in the tray, and no window opens |
+| U4 | With an update ready, choose **Exit**, and start the app right away | It opens as the new version |

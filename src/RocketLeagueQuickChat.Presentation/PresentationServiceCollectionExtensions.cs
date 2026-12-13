@@ -33,6 +33,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<ChatKeysViewModel>();
         services.AddSingleton<TypingSettingsViewModel>();
         services.AddSingleton<GameDetectionViewModel>();
+        services.AddSingleton<UpdatesViewModel>();
         services.AddSingleton<AboutViewModel>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<CloseNotice>();

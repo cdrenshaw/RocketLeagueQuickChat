@@ -5,10 +5,12 @@ using RocketLeagueQuickChat.Application.Chats;
 using RocketLeagueQuickChat.Application.Configuration;
 using RocketLeagueQuickChat.Application.Exchange;
 using RocketLeagueQuickChat.Application.Settings;
+using RocketLeagueQuickChat.Application.Updates;
 using RocketLeagueQuickChat.Infrastructure.Exchange;
 using RocketLeagueQuickChat.Infrastructure.Logging;
 using RocketLeagueQuickChat.Infrastructure.Persistence;
 using RocketLeagueQuickChat.Infrastructure.Tests.Support;
+using RocketLeagueQuickChat.Infrastructure.Updates;
 
 namespace RocketLeagueQuickChat.Infrastructure.Tests;
 
@@ -21,13 +23,14 @@ public sealed class RegistrationTests
         var paths = new AppPaths(folder.Path);
         using var services = new ServiceCollection()
             .AddSingleton(typeof(ILogger<>), typeof(ListLogger<>))
-            .AddInfrastructure(paths)
+            .AddInfrastructure(paths, "https://github.com/owner/repository")
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
         Assert.IsType<EfDatabaseInitializer>(services.GetRequiredService<IDatabaseInitializer>());
         Assert.IsType<EfQuickChatRepository>(services.GetRequiredService<IQuickChatRepository>());
         Assert.IsType<EfSettingsRepository>(services.GetRequiredService<ISettingsRepository>());
         Assert.IsType<JsonQuickChatExchange>(services.GetRequiredService<IQuickChatExchange>());
+        Assert.IsType<VelopackUpdateService>(services.GetRequiredService<IUpdateService>());
         Assert.Same(paths, services.GetRequiredService<AppPaths>());
     }
 
@@ -36,7 +39,7 @@ public sealed class RegistrationTests
     {
         using var folder = new TempFolder();
 
-        var services = new ServiceCollection().AddInfrastructure(new AppPaths(folder.Path));
+        var services = new ServiceCollection().AddInfrastructure(new AppPaths(folder.Path), "https://github.com/owner/repository");
 
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(ILoggerProvider));
     }
@@ -66,7 +69,7 @@ public sealed class RegistrationTests
         var services = new ServiceCollection()
             .AddSingleton<TimeProvider>(time)
             .AddLogging(b => b.AddFilter("Microsoft", LogLevel.Warning).AddFileLog(paths))
-            .AddInfrastructure(paths)
+            .AddInfrastructure(paths, "https://github.com/owner/repository")
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
         await using (services)
         {

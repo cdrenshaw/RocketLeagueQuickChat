@@ -87,4 +87,5 @@ Any change to these principles needs an ADR first.
 - `main` is protected. Work on a branch in its own worktree under `.claude/worktrees/`, where the directory mirrors the branch name (`feat/domain` → `feat-domain`).
 - Stacked pull requests use `gh stack`.
 - CI runs on every pull request, whatever its base.
-- Release by pushing a `v<major>.<minor>.<patch>` tag; only repository admins can. Releases are immutable once published. To fix one, release a new patch version; never re-tag.
+- Release by pushing a `v<major>.<minor>.<patch>` tag, with `-rc.<n>` for a candidate; only repository admins can. The run ends with a draft, which a person tries and publishes ([docs/releasing](docs/releasing/README.md)). Releases are immutable once published. To fix one, release a new patch version; never re-tag.
+- The release's work is in `.github/scripts`, which CI also runs on every pull request, without signing. Test a change to them locally first. `check-install.ps1` installs the app on the PC it runs on, so ask first.

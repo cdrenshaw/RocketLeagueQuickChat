@@ -18,6 +18,7 @@ public sealed class SettingsViewModel : IDisposable
         TypingSettingsViewModel typing,
         GameDetectionViewModel gameDetection,
         ExchangeViewModel exchange,
+        UpdatesViewModel updates,
         AboutViewModel about)
     {
         ArgumentNullException.ThrowIfNull(overview);
@@ -30,6 +31,7 @@ public sealed class SettingsViewModel : IDisposable
         Typing = typing;
         GameDetection = gameDetection;
         Exchange = exchange;
+        Updates = updates;
         About = about;
         overview.Changed += OnOverviewChanged;
         Refresh();
@@ -51,6 +53,8 @@ public sealed class SettingsViewModel : IDisposable
 
     public ExchangeViewModel Exchange { get; }
 
+    public UpdatesViewModel Updates { get; }
+
     public AboutViewModel About { get; }
 
     public void Dispose() => overview.Changed -= OnOverviewChanged;
@@ -64,5 +68,6 @@ public sealed class SettingsViewModel : IDisposable
         ChatKeys.Show(snapshot);
         Typing.Show(snapshot.Settings.Typing);
         GameDetection.Show(snapshot.Settings.GameDetection);
+        Updates.Show(snapshot.Settings);
     }
 }

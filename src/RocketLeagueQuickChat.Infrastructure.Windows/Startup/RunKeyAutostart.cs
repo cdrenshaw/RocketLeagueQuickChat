@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using RocketLeagueQuickChat.Application;
 using RocketLeagueQuickChat.Application.Autostart;
 
 namespace RocketLeagueQuickChat.Infrastructure.Windows.Startup;
@@ -31,7 +32,7 @@ public sealed class RunKeyAutostart : IAutostart
     internal RunKeyAutostart(string executablePath, string runPath, string approvedPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
-        command = $"\"{executablePath}\" --tray";
+        command = $"\"{executablePath}\" {StartArguments.Tray}";
         this.runPath = runPath;
         this.approvedPath = approvedPath;
     }
@@ -67,6 +68,18 @@ public sealed class RunKeyAutostart : IAutostart
     {
         using var run = Registry.CurrentUser.OpenSubKey(runPath, writable: true);
         run?.DeleteValue(ValueName, throwOnMissingValue: false);
+    }
+
+    /// <summary>
+    /// For the uninstaller: turns it off if it starts this very program. A copy somewhere else keeps its entry.
+    /// </summary>
+    public void RemoveForThisProgram()
+    {
+        using var run = Registry.CurrentUser.OpenSubKey(runPath, writable: true);
+        if (run?.GetValue(ValueName) is string existing && string.Equals(existing, command, StringComparison.OrdinalIgnoreCase))
+        {
+            run.DeleteValue(ValueName, throwOnMissingValue: false);
+        }
     }
 
     public void RefreshIfPresent()

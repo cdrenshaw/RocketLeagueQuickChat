@@ -11,6 +11,7 @@ using RocketLeagueQuickChat.Application.Exchange;
 using RocketLeagueQuickChat.Application.Input;
 using RocketLeagueQuickChat.Application.Settings;
 using RocketLeagueQuickChat.Application.Typing;
+using RocketLeagueQuickChat.Application.Updates;
 using RocketLeagueQuickChat.Infrastructure;
 using RocketLeagueQuickChat.Infrastructure.Logging;
 using RocketLeagueQuickChat.Infrastructure.Windows;
@@ -51,13 +52,14 @@ internal static class AppHost
             // It would log a failed start with the exception's text, which may hold a quick chat's label.
             .AddFilter("Microsoft.Extensions.Hosting", LogLevel.None);
 
+        var app = ThisApp.Describe(data);
         AddApplication(builder.Services);
         _ = builder.Services
             .AddSingleton(TimeProvider.System)
-            .AddInfrastructure(data.Paths)
+            .AddInfrastructure(data.Paths, app.RepositoryUrl)
             .AddInfrastructureWindows(programPath)
             .AddPresentation();
-        AddUi(builder.Services, data, dispatcher);
+        AddUi(builder.Services, data, app, dispatcher);
         return builder.Build();
     }
 
@@ -72,9 +74,10 @@ internal static class AppHost
         .AddSingleton<QuickChatService>()
         .AddSingleton<ExchangeService>()
         .AddSingleton<SettingsService>()
-        .AddSingleton<AutostartService>();
+        .AddSingleton<AutostartService>()
+        .AddSingleton<UpdateCoordinator>();
 
-    private static void AddUi(IServiceCollection services, DataFolder data, Dispatcher dispatcher)
+    private static void AddUi(IServiceCollection services, DataFolder data, AppInfo app, Dispatcher dispatcher)
     {
         // The last registration wins over the host's own.
         _ = services
@@ -82,7 +85,7 @@ internal static class AppHost
             .AddSingleton<StartupSequence>()
             .AddHostedService(provider => provider.GetRequiredService<StartupSequence>())
             .AddSingleton(data)
-            .AddSingleton(ThisApp.Describe(data))
+            .AddSingleton(app)
             .AddSingleton<IUiDispatcher>(new WpfUiDispatcher(dispatcher))
             .AddSingleton<AppShell>()
             .AddSingleton<IAppShell>(provider => provider.GetRequiredService<AppShell>())

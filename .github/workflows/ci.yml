@@ -36,3 +36,36 @@ jobs:
             # Tests that press keys or need a desktop session skip here: RLQC_DESKTOP_TESTS isn't set in CI.
             - name: Test
               run: dotnet test --solution RocketLeagueQuickChat.slnx --no-build -c Release
+
+    # What a release does, but without signing, so that a tag meets no surprises (docs/releasing).
+    package:
+        runs-on: windows-2025
+        timeout-minutes: 20
+        defaults:
+            run:
+                shell: pwsh
+        env:
+            VERSION: 0.0.1-ci
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+              with:
+                  global-json-file: global.json
+
+            - name: Restore tools
+              run: dotnet tool restore
+
+            - name: Build the app
+              run: ./.github/scripts/publish.ps1 -Version $env:VERSION -Output publish/app
+
+            - name: Pack
+              run: ./.github/scripts/pack.ps1 -Version $env:VERSION -App publish/app -Output publish/packages
+
+            - name: Check the packages
+              run: ./.github/scripts/check-package.ps1 -Version $env:VERSION -Packages publish/packages -AllowUnsigned
+
+            - name: Install, check and uninstall
+              run: ./.github/scripts/check-install.ps1 -Version $env:VERSION -Setup publish/packages/RocketLeagueQuickChat-win-Setup.exe -AllowUnsigned

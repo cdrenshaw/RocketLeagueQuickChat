@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using RocketLeagueQuickChat.Application;
 using RocketLeagueQuickChat.Application.Autostart;
 using RocketLeagueQuickChat.Application.Configuration;
+using RocketLeagueQuickChat.Application.Updates;
 using RocketLeagueQuickChat.Infrastructure.Windows.Startup;
 using RocketLeagueQuickChat.Presentation.Common;
 using RocketLeagueQuickChat.Presentation.Shell;
@@ -31,9 +32,17 @@ internal sealed class AppLifetime(App app, IHost host, StartOptions options) : I
     private Task starting = Task.CompletedTask;
     private bool hasStarted;
     private bool hasFailed;
+    private string? startProblem;
 
-    /// <summary>Why the app couldn't start, for the player, or null.</summary>
-    public string? Problem { get; private set; }
+    /// <summary>Why the app couldn't start, or what went wrong on its way out, for the player. Or null.</summary>
+    public string? Problem => startProblem ?? shell.Problem;
+
+    /// <summary>
+    /// Before anything starts: whether the updater was given a waiting update, so that the new version starts in place of this
+    /// one. When an install failed, the updater starts the old version again, and that one goes on instead of trying forever.
+    /// </summary>
+    public static bool GivesWayToUpdate(StartOptions options, UpdateCoordinator updates) =>
+        !options.IsAfterUpdate && updates.TryInstallAtStart(options.StartInTray);
 
     /// <summary>Runs until the app ends, and returns its exit code.</summary>
     public int Run()
@@ -103,6 +112,7 @@ internal sealed class AppLifetime(App app, IHost host, StartOptions options) : I
             shell.Open(showWindow: !options.StartInTray);
             _ = viewModel.RefreshAsync();
             _ = RefreshAutostartAsync(services.GetRequiredService<DataFolder>(), services.GetRequiredService<AutostartService>());
+            services.GetRequiredService<UpdateCoordinator>().Start();
 
             var elapsedMs = watch.ElapsedMilliseconds;
             UiLog.Started(logger, elapsedMs);
@@ -129,7 +139,7 @@ internal sealed class AppLifetime(App app, IHost host, StartOptions options) : I
         }
 
         hasFailed = true;
-        Problem = exception is UserFacingException ? exception.Message : CouldNotStartMessage;
+        startProblem = exception is UserFacingException ? exception.Message : CouldNotStartMessage;
         if (exception is not UserFacingException)
         {
             UiLog.StartFailed(logger, exception);

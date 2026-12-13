@@ -276,7 +276,7 @@ public sealed partial class MainWindowTests
     [InlineData("editing", "Quick chats on|Quick chats|Settings|Add quick chat|More|F13, All chat, GG go!, on|No key, All chat, Nice shot!, on|Key: F13|Remove the key|All chat|Team chat|Party chat|Message|Save|Cancel|Delete|Activity")]
     [InlineData("empty", "Quick chats on|Quick chats|Settings|Add quick chat|More|Start with two examples|Activity")]
     [InlineData("after a delete", "Quick chats on|Quick chats|Settings|Add quick chat|More|No key, All chat, Nice shot!, on|Undo|Close, and don't undo|Activity")]
-    [InlineData("settings", "Quick chats on|Quick chats|Settings|More|Start with Windows|Theme: System|Theme: Light|Theme: Dark|All chat key: T|Reset All chat key|Team chat key: Y|Reset Team chat key|Party chat key: No key|Reset Party chat key|Listen in every app|Wait for chat to open, in milliseconds|Pause in long messages, in milliseconds|Fast typing|Reset typing|Game detection|Program name|Window title starts with|Use this window|Reset game detection|Import…|Export…|Open data folder|Open log folder|GitHub|License|Third-party notices|What this app does and doesn't do|Activity")]
+    [InlineData("settings", "Quick chats on|Quick chats|Settings|More|Start with Windows|Theme: System|Theme: Light|Theme: Dark|All chat key: T|Reset All chat key|Team chat key: Y|Reset Team chat key|Party chat key: No key|Reset Party chat key|Listen in every app|Wait for chat to open, in milliseconds|Pause in long messages, in milliseconds|Fast typing|Reset typing|Game detection|Program name|Window title starts with|Use this window|Reset game detection|Import…|Export…|Open data folder|Open log folder|Check now|Check automatically|GitHub|License|Third-party notices|What this app does and doesn't do|Activity")]
     public Task Tab_goes_from_top_to_bottom(string state, string order) => WpfApp.RunAsync(async () =>
     {
         using var app = await WindowStates.StartAsync(state);
@@ -339,7 +339,7 @@ public sealed partial class MainWindowTests
         using var theme = new AppTheme(() => false);
         using var tray = new TrayIcon(theme, app.Ui, NullLogger<TrayIcon>.Instance);
         using var host = new HostApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true }).Build();
-        var shell = new AppShell(() => window, new WpfDialogService(() => window), theme, tray, host, NullLogger<AppShell>.Instance);
+        var shell = new AppShell(() => window, new WpfDialogService(() => window), theme, tray, host, app.Updates, NullLogger<AppShell>.Instance);
         var closing = new CancelEventArgs();
 
         _ = typeof(AppShell)
@@ -366,7 +366,7 @@ public sealed partial class MainWindowTests
         using var theme = new AppTheme(() => false);
         using var tray = new TrayIcon(theme, app.Ui, NullLogger<TrayIcon>.Instance);
         using var host = new StoppingHost();
-        var shell = new AppShell(() => window, new WpfDialogService(() => window), theme, tray, host, NullLogger<AppShell>.Instance);
+        var shell = new AppShell(() => window, new WpfDialogService(() => window), theme, tray, host, app.Updates, NullLogger<AppShell>.Instance);
 
         _ = typeof(AppShell)
             .GetMethod("OnWindowClosing", BindingFlags.Instance | BindingFlags.NonPublic)!

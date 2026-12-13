@@ -17,7 +17,7 @@ internal sealed class TestDatabase : IAsyncDisposable
         Paths = new AppPaths(folder.Path);
         services = new ServiceCollection()
             .AddSingleton(typeof(ILogger<>), typeof(ListLogger<>))
-            .AddInfrastructure(Paths)
+            .AddInfrastructure(Paths, "https://github.com/owner/repository")
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 

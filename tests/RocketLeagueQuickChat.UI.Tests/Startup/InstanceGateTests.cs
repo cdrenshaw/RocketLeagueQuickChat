@@ -6,8 +6,8 @@ namespace RocketLeagueQuickChat.UI.Tests.Startup;
 
 public class InstanceGateTests
 {
-    private static readonly StartOptions Window = new(StartInTray: false);
-    private static readonly StartOptions Tray = new(StartInTray: true);
+    private static readonly StartOptions Window = new(StartInTray: false, IsAfterUpdate: false);
+    private static readonly StartOptions Tray = new(StartInTray: true, IsAfterUpdate: false);
     private static readonly DataFolder Profile = new(new AppPaths(@"C:\profile"), IsOverridden: false);
     private static readonly DataFolder Elsewhere = new(new AppPaths(@"C:\elsewhere"), IsOverridden: true);
 
