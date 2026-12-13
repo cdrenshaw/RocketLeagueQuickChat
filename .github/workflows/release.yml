@@ -1,0 +1,179 @@
+name: Release
+
+# Pushing a v* tag builds, signs and checks the app, and puts it into a draft release (ADR 0006). A person installs it from the
+# draft and publishes it, because a published release can't be changed (docs/releasing). The version comes from the tag.
+#
+# The work is in .github/scripts, so all of it but the signing runs on any PC too. CI runs the same scripts on every pull request.
+
+on:
+    push:
+        tags:
+            - 'v*'
+
+permissions:
+    contents: read
+
+# A second run for the same tag waits. Stopping the first could leave half a draft.
+concurrency:
+    group: release-${{ github.ref }}
+    cancel-in-progress: false
+
+defaults:
+    run:
+        shell: pwsh
+
+jobs:
+    version:
+        runs-on: windows-2025
+        timeout-minutes: 5
+        outputs:
+            version: ${{ steps.tag.outputs.version }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+
+            - name: Read the version from the tag
+              id: tag
+              run: ./.github/scripts/read-version.ps1 -Tag $env:GITHUB_REF_NAME
+
+            # Only main is reviewed and protected.
+            - name: Check that the tag is on main
+              run: |
+                  git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+                  if ($LASTEXITCODE -ne 0) { throw "$env:GITHUB_REF_NAME isn't on main." }
+
+    ci:
+        needs: version
+        uses: ./.github/workflows/ci.yml
+
+    # Builds without any access worth stealing: a build runs code from every package it uses.
+    build:
+        needs: [version, ci]
+        runs-on: windows-2025
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+              with:
+                  global-json-file: global.json
+
+            - name: Build the app
+              env:
+                  VERSION: ${{ needs.version.outputs.version }}
+              run: ./.github/scripts/publish.ps1 -Version $env:VERSION -Output publish/app
+
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: app
+                  path: publish/app
+                  if-no-files-found: error
+                  overwrite: true
+                  retention-days: 7
+
+    # The only job that can sign. Azure trusts the environment's token, the environment takes only v* tags, and a person approves
+    # each run. It packs the app but never starts it.
+    package:
+        needs: [version, build]
+        runs-on: windows-2025
+        timeout-minutes: 30
+        environment: release
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+              with:
+                  global-json-file: global.json
+
+            - name: Restore tools
+              run: dotnet tool restore
+
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: app
+                  path: publish/app
+
+            - name: Sign in to Azure
+              uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+              with:
+                  client-id: ${{ secrets.AZURE_CLIENT_ID }}
+                  tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+                  allow-no-subscriptions: true
+
+            # GitHub's token, which the sign-in rests on, ends after five minutes. A signing token fetched before that lasts for the
+            # whole job.
+            - name: Get the signing token
+              run: |
+                  az account get-access-token --resource https://codesigning.azure.net --query expiresOn --output tsv
+                  if ($LASTEXITCODE -ne 0) { throw 'Azure gave no token for signing.' }
+
+            - name: Sign and pack
+              env:
+                  VERSION: ${{ needs.version.outputs.version }}
+                  AZURE_SIGNING_ENDPOINT: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+                  AZURE_SIGNING_ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+                  AZURE_SIGNING_PROFILE: ${{ secrets.AZURE_SIGNING_PROFILE }}
+              run: ./.github/scripts/pack.ps1 -Version $env:VERSION -App publish/app -Output publish/packages -Sign
+
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: packages
+                  path: publish/packages
+                  if-no-files-found: error
+                  overwrite: true
+                  compression-level: 0
+                  retention-days: 7
+
+    # Installs what was just signed and looks at every file it puts on the PC.
+    check:
+        needs: [version, package]
+        runs-on: windows-2025
+        timeout-minutes: 20
+        env:
+            VERSION: ${{ needs.version.outputs.version }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: packages
+                  path: publish/packages
+
+            - name: Check the packages
+              run: ./.github/scripts/check-package.ps1 -Version $env:VERSION -Packages publish/packages
+
+            - name: Install, check and uninstall
+              run: ./.github/scripts/check-install.ps1 -Version $env:VERSION -Setup publish/packages/RocketLeagueQuickChat-win-Setup.exe
+
+    # The only job that can write to the repository. It runs nothing that was built.
+    draft:
+        needs: check
+        runs-on: windows-2025
+        timeout-minutes: 15
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: packages
+                  path: publish/packages
+
+            - name: Draft the release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: ./.github/scripts/draft-release.ps1 -Repository $env:GITHUB_REPOSITORY -Tag $env:GITHUB_REF_NAME -Packages publish/packages
