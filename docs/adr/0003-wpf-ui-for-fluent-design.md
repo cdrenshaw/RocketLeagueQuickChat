@@ -26,6 +26,6 @@ WPF has a built-in Fluent theme (`ThemeMode`), but in .NET 11:
 ## Consequences
 
 - WPF-UI is a third-party dependency. NuGetAudit and Dependabot watch it.
-- A few known WPF-UI issues have workarounds in the views: title-bar caption buttons (#1760) and following theme changes (#1735).
+- A few known WPF-UI issues have workarounds in the views: title-bar caption buttons (#1760) and following theme changes (#1735). `Views/ToggleSwitch.xaml` is the library's own switch with a fix that isn't in a release yet (#1712); it goes once one has it.
 - The window follows the display scale but not the Windows *Text size* setting, which WPF doesn't apply by itself. The app could only enlarge the whole window, and at 225% its smallest size would be 1710 × 1170, more than many screens have. Someone who needs larger text has to raise the display scale.
 - If the built-in Fluent theme becomes stable and complete, moving to it gets its own ADR.

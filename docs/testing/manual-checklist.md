@@ -70,7 +70,7 @@ S4 and S5 need a copy that uses its normal data folder. With another one, **Star
 |---|---|---|
 | S1 | Make a Party quick chat while the Party key is empty, click **Set the key**, and press the key the game uses for Party Chat | Settings opens and waits for the key, then you're back at your message. In the game, it posts in Party Chat. |
 | S2 | Change **Wait for chat to open** to 1000, switch to the game without pressing Enter, and press the button | The message comes a second after chat opens. Put it back with **Reset typing**. |
-| S3 | Turn **Fast typing** off, then send a long message | It takes a little longer and is complete |
+| S3 | Turn **Fast typing** off with the mouse, then send a long message. Then turn it on again. | The message takes a little longer and is complete. The switch's dot stays on the side it went to. |
 | S4 | Turn on **Start with Windows**, sign out, and sign in again | The app is in the tray and no window opens |
 | S5 | Turn the app off in Task Manager's startup list, then go back to Settings | It says so, and **Open Startup apps** leads to where you can turn it on again. The app doesn't do that itself. After you turn it on there and come back, Ctrl+1 and Ctrl+2 still work. |
 | S6 | Choose Light, then Dark, then System, and switch Windows between light and dark each time | The window changes only with System |
