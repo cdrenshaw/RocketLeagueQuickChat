@@ -9,7 +9,7 @@ namespace RocketLeagueQuickChat.Application.Exchange;
 /// Works out what importing an export file would do, item by item, without writing anything. The file's envelope was
 /// checked when it was read; the only whole-file check here is the 200 limit. Every other problem is one item's result:
 /// a bad chat name or message rejects the item, and a key that's taken, unknown or can't be a quick chat key
-/// brings the quick chat in without it and turned off.
+/// brings the quick chat in without it. It stays on, like an example or a copy without a key, so a key is all it needs.
 /// </summary>
 internal static class ImportPlanner
 {
@@ -63,12 +63,27 @@ internal static class ImportPlanner
                 continue;
             }
 
-            var (trigger, note) = ReadTrigger(item.Trigger);
+            var (trigger, lostKey) = ReadTrigger(item.Trigger);
             var chat = QuickChat.Create(newId(), item.Message, channel, trigger, item.Enabled ?? true, set.NextSortOrder).Value;
             label = chat.Label;
 
-            var duplicate = set.Chats.FirstOrDefault(c =>
-                c.Channel == chat.Channel && c.Trigger == chat.Trigger && string.Equals(c.Message, chat.Message, StringComparison.Ordinal));
+            var duplicate = set.Chats.FirstOrDefault(c => SaysTheSame(c, chat) && c.Trigger == chat.Trigger);
+            if (duplicate is null)
+            {
+                if (trigger is { } chord && set.TriggerConflict(chord, null, keys) is { } conflict)
+                {
+                    chat = chat.WithoutTrigger();
+                    lostKey = conflict.Message;
+                }
+
+                // Without its key it adds nothing to one that says the same, whatever key that one has. Otherwise importing a
+                // file twice would add another copy of everything that lost its key.
+                if (lostKey is not null)
+                {
+                    duplicate = set.Chats.FirstOrDefault(c => SaysTheSame(c, chat));
+                }
+            }
+
             if (duplicate is not null)
             {
                 var reason = existingIds.Contains(duplicate.Id) ? "Already in your quick chats." : "Appears earlier in this file.";
@@ -87,30 +102,17 @@ internal static class ImportPlanner
                 continue;
             }
 
-            ImportItemFate fate;
-            string? why;
-            if (trigger is { } chord && set.TriggerConflict(chord, null, keys) is { } conflict)
-            {
-                chat = chat.WithoutTrigger().WithEnabled(false);
-                (fate, why) = (ImportItemFate.ImportedWithoutKey, conflict.Message);
-            }
-            else if (note is not null)
-            {
-                chat = chat.WithEnabled(false);
-                (fate, why) = (ImportItemFate.ImportedWithoutKey, note);
-            }
-            else
-            {
-                (fate, why) = (ImportItemFate.Imported, null);
-            }
-
             set = set.Save(chat, keys).Value;
             newChats.Add(chat);
-            items.Add(new(number, label, fate, why, chat.Id));
+            items.Add(new(
+                number, label, lostKey is null ? ImportItemFate.Imported : ImportItemFate.ImportedWithoutKey, lostKey, chat.Id));
         }
 
         return new ImportPlan(mode, existing.Count, items, set, newChats);
     }
+
+    private static bool SaysTheSame(QuickChat one, QuickChat other) =>
+        one.Channel == other.Channel && string.Equals(one.Message, other.Message, StringComparison.Ordinal);
 
     /// <summary>
     /// The trigger, or none with a note saying why: blank means none and no note; an unknown key name or a chord that

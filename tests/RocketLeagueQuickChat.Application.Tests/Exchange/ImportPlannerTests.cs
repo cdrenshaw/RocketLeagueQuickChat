@@ -120,10 +120,10 @@ public class ImportPlannerTests
         Assert.Null(Assert.Single(plan.Result.Chats).Trigger);
     }
 
-    // Chats that come in without a key, turned off
+    // Chats that come in without a key
 
     [Fact]
-    public void A_key_used_by_an_existing_chat_comes_in_without_a_key_and_off()
+    public void A_key_used_by_an_existing_chat_comes_in_without_a_key()
     {
         var existing = TestChats.Chat("Nice shot!", TestChats.F13);
 
@@ -134,7 +134,7 @@ public class ImportPlannerTests
     }
 
     [Fact]
-    public void A_chat_key_as_a_trigger_comes_in_without_a_key_and_off()
+    public void A_chat_key_as_a_trigger_comes_in_without_a_key()
     {
         var plan = Plan(TestChats.Snapshot(), ImportMode.Add, Item("GG", "all", "y"));
 
@@ -142,7 +142,7 @@ public class ImportPlannerTests
     }
 
     [Fact]
-    public void A_key_used_by_an_earlier_item_comes_in_without_a_key_and_off()
+    public void A_key_used_by_an_earlier_item_comes_in_without_a_key()
     {
         var plan = Plan(TestChats.Snapshot(), ImportMode.Add, Item("First", "all", "F13"), Item("Second", "all", "F13"));
 
@@ -150,11 +150,11 @@ public class ImportPlannerTests
         Assert.Equal(ImportItemFate.ImportedWithoutKey, plan.Items[1].Fate);
         Assert.Equal("F13 is already used by \"First\".", plan.Items[1].Reason);
         Assert.Equal([TestChats.F13, null], plan.NewChats.Select(c => c.Trigger));
-        Assert.Equal([true, false], plan.NewChats.Select(c => c.IsEnabled));
+        Assert.All(plan.NewChats, c => Assert.True(c.IsEnabled));
     }
 
     [Fact]
-    public void An_unknown_key_name_comes_in_without_a_key_and_off()
+    public void An_unknown_key_name_comes_in_without_a_key()
     {
         var plan = Plan(TestChats.Snapshot(), ImportMode.Add, Item("GG", "all", " Hyper+Q "));
 
@@ -162,11 +162,56 @@ public class ImportPlannerTests
     }
 
     [Fact]
-    public void A_key_that_cannot_be_a_trigger_comes_in_without_a_key_and_off()
+    public void A_key_that_cannot_be_a_trigger_comes_in_without_a_key()
     {
         var plan = Plan(TestChats.Snapshot(), ImportMode.Add, Item("GG", "all", "F12"));
 
         AssertCameInWithoutKey(plan, "Windows reserves F12 for debuggers, so it can't be a quick chat key.");
+    }
+
+    [Fact]
+    public void A_chat_that_is_off_in_the_file_stays_off_without_its_key()
+    {
+        var plan = Plan(TestChats.Snapshot(), ImportMode.Add, new ExchangeItem("GG", "all", "T", false));
+
+        Assert.Equal(ImportItemFate.ImportedWithoutKey, Assert.Single(plan.Items).Fate);
+        Assert.False(Assert.Single(plan.NewChats).IsEnabled);
+    }
+
+    /// <summary>The player fixes a key and tries again, or imports a file a second time by mistake.</summary>
+    [Fact]
+    public void Importing_a_file_twice_adds_nothing_the_second_time()
+    {
+        ExchangeItem[] file = [Item("GG", "all", "F13"), Item("Nice shot!", "all", "T"), Item("Thanks!", "all", "Hyper+Q"), Item("Sorry!")];
+        var existing = TestChats.Chat("What a save!", TestChats.F13);
+        var first = Plan(TestChats.Snapshot(existing), ImportMode.Add, file);
+
+        var second = Plan(TestChats.Snapshot([.. first.Result.Chats]), ImportMode.Add, file);
+
+        Assert.Equal(4, first.ImportedCount);
+        Assert.Equal(0, second.ImportedCount);
+        Assert.All(second.Items, i => Assert.Equal((ImportItemFate.Duplicate, "Already in your quick chats."), (i.Fate, i.Reason)));
+    }
+
+    [Fact]
+    public void A_chat_that_would_lose_its_key_is_skipped_when_one_with_another_key_says_the_same()
+    {
+        var plan = Plan(
+            TestChats.Snapshot(TestChats.Chat("GG", TestChats.F13), TestChats.Chat("Nice shot!", TestChats.F14, sortOrder: 1)),
+            ImportMode.Add,
+            Item("GG", "all", "F14"),
+            Item("GG", "team", "F14"));
+
+        Assert.Equal([ImportItemFate.Duplicate, ImportItemFate.ImportedWithoutKey], plan.Items.Select(i => i.Fate));
+    }
+
+    /// <summary>An export brings back what was exported, so a copy without a key that the player made comes in too.</summary>
+    [Fact]
+    public void A_chat_that_never_had_a_key_comes_in_beside_one_that_says_the_same()
+    {
+        var plan = Plan(TestChats.Snapshot(), ImportMode.Replace, Item("GG", "all", "F13"), Item("GG"));
+
+        Assert.All(plan.Items, i => Assert.Equal(ImportItemFate.Imported, i.Fate));
     }
 
     // Rejections and fields
@@ -349,7 +394,7 @@ public class ImportPlannerTests
         var chat = plan.NewChats[^1];
         Assert.Equal(chat.Id, item.ChatId);
         Assert.Null(chat.Trigger);
-        Assert.False(chat.IsEnabled);
+        Assert.True(chat.IsEnabled);
         Assert.Equal(1, plan.WithoutKeyCount);
     }
 

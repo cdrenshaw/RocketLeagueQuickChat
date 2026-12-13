@@ -107,6 +107,7 @@ public sealed class ConfigurationLoaderTests : IDisposable
         Assert.DoesNotContain(chats.Stored, c => c.Trigger is not null);
         var repaired = Assert.Single(logger.Entries, e => e.EventId.Id == 1402);
         Assert.Equal("Stored quick chats broke a rule: 0 lost their key, 3 were left out", repaired.Message);
+        Assert.Equal(3, configuration.Current.NotLoadedCount);
     }
 
     [Fact]
@@ -119,6 +120,7 @@ public sealed class ConfigurationLoaderTests : IDisposable
 
         Assert.Equal(["1 quick chat couldn't be loaded because it breaks a newer rule"], Texts);
         Assert.Single(configuration.Current.Chats.Chats);
+        Assert.Equal(1, configuration.Current.NotLoadedCount);
         Assert.Contains(1403, logger.EventIds);
     }
 

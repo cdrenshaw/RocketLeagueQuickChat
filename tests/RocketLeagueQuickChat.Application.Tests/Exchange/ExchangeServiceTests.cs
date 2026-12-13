@@ -200,6 +200,20 @@ public sealed class ExchangeServiceTests : IDisposable
         Assert.Equal(TestChats.F13, configuration.Current.Chats.Find(taken.Id)?.Trigger);
     }
 
+    /// <summary>Replacing deletes what couldn't be loaded too. Adding leaves it where it is.</summary>
+    [Theory]
+    [InlineData(ImportMode.Add, 2)]
+    [InlineData(ImportMode.Replace, 0)]
+    public async Task Only_replacing_ends_what_could_not_be_loaded(ImportMode mode, int left)
+    {
+        await TestConfiguration.Publish(configuration, TestChats.Snapshot() with { NotLoadedCount = 2 });
+
+        _ = await service.ImportAsync(Document(new ExchangeItem("GG", "all", "F13", true)), mode, Token);
+
+        Assert.Equal(left, configuration.Current.NotLoadedCount);
+        Assert.Single(configuration.Current.Chats.Chats);
+    }
+
     [Fact]
     public async Task Replace_with_nothing_importable_throws_and_keeps_the_chats()
     {

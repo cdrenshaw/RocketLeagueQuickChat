@@ -306,29 +306,29 @@ public sealed class QuickChatServiceTests : IDisposable
     // Examples
 
     [Fact]
-    public async Task Examples_add_Jolly_good_on_F1_and_Go_for_it_on_F2_in_one_save()
+    public async Task The_examples_are_added_on_F1_and_F2_in_one_save()
     {
         await Use(TestChats.Chat("GG", TestChats.F13, sortOrder: 4));
 
         var added = await service.AddExamplesAsync(Token);
 
         Assert.Equal(
-            [("Jolly good", Channel.All, (KeyChord?)F1, 5), ("Go for it!", Channel.Team, (KeyChord?)F2, 6)],
+            [("Problem.", Channel.All, (KeyChord?)F1, 5), ("Spanish!", Channel.Team, (KeyChord?)F2, 6)],
             added.Select(c => (c.Message, c.Channel, c.Trigger, c.SortOrder)));
         Assert.All(added, c => Assert.True(c.IsEnabled));
         Assert.Equal(["SaveManyAsync(2)"], chats.Calls);
         Assert.Equal(added, chats.LastSaveMany);
-        Assert.Equal(["GG", "Jolly good", "Go for it!"], Current.Select(c => c.Message));
+        Assert.Equal(["GG", "Problem.", "Spanish!"], Current.Select(c => c.Message));
     }
 
     [Fact]
     public async Task Examples_already_there_are_skipped()
     {
-        await Use(TestChats.Chat("Jolly good", sortOrder: 0));
+        await Use(TestChats.Chat("Problem.", sortOrder: 0));
 
         var added = await service.AddExamplesAsync(Token);
 
-        Assert.Equal(["Go for it!"], added.Select(c => c.Message));
+        Assert.Equal(["Spanish!"], added.Select(c => c.Message));
         Assert.Equal(["SaveManyAsync(1)"], chats.Calls);
 
         var again = await service.AddExamplesAsync(Token);
@@ -344,7 +344,7 @@ public sealed class QuickChatServiceTests : IDisposable
 
         var added = await service.AddExamplesAsync(Token);
 
-        Assert.Equal([("Jolly good", (KeyChord?)null), ("Go for it!", (KeyChord?)F2)], added.Select(c => (c.Message, c.Trigger)));
+        Assert.Equal([("Problem.", (KeyChord?)null), ("Spanish!", (KeyChord?)F2)], added.Select(c => (c.Message, c.Trigger)));
         Assert.Equal(F1, Current[0].Trigger);
     }
 

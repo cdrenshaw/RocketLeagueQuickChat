@@ -40,6 +40,7 @@ public sealed class ConfigurationLoader(
         var outcome = QuickChatSet.Create(loaded.Chats, stored.ChannelKeys);
         QuickChatSet set;
         var repairDrops = 0;
+        var leftOut = 0;
         if (outcome.IsValid)
         {
             set = outcome.Value;
@@ -54,7 +55,7 @@ public sealed class ConfigurationLoader(
 
             set = repair.Set;
             repairDrops = repair.KeysDropped;
-            var leftOut = repair.LeftOut;
+            leftOut = repair.LeftOut;
             ConfigurationLog.Repaired(logger, repairDrops, leftOut);
         }
 
@@ -64,7 +65,7 @@ public sealed class ConfigurationLoader(
             _ = activity.Record(ActivityKind.Warning, ActivityText.KeysDroppedAtLoad(keysDropped));
         }
 
-        update.Publish(new ConfigurationSnapshot(stored, set));
+        update.Publish(new ConfigurationSnapshot(stored, set) { NotLoadedCount = unreadable + leftOut });
         var count = set.Chats.Count;
         ConfigurationLog.Loaded(logger, count);
     }

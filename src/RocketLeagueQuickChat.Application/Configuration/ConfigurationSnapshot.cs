@@ -11,6 +11,12 @@ public sealed record ConfigurationSnapshot(AppSettings Settings, QuickChatSet Ch
     public static ConfigurationSnapshot Empty { get; } = new(AppSettings.Default, QuickChatSet.Empty);
 
     /// <summary>
+    /// Stored quick chats that aren't in <see cref="Chats"/>, because they couldn't be loaded. Nobody sees them, and only
+    /// replacing everything deletes them.
+    /// </summary>
+    public int NotLoadedCount { get; init; }
+
+    /// <summary>
     /// The chat keys with another one for <paramref name="channel"/>, or why that can't be: a rule of the Domain, another chat
     /// with that key, or a quick chat that is triggered by it.
     /// </summary>
