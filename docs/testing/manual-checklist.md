@@ -21,6 +21,7 @@ Turn on **Listen in every app** in the ⋯ menu for these, and turn it off again
 | N2 | In Notepad, press the button | "tGG go!" and a new line. The "t" is the chat key, which the game would use up. |
 | N3 | Type a few letters by hand | They come out as usual: no key is stuck |
 | N4 | Turn Caps Lock on, press the button, and turn it off | The message has the same upper and lower case |
+| N5 | Hold the button for two seconds | The message comes once |
 
 ## In the game
 

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RocketLeagueQuickChat.Application.Input;
 using RocketLeagueQuickChat.Application.Typing;
@@ -102,6 +103,35 @@ public sealed class DesktopTypingTests : IDisposable
         Assert.True(presses.TryTake(out _, Generous));
         Assert.False(presses.TryTake(out _, TimeSpan.FromMilliseconds(200)));
 
+        injector.Tap(trigger);
+        Assert.True(presses.TryTake(out _, Generous));
+    }
+
+    // The output says how many repeats Windows sent as presses, MOD_NOREPEAT or not. It seems to once other keys have gone in.
+    [TypingFact]
+    public void A_held_trigger_fires_once_though_other_keys_are_typed_meanwhile()
+    {
+        window.WaitForClick();
+        var logger = new ListLogger<InputMessageLoop>();
+        using var loop = StartLoop(logger, TestBindings.Bind(1, F24));
+        var presses = new BlockingCollection<HotkeyPress>();
+        loop.Pressed += (_, press) => presses.Add(press);
+        var trigger = KeyOf(F24.Key);
+        _ = injector.Send([KeyEvent.Down(trigger, KeySendMode.VirtualKey)]);
+        Assert.True(presses.TryTake(out _, Generous));
+
+        for (var i = 0; i < 5; i++)
+        {
+            injector.Tap(KeyOf(VirtualKeys.T));
+            _ = injector.Send([KeyEvent.Down(trigger, KeySendMode.VirtualKey)]);
+        }
+
+        Assert.False(presses.TryTake(out _, TimeSpan.FromMilliseconds(200)));
+        var ignored = logger.EventIds.Count(id => id == 4016);
+        TestContext.Current.TestOutputHelper?.WriteLine($"Repeats that Windows sent as presses: {ignored} of 5");
+
+        _ = injector.Send([KeyEvent.Up(trigger, KeySendMode.VirtualKey)]);
+        Thread.Sleep(200);
         injector.Tap(trigger);
         Assert.True(presses.TryTake(out _, Generous));
     }
@@ -253,9 +283,12 @@ public sealed class DesktopTypingTests : IDisposable
         return isOn;
     }
 
-    private static InputMessageLoop StartLoop(params HotkeyBinding[] bindings)
+    private static InputMessageLoop StartLoop(params HotkeyBinding[] bindings) =>
+        StartLoop(NullLogger<InputMessageLoop>.Instance, bindings);
+
+    private static InputMessageLoop StartLoop(ILogger<InputMessageLoop> logger, params HotkeyBinding[] bindings)
     {
-        var loop = new InputMessageLoop(TimeProvider.System, NullLogger<InputMessageLoop>.Instance);
+        var loop = new InputMessageLoop(TimeProvider.System, logger);
         loop.SetArmingInputs(TestBindings.Everywhere);
         loop.SetBindings(bindings);
         loop.Start();

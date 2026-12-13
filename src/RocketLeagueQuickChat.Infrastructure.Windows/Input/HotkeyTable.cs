@@ -20,11 +20,16 @@ internal sealed class HotkeyTable(IHotkeyRegistrar registrar, IKeyboardState key
     private readonly Dictionary<int, HotkeyBinding> registered = [];
     private readonly List<HotkeyBinding> failed = [];
     private readonly HashSet<ushort> suspended = [];
+
+    /// <summary>The keys whose press counted and that haven't been seen up since.</summary>
+    private readonly HashSet<ushort> held = [];
+
     private IReadOnlyList<HotkeyBinding> bindings = [];
     private IReadOnlyList<HotkeyBinding> desired = [];
     private ArmingInputs inputs;
     private bool capturing;
     private bool closed;
+    private bool registrationWaits;
     private int lastId;
 
     /// <summary>The status after the last <see cref="Reconcile"/>. The same instance while nothing changed by value.</summary>
@@ -36,8 +41,11 @@ internal sealed class HotkeyTable(IHotkeyRegistrar registrar, IKeyboardState key
     /// </summary>
     public bool SuspendedAreFree => !registered.Values.Any(b => suspended.Contains(b.Chord.Key));
 
-    /// <summary>Whether a wanted chord's key was still down, so <see cref="Reconcile"/> has to run again soon.</summary>
-    public bool IsWaitingForRelease { get; private set; }
+    /// <summary>
+    /// Whether a key has to come up before it's registered or its next press counts, so <see cref="Reconcile"/> has to run
+    /// again soon.
+    /// </summary>
+    public bool IsWaitingForRelease => registrationWaits || held.Count > 0;
 
     public void SetBindings(IReadOnlyList<HotkeyBinding> value) => bindings = value;
 
@@ -76,14 +84,16 @@ internal sealed class HotkeyTable(IHotkeyRegistrar registrar, IKeyboardState key
 
         _ = failed.RemoveAll(changes.ForgetFailed.Contains);
 
+        _ = held.RemoveWhere(key => !keyboard.IsDown(key));
+
         List<RegistrationFailure> failures = [];
-        IsWaitingForRelease = false;
+        registrationWaits = false;
         foreach (var binding in changes.Register)
         {
             // Windows takes the next repeat of a key that's already down for a press of its new hotkey, MOD_NOREPEAT or not.
             if (keyboard.IsDown(binding.Chord.Key))
             {
-                IsWaitingForRelease = true;
+                registrationWaits = true;
                 continue;
             }
 
@@ -115,6 +125,23 @@ internal sealed class HotkeyTable(IHotkeyRegistrar registrar, IKeyboardState key
     /// </summary>
     public bool TryGetBinding(int id, out HotkeyBinding binding) =>
         registered.TryGetValue(id, out binding) && desired.Contains(binding);
+
+    /// <summary>
+    /// Whether a WM_HOTKEY of this key is a press of its own, and not a repeat of a held key. MOD_NOREPEAT should keep those
+    /// back, but some seem to get through once other keys have gone in, as they do when a message is typed (ADR 0005). The key
+    /// stays registered all the same, or its repeats would go to the game.
+    /// </summary>
+    public bool IsNewPress(ushort virtualKey)
+    {
+        if (keyboard.IsDown(virtualKey))
+        {
+            return held.Add(virtualKey);
+        }
+
+        // Up again already, so the next one can't be a repeat.
+        _ = held.Remove(virtualKey);
+        return true;
+    }
 
     /// <summary>
     /// Registers the chord and unregisters it at once, unless this app holds it already. A press between the two carries

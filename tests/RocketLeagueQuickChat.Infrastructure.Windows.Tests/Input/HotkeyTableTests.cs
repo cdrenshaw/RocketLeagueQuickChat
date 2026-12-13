@@ -241,6 +241,40 @@ public sealed class HotkeyTableTests
         Assert.Equal(1, table.Status.Registered);
     }
 
+    // MOD_NOREPEAT should keep the repeats back, but some seem to get through after the app has typed (ADR 0005).
+    [Fact]
+    public void A_held_key_counts_once_until_it_has_come_up()
+    {
+        Arm(Bind(1, F13), Bind(2, F14));
+        keyboard.Press(F13.Key);
+        Assert.True(table.IsNewPress(F13.Key));
+        Assert.True(table.IsWaitingForRelease);
+
+        _ = table.Reconcile(gameInFront: true);
+        Assert.False(table.IsNewPress(F13.Key));
+        Assert.True(table.IsNewPress(F14.Key));
+        Assert.Equal([F13, F14], registrar.Held.Values);
+
+        keyboard.Release(F13.Key);
+        _ = table.Reconcile(gameInFront: true);
+        Assert.False(table.IsWaitingForRelease);
+        keyboard.Press(F13.Key);
+        Assert.True(table.IsNewPress(F13.Key));
+    }
+
+    // The input thread may get to a quick tap only once it's over.
+    [Fact]
+    public void A_press_that_is_over_already_never_holds_back_the_next_one()
+    {
+        Arm(Bind(1, F13));
+
+        Assert.True(table.IsNewPress(F13.Key));
+        Assert.False(table.IsWaitingForRelease);
+
+        keyboard.Press(F13.Key);
+        Assert.True(table.IsNewPress(F13.Key));
+    }
+
     [Fact]
     public void A_probe_lets_the_chord_go_again()
     {

@@ -559,6 +559,31 @@ public sealed class InputMessageLoopTests
         Assert.Equal(5, test.Logger.EventIds.Count(id => id == 4015));
     }
 
+    // As above: only the fastest counts, and at the usual pace every round after the first would take about a second.
+    [Fact]
+    public async Task A_held_key_can_be_pressed_again_soon_after_its_let_go()
+    {
+        using var test = TestLoop.StartArmed(Bind(1, F13));
+        var id = test.Registrar.IdOf(F13);
+        List<TimeSpan> waits = [];
+        for (var i = 1; i <= 5; i++)
+        {
+            test.Keyboard.Press(F13.Key);
+            test.Press(id);
+            test.Press(id);
+            await test.SettleAsync();
+            Assert.Equal(i, test.Presses.Count);
+
+            var released = Stopwatch.GetTimestamp();
+            test.Keyboard.Release(F13.Key);
+            Assert.True(SpinWait.SpinUntil(() => !test.Keyboard.LastAnswer, Generous));
+            waits.Add(Stopwatch.GetElapsedTime(released));
+        }
+
+        Assert.True(waits.Skip(1).Min() < TimeSpan.FromMilliseconds(500));
+        Assert.Equal(5, test.Logger.EventIds.Count(e => e == 4016));
+    }
+
     [Fact]
     public void The_tick_slows_down_again_once_no_key_is_waited_for()
     {
