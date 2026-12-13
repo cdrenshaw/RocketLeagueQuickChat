@@ -9,5 +9,5 @@ Each ADR records one significant decision: its context, the decision itself, and
 | [0003](0003-wpf-ui-for-fluent-design.md) | WPF-UI for Fluent design, in one window with a tray icon | Accepted |
 | [0004](0004-sqlite-and-ef-core.md) | SQLite and EF Core, with data in the roaming profile | Accepted |
 | [0005](0005-input-engine.md) | The input engine: hotkeys, instant typing in batches, and transparency | Accepted |
-| 0006 | Packaging, signing and updates | Lands with the first signed release candidate |
+| [0006](0006-packaging-signing-and-updates.md) | Packaging, signing and updates | Accepted |
 | [0007](0007-net-11-without-runtime-async.md) | .NET 11, self-contained, with runtime async off | Accepted |
