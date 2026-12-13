@@ -26,6 +26,7 @@ internal static class WindowStates
         ["no Party key"] = NoPartyKeyAsync,
         ["settings"] = SettingsAsync,
         ["settings with problems"] = SettingsWithProblemsAsync,
+        ["update ready"] = UpdateReadyAsync,
     };
 
     public static IEnumerable<string> Names => All.Keys;
@@ -146,6 +147,13 @@ internal static class WindowStates
         var party = page.ChatKeys.Keys[2].Recorder;
         party.StartCommand.Execute(null);
         party.Press(TestChats.F13.Key, KeyModifiers.None, isWindowsKeyDown: false);
+        return app;
+    }
+
+    private static async Task<Harness> UpdateReadyAsync()
+    {
+        var app = await Harness.StartAsync(updates => updates.ReadyVersion = "2.0.0-rc.1", TestChats.Chat("GG go!", TestChats.F13));
+        app.Shell.ShowSettingsCommand.Execute(null);
         return app;
     }
 

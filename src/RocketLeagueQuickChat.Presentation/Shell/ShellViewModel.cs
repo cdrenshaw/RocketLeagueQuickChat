@@ -49,6 +49,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         quickChats.AskingToSave += OnAskingToSave;
         exchange.Imported += OnImported;
         settings.ChatKeys.PickedForEditor += OnChannelKeyPicked;
+        settings.Updates.RestartWanted += OnRestartWanted;
     }
 
     public StatusViewModel Status { get; }
@@ -80,6 +81,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         QuickChats.AskingToSave -= OnAskingToSave;
         Exchange.Imported -= OnImported;
         Settings.ChatKeys.PickedForEditor -= OnChannelKeyPicked;
+        Settings.Updates.RestartWanted -= OnRestartWanted;
     }
 
     /// <summary>
@@ -171,13 +173,16 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void Open() => app.ShowWindow();
 
+    [RelayCommand]
+    private Task ExitAsync() => LeaveAsync(toUpdate: false);
+
     /// <summary>
     /// An import or export that is being written is finished first. That can take a while on a slow drive, and the window can be
     /// used meanwhile, so the player is asked about unsaved changes after it. If they were already being asked, that answer
     /// counts here too.
     /// </summary>
-    [RelayCommand]
-    private async Task ExitAsync()
+    /// <param name="toUpdate">Install the update that is ready, and come back.</param>
+    private async Task LeaveAsync(bool toUpdate)
     {
         // Windows' own dialog is in front of the window, so nothing else can be answered before it.
         if (Exchange.IsChoosingFile)
@@ -195,10 +200,20 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         try
         {
             await Exchange.FinishWritingAsync();
-            if (await QuickChats.FinishClosingEditorAsync() && await QuickChats.TryCloseEditorAsync())
+            if (!await QuickChats.FinishClosingEditorAsync() || !await QuickChats.TryCloseEditorAsync())
             {
-                await app.ExitAsync();
+                return;
             }
+
+            // Last, so that an update isn't still asked for when the player decides to stay.
+            if (toUpdate && !await Settings.Updates.RequestRestartAsync())
+            {
+                // It may have been asked for in the tray's menu, and the window says why not.
+                app.ShowWindow();
+                return;
+            }
+
+            await app.ExitAsync();
         }
         finally
         {
@@ -225,6 +240,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
             Settings.ChatKeys.StopAsking();
         }
     }
+
+    private async void OnRestartWanted(object? sender, EventArgs e) => await LeaveAsync(toUpdate: true);
 
     private void OnChannelKeyWanted(object? sender, Channel channel)
     {

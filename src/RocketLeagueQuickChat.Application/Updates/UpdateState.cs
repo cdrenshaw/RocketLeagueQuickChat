@@ -1,7 +1,6 @@
 namespace RocketLeagueQuickChat.Application.Updates;
 
-/// <summary>
-/// Updates as the Settings page shows them. <see cref="ReadyVersion"/> is the update waiting to be installed, if any.
-/// <see cref="CanRestartToUpdate"/>: an update is ready and no quick chat is being typed.
-/// </summary>
-public sealed record UpdateState(UpdateStatus Status, string CurrentVersion, string? ReadyVersion, bool CanRestartToUpdate);
+/// <summary>Updates as the Settings page shows them.</summary>
+/// <param name="Status">Where updates stand.</param>
+/// <param name="ReadyVersion">The version waiting to be installed, if any. A check may run while one waits.</param>
+public sealed record UpdateState(UpdateStatus Status, string? ReadyVersion);

@@ -14,11 +14,15 @@ internal sealed class ShellLauncher(ILogger<ShellLauncher> logger) : IShellLaunc
     /// <summary>On the thread pool: Windows may take its time, and shows its own messages meanwhile.</summary>
     public Task OpenAsync(string target) => Task.Run(() => Open(target));
 
-    /// <summary>With the separator a folder can only mean the folder, and not a program of the same name beside it.</summary>
+    /// <summary>
+    /// With the separator a folder can only mean the folder, and not a program of the same name beside it. The program that
+    /// opens gets a working directory of its own: otherwise it would hold on to the app's folder, and as long as it stayed open
+    /// no update could replace that.
+    /// </summary>
     internal static ProcessStartInfo StartInfoFor(string target)
     {
         var path = Directory.Exists(target) && !Path.EndsInDirectorySeparator(target) ? target + Path.DirectorySeparatorChar : target;
-        return new ProcessStartInfo(path) { UseShellExecute = true };
+        return new ProcessStartInfo(path) { UseShellExecute = true, WorkingDirectory = Environment.SystemDirectory };
     }
 
     private void Open(string target)

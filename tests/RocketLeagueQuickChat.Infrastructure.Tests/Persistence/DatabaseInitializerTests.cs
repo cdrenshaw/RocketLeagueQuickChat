@@ -153,7 +153,7 @@ public sealed class DatabaseInitializerTests
         var paths = new AppPaths(Path.Combine(file, "data"));
         await using var services = new ServiceCollection()
             .AddSingleton(typeof(ILogger<>), typeof(ListLogger<>))
-            .AddInfrastructure(paths)
+            .AddInfrastructure(paths, "https://github.com/owner/repository")
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
         var exception = await Assert.ThrowsAsync<UserFacingException>(() => services.GetRequiredService<IDatabaseInitializer>().InitializeAsync(Token));

@@ -39,6 +39,7 @@ public sealed class ShownWindowTests
         // WPF gives the keyboard back to what had it before, which is behind the question now.
         await Layout.UntilAsync(() => window.Add.Focus() && window.Add.IsKeyboardFocused);
         window.Hide();
+        using var other = await GoToAnotherWindowAsync(window);
         _ = app.Dialogs.ShowCloseNoticeAsync();
         await Layout.UntilAsync(() => window.Dialogs.Content is ContentDialog { IsLoaded: true });
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -53,24 +54,14 @@ public sealed class ShownWindowTests
     public Task A_question_that_came_up_behind_another_window_gets_the_keyboard() => RunAsync(TestChats.Settings, async (window, app) =>
     {
         await Layout.UntilAsync(() => window.Add.Focus() && window.Add.IsKeyboardFocused);
-        var other = new Window { Left = -20000, Top = -20000, Width = 100, Height = 100, ShowInTaskbar = false, Content = new System.Windows.Controls.TextBox() };
-        other.Show();
-        try
-        {
-            _ = other.Activate();
-            await Layout.UntilAsync(() => other.IsActive && !window.IsActive);
-            _ = app.Dialogs.ShowCloseNoticeAsync();
-            await Layout.UntilAsync(() => window.Dialogs.Content is ContentDialog { IsLoaded: true });
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        using var other = await GoToAnotherWindowAsync(window);
+        _ = app.Dialogs.ShowCloseNoticeAsync();
+        await Layout.UntilAsync(() => window.Dialogs.Content is ContentDialog { IsLoaded: true });
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
 
-            app.App.ShowWindow();
+        app.App.ShowWindow();
 
-            await Layout.UntilAsync(() => ((ContentDialog)window.Dialogs.Content).IsKeyboardFocusWithin);
-        }
-        finally
-        {
-            other.Close();
-        }
+        await Layout.UntilAsync(() => ((ContentDialog)window.Dialogs.Content).IsKeyboardFocusWithin);
     });
 
     [DesktopFact]
@@ -105,6 +96,20 @@ public sealed class ShownWindowTests
         Assert.Null(window.Dialogs.Content);
     });
 
+    /// <summary>
+    /// Until disposed, another window of this thread is the active one. While some other app is in front on this PC, Windows
+    /// doesn't let a test take its place. A window that's only hidden then goes on counting as active, and coming back to it
+    /// is no news to WPF.
+    /// </summary>
+    private static async Task<IDisposable> GoToAnotherWindowAsync(MainWindow window)
+    {
+        var other = new OtherWindow();
+        other.Show();
+        _ = other.Activate();
+        await Layout.UntilAsync(() => other.IsActive && !window.IsActive);
+        return other;
+    }
+
     private static Task RunAsync(AppSettings settings, Func<MainWindow, Harness, Task> test) => WpfApp.RunAsync(async () =>
     {
         using var app = await Harness.StartAsync(settings);
@@ -121,7 +126,7 @@ public sealed class ShownWindowTests
         var dialogs = new WpfDialogService(() => window);
         app.Dialogs.CloseNotice = dialogs.ShowCloseNoticeAsync;
         app.Dialogs.FirstRun = dialogs.ShowFirstRunAsync;
-        var shell = new AppShell(() => window, dialogs, theme, tray, host, NullLogger<AppShell>.Instance);
+        var shell = new AppShell(() => window, dialogs, theme, tray, host, app.Updates, NullLogger<AppShell>.Instance);
         app.App.Showing = shell.ShowWindow;
         shell.Open(showWindow: true);
         try
@@ -137,4 +142,16 @@ public sealed class ShownWindowTests
             window.Close();
         }
     });
+
+    private sealed class OtherWindow : Window, IDisposable
+    {
+        public OtherWindow()
+        {
+            (Left, Top, Width, Height) = (-20000, -20000, 100, 100);
+            ShowInTaskbar = false;
+            Content = new System.Windows.Controls.TextBox();
+        }
+
+        public void Dispose() => Close();
+    }
 }

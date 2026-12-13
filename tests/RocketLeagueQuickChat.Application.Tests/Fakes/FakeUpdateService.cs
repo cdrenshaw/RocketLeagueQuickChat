@@ -5,74 +5,33 @@ namespace RocketLeagueQuickChat.Application.Tests.Fakes;
 /// <summary>
 /// The update service. Each check takes the next queued result (<see cref="Returns"/> a version or null,
 /// <see cref="Throws"/> an exception), up to date once the queue is empty. <see cref="Hold"/>, when set, keeps every
-/// check in flight until it completes. <see cref="PropertyReads"/> counts reads of the three properties, and
-/// <see cref="ChecksOffThreadPool"/> the checks started on a thread that isn't a thread pool thread.
+/// check in flight until it completes. <see cref="ChecksOffThreadPool"/> counts the checks started on a thread that isn't
+/// a thread pool thread.
 /// </summary>
 internal sealed class FakeUpdateService : IUpdateService
 {
     private readonly Lock sync = new();
     private readonly Queue<(string? Version, Exception? Failure)> results = new();
-    private bool isSupported = true;
-    private string currentVersion = "1.0.0";
-    private string? readyVersion;
-    private int propertyReads;
     private int checkCount;
     private int checksOffThreadPool;
-    private int appliedAndRestarted;
-    private int appliedOnExit;
 
     /// <summary>Set by the test before the code under test first reads it.</summary>
-    public bool IsSupported
-    {
-        get
-        {
-            CountRead();
-            return isSupported;
-        }
+    public bool IsSupported { get; set; } = true;
 
-        set => isSupported = value;
-    }
-
-    /// <summary>Set by the test before the code under test first reads it.</summary>
-    public string CurrentVersion
-    {
-        get
-        {
-            CountRead();
-            return currentVersion;
-        }
-
-        set => currentVersion = value;
-    }
-
-    /// <summary>Set by the test before the code under test first reads it.</summary>
-    public string? ReadyVersion
-    {
-        get
-        {
-            CountRead();
-            return readyVersion;
-        }
-
-        set => readyVersion = value;
-    }
+    public string? ReadyVersion { get; set; }
 
     public TaskCompletionSource? Hold { get; set; }
 
-    /// <summary>
-    /// Reads of <see cref="IsSupported"/>, <see cref="CurrentVersion"/> and <see cref="ReadyVersion"/> by the code under
-    /// test.
-    /// </summary>
-    public int PropertyReads => Volatile.Read(ref propertyReads);
+    /// <summary>Thrown when the updater is to be started.</summary>
+    public Exception? InstallFailure { get; set; }
+
+    /// <summary>What was asked for each time the updater was started.</summary>
+    public List<UpdateRestart> Installs { get; } = [];
 
     public int CheckCount => Volatile.Read(ref checkCount);
 
     /// <summary>Checks started on a thread that isn't a thread pool thread: in the app, the UI thread.</summary>
     public int ChecksOffThreadPool => Volatile.Read(ref checksOffThreadPool);
-
-    public bool AppliedAndRestarted => Volatile.Read(ref appliedAndRestarted) != 0;
-
-    public bool AppliedOnExit => Volatile.Read(ref appliedOnExit) != 0;
 
     /// <summary>Queues a check that finds <paramref name="version"/>, or nothing newer when null.</summary>
     public void Returns(string? version)
@@ -113,9 +72,13 @@ internal sealed class FakeUpdateService : IUpdateService
         return result.Failure is { } failure ? throw failure : result.Version;
     }
 
-    public void ApplyAndRestart() => Interlocked.Exchange(ref appliedAndRestarted, 1);
+    public void InstallAfterExit(UpdateRestart restart)
+    {
+        if (InstallFailure is { } failure)
+        {
+            throw failure;
+        }
 
-    public void ApplyOnExit() => Interlocked.Exchange(ref appliedOnExit, 1);
-
-    private void CountRead() => Interlocked.Increment(ref propertyReads);
+        Installs.Add(restart);
+    }
 }

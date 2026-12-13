@@ -74,10 +74,11 @@ public class DependencyRuleTests
         Assert.Empty(foreign);
     }
 
-    // An allowlist, like Application's: Infrastructure may use the inner layers, EF Core and SQLite, and the DI and logging
-    // abstractions. The host composes it, so it never references Hosting, WPF, the registry or process APIs (ADR 0002).
+    // An allowlist, like Application's: Infrastructure may use the inner layers, EF Core and SQLite, the updater's library, and
+    // the DI and logging abstractions. The host composes it, so it never references Hosting, WPF, the registry or process APIs
+    // (ADR 0002).
     [Fact]
-    public void Infrastructure_references_only_inner_layers_EF_Core_SQLite_and_extension_abstractions()
+    public void Infrastructure_references_only_inner_layers_EF_Core_SQLite_Velopack_and_extension_abstractions()
     {
         var foreign = Layers.Infrastructure.GetReferencedAssemblies()
             .Select(a => a.Name!)
@@ -215,7 +216,7 @@ public class DependencyRuleTests
             && name is not ("System.Diagnostics.Process" or "System.Drawing" or "System.Drawing.Common" or "System.Xaml"));
 
     private static bool IsAllowedInInfrastructure(string name) =>
-        name is "netstandard" or "mscorlib" or "System" or "Microsoft.Data.Sqlite"
+        name is "netstandard" or "mscorlib" or "System" or "Microsoft.Data.Sqlite" or "Velopack"
             or "Microsoft.Extensions.DependencyInjection.Abstractions" or "Microsoft.Extensions.Logging.Abstractions"
         || name == Layers.Domain.GetName().Name
         || name == Layers.Application.GetName().Name

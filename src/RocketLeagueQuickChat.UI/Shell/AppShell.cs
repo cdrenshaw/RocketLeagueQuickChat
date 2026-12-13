@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using RocketLeagueQuickChat.Application.Updates;
 using RocketLeagueQuickChat.Presentation.Shell;
 using RocketLeagueQuickChat.UI.Startup;
 
@@ -18,6 +19,7 @@ internal sealed class AppShell(
     AppTheme theme,
     TrayIcon tray,
     IHost host,
+    UpdateCoordinator updates,
     ILogger<AppShell> logger) : IAppShell
 {
     private MainWindow? window;
@@ -25,6 +27,12 @@ internal sealed class AppShell(
     private bool isOpen;
     private bool isWanted;
     private bool isEnding;
+
+    /// <summary>What went wrong on the way out, for the player, or null.</summary>
+    public string? Problem { get; private set; }
+
+    /// <summary>The last step. Tests replace it, because it ends the app they all share.</summary>
+    internal Action EndApp { get; init; } = () => System.Windows.Application.Current.Shutdown();
 
     /// <summary>Startup has finished. Shows the window if it was asked for in the meantime, or is to be shown anyway.</summary>
     public void Open(bool showWindow)
@@ -89,7 +97,13 @@ internal sealed class AppShell(
             UiLog.StopFailed(logger, exception);
         }
 
-        System.Windows.Application.Current.Shutdown();
+        // The updater waits until this process is gone.
+        if (!updates.OnExiting())
+        {
+            Problem = UpdateCoordinator.InstallFailedMessage;
+        }
+
+        EndApp();
     }
 
     private async void OnWindowClosing(object? sender, CancelEventArgs e)

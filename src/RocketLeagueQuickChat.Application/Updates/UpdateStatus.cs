@@ -15,6 +15,9 @@ public enum UpdateStatus
     /// <summary>The last check found nothing newer.</summary>
     UpToDate,
 
+    /// <summary>The last check or its download failed, and no update waits. There may be a newer version.</summary>
+    Failed,
+
     /// <summary>An update is downloaded and waiting to be installed.</summary>
     Ready,
 }

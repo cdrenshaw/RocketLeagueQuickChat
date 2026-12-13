@@ -32,6 +32,9 @@ public sealed class ShellLauncherTests
         var asked = new[] { folder.Path, file, "https://example.com/" }.Select(ShellLauncher.StartInfoFor).ToList();
 
         Assert.All(asked, info => Assert.True(info.UseShellExecute));
+
+        // Not the app's own folder, which an update has to replace while what was opened stays open.
+        Assert.All(asked, info => Assert.Equal(Environment.SystemDirectory, info.WorkingDirectory));
         Assert.Equal([folder.Path + Path.DirectorySeparatorChar, file, "https://example.com/"], asked.Select(info => info.FileName));
     }
 }

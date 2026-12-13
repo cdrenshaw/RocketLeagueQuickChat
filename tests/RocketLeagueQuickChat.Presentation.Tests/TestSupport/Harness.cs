@@ -8,6 +8,7 @@ using RocketLeagueQuickChat.Application.Exchange;
 using RocketLeagueQuickChat.Application.Settings;
 using RocketLeagueQuickChat.Application.Tests.Fakes;
 using RocketLeagueQuickChat.Application.Tests.TestSupport;
+using RocketLeagueQuickChat.Application.Updates;
 using RocketLeagueQuickChat.Domain.Chats;
 using RocketLeagueQuickChat.Domain.Settings;
 using RocketLeagueQuickChat.Presentation.Activity;
@@ -26,6 +27,7 @@ namespace RocketLeagueQuickChat.Presentation.Tests.TestSupport;
 internal sealed class Harness : IDisposable
 {
     private readonly AppInfo info;
+    private readonly Lazy<UpdateCoordinator> updates;
 
     private Harness(bool isTrialRun)
     {
@@ -33,6 +35,8 @@ internal sealed class Harness : IDisposable
         Feed = new ActivityFeed(Time, NullLogger<ActivityFeed>.Instance);
         Service = new QuickChatService(Repository, Configuration, Hotkeys, NullLogger<QuickChatService>.Instance);
         Settings = new SettingsService(SettingsRepository, Configuration, NullLogger<SettingsService>.Instance);
+        updates = new Lazy<UpdateCoordinator>(
+            () => new UpdateCoordinator(UpdateSource, Configuration, Typing, Time, NullLogger<UpdateCoordinator>.Instance));
     }
 
     public static AppInfo Info { get; } = new(
@@ -71,6 +75,11 @@ internal sealed class Harness : IDisposable
     public FakeThemeSwitcher Themes { get; } = new();
 
     public FakeShellLauncher Launcher { get; } = new();
+
+    public FakeUpdateService UpdateSource { get; } = new();
+
+    /// <summary>It reads <see cref="UpdateSource"/> once, when the view models are made.</summary>
+    public UpdateCoordinator Updates => updates.Value;
 
     public ActiveConfiguration Configuration { get; } = new();
 
@@ -115,9 +124,21 @@ internal sealed class Harness : IDisposable
 
     public static Task<Harness> StartAsync(AppSettings settings, params QuickChat[] chats) => StartAsync(isTrialRun: false, settings, chats);
 
-    public static async Task<Harness> StartAsync(bool isTrialRun, AppSettings settings, params QuickChat[] chats)
+    public static Task<Harness> StartAsync(bool isTrialRun, AppSettings settings, params QuickChat[] chats) =>
+        StartAsync(isTrialRun, _ => { }, settings, chats);
+
+    /// <param name="arrangeUpdates">What the updater knows before the app starts.</param>
+    public static Task<Harness> StartAsync(Action<FakeUpdateService> arrangeUpdates, params QuickChat[] chats) =>
+        StartAsync(isTrialRun: false, arrangeUpdates, TestChats.Settings, chats);
+
+    private static async Task<Harness> StartAsync(
+        bool isTrialRun,
+        Action<FakeUpdateService> arrangeUpdates,
+        AppSettings settings,
+        params QuickChat[] chats)
     {
         var harness = new Harness(isTrialRun);
+        arrangeUpdates(harness.UpdateSource);
         harness.SettingsRepository.Stored = settings;
         harness.Repository.Seed(chats);
         await harness.LoadAsync();
@@ -148,6 +169,8 @@ internal sealed class Harness : IDisposable
     {
         Shell.Dispose();
         Page.Dispose();
+        Page.Updates.Dispose();
+        Updates.Dispose();
         Page.GameDetection.Dispose();
         Page.ChatKeys.Dispose();
         Activity.Dispose();
@@ -187,6 +210,7 @@ internal sealed class Harness : IDisposable
             new TypingSettingsViewModel(Settings, Overview, calls),
             new GameDetectionViewModel(Foreground, Settings, Overview, calls, Ui),
             Exchange,
+            new UpdatesViewModel(Updates, Settings, Overview, calls, Ui, info),
             new AboutViewModel(info, Launcher, calls));
         Shell = new ShellViewModel(
             Overview,

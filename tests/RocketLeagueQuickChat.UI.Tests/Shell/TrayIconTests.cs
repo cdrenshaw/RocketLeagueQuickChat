@@ -259,6 +259,17 @@ public sealed class TrayIconTests
         Assert.False(app.Status.Enabled.IsOn);
     });
 
+    [Fact]
+    public Task The_menu_leads_to_a_new_version_once_there_is_one() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await Harness.StartAsync(updates => updates.ReadyVersion = "2.0.0");
+
+        var items = TrayIcon.BuildMenu(app.Shell).Items.OfType<MenuItem>().ToList();
+
+        Assert.Equal(["_Quick chats on", "_Open", "_Restart to update", "E_xit"], items.Skip(1).Select(i => i.Header));
+        Assert.Same(app.Page.Updates.RestartCommand, items[3].Command);
+    });
+
     private static void Report(Harness app, ArmingVerdict verdict)
     {
         app.Hotkeys.RaiseStatus(new HotkeyStatus(verdict, 1, []));

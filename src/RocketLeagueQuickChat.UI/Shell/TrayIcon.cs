@@ -15,7 +15,8 @@ namespace RocketLeagueQuickChat.UI.Shell;
 
 /// <summary>
 /// The icon beside the clock: the app's state in its look and its tooltip, a click or Enter to open the window, and a menu with
-/// the state, the master switch, Open and Exit. It never shows a balloon or a toast.
+/// the state, the master switch, Open and Exit, and the way to a new version once there is one. It never shows a balloon or a
+/// toast.
 /// </summary>
 internal sealed class TrayIcon : IDisposable
 {
@@ -273,6 +274,11 @@ internal sealed class TrayIcon : IDisposable
         _ = menu.Items.Add(master);
         _ = menu.Items.Add(new MenuItem { Header = "_Open", Command = shell.OpenCommand, FontWeight = FontWeights.SemiBold });
         _ = menu.Items.Add(new Separator());
+        if (shell.Settings.Updates.IsReady)
+        {
+            _ = menu.Items.Add(new MenuItem { Header = "_Restart to update", Command = shell.Settings.Updates.RestartCommand });
+        }
+
         _ = menu.Items.Add(new MenuItem { Header = "E_xit", Command = shell.ExitCommand });
         return menu;
     }

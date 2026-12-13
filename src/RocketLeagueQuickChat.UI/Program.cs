@@ -4,23 +4,45 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RocketLeagueQuickChat.Application;
+using RocketLeagueQuickChat.Application.Updates;
 using RocketLeagueQuickChat.Infrastructure.Windows.Startup;
 using RocketLeagueQuickChat.UI.Startup;
+using Velopack;
 
 namespace RocketLeagueQuickChat.UI;
 
 /// <summary>
-/// The entry point. It is ours rather than WPF's generated one so that, later, the installer hooks can run before any
-/// window exists.
+/// The entry point. It is ours rather than WPF's generated one so that the installer's hooks run before any window exists.
 /// </summary>
 public static class Program
 {
     internal const string AppName = "RL Quick Chat";
+    private const string VersionArgument = "--version";
+
+    private static string ProgramPath => Environment.ProcessPath ?? "RLQC.exe";
 
     [STAThread]
     public static int Main(string[] args)
     {
-        var ending = Run(args);
+        // Before everything else: the installer and the updater start the app only to run one of these hooks, and the process
+        // then ends in here. A waiting update is installed further down, not by this call: it would also do that when the
+        // player starts the app a second time, and take down the copy that runs.
+        var isAfterUpdate = false;
+        VelopackApp.Build()
+            .SetArgs(args)
+            .SetAutoApplyOnStartup(false)
+            .OnRestarted(_ => isAfterUpdate = true)
+            .OnBeforeUninstallFastCallback(_ => new RunKeyAutostart(ProgramPath).RemoveForThisProgram())
+            .Run();
+
+        if (args is [VersionArgument])
+        {
+            // For scripts, which read the output. A program with windows has no console of its own.
+            Console.WriteLine(ThisApp.Version);
+            return 0;
+        }
+
+        var ending = Run(StartOptions.Parse(args, isAfterUpdate));
 
         // Only now that nothing runs any more: no key types a message behind the box, and the player can start the app again
         // while it's open.
@@ -32,14 +54,13 @@ public static class Program
         return ending.ExitCode;
     }
 
-    private static Ending Run(string[] args)
+    private static Ending Run(StartOptions options)
     {
         IHost? host = null;
         IDisposable? guard = null;
         var mayDispose = true;
         try
         {
-            var options = StartOptions.Parse(args);
             var data = DataFolder.Resolve(Environment.GetEnvironmentVariable(DataFolder.Variable));
             var gate = new InstanceGate(
                 SingleInstanceGuard.TryAcquire,
@@ -54,8 +75,12 @@ public static class Program
             }
 
             var throttlingError = PowerThrottling.OptOut();
-            host = AppHost.Build(data, Dispatcher.CurrentDispatcher, Environment.ProcessPath ?? "RLQC.exe");
+            host = AppHost.Build(data, Dispatcher.CurrentDispatcher, ProgramPath);
             LogFailures(host, throttlingError);
+            if (AppLifetime.GivesWayToUpdate(options, host.Services.GetRequiredService<UpdateCoordinator>()))
+            {
+                return new Ending(0, null);
+            }
 
             var app = new App();
             app.InitializeComponent();

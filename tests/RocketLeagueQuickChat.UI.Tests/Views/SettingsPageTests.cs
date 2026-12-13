@@ -52,6 +52,7 @@ public sealed class SettingsPageTests
             ("Start with Windows", app.Page.General.StartWithWindows),
             ("Listen in every app", app.Page.ListensEverywhere),
             ("Fast typing", app.Page.Typing.FastTyping),
+            ("Check automatically", app.Page.Updates.ChecksAutomatically),
         ];
         Assert.Equal(expected.Select(e => e.Name), switches.Keys);
 
@@ -64,7 +65,7 @@ public sealed class SettingsPageTests
             Assert.Equal(setting.IsOn, switches[name].IsChecked);
         }
 
-        Assert.Equal([true, true, false], expected.Select(e => e.Setting.IsOn));
+        Assert.Equal([true, true, false, false], expected.Select(e => e.Setting.IsOn));
     });
 
     [Fact]
@@ -89,6 +90,7 @@ public sealed class SettingsPageTests
                 ["Export…"] = app.Exchange.ExportCommand,
                 ["Open data folder"] = page.About.OpenDataFolderCommand,
                 ["Open log folder"] = page.About.OpenLogsFolderCommand,
+                ["Check now"] = page.Updates.CheckNowCommand,
                 ["GitHub"] = page.About.OpenRepositoryCommand,
                 ["License"] = page.About.OpenLicenseCommand,
                 ["Third-party notices"] = page.About.OpenNoticesCommand,
@@ -125,7 +127,7 @@ public sealed class SettingsPageTests
         var cards = (await ShownAsync(app)).OfType<SettingCard>().Where(c => !string.IsNullOrEmpty(c.Caption)).ToList();
 
         Assert.Equal(
-            ["Start with Windows", "Theme", "Listen in every app", "Wait for chat to open", "Pause in long messages", "Fast typing", "Window title starts with", "Import and export", "Folders"],
+            ["Start with Windows", "Theme", "Listen in every app", "Wait for chat to open", "Pause in long messages", "Fast typing", "Window title starts with", "Import and export", "Folders", "Check automatically"],
             cards.Select(c => c.Title));
         Assert.All(cards, card =>
         {
@@ -222,7 +224,7 @@ public sealed class SettingsPageTests
 
         var buttons = (await ShownAsync(app)).OfType<ButtonBase>().Where(b => b.TemplatedParent is not ScrollBar).ToList();
 
-        Assert.Equal(25, buttons.Count);
+        Assert.Equal(27, buttons.Count);
         Assert.All(buttons, b => Assert.Equal(ClickMode.Press, b.ClickMode));
     });
 
@@ -283,6 +285,59 @@ public sealed class SettingsPageTests
 
             return hit as ButtonBase;
         }
+    });
+
+    [Fact]
+    public Task An_update_that_is_ready_can_be_installed_and_is_said() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("update ready");
+
+        var shown = await ShownAsync(app);
+
+        var restart = shown.OfType<Wpf.Ui.Controls.Button>().Single(b => Equals(b.Content, "Restart to update"));
+        Assert.Same(app.Page.Updates.RestartCommand, restart.Command);
+        var text = shown.OfType<TextBlock>().Single(t => t.Text == app.Page.Updates.Status);
+        Assert.Equal(text.Text, Announce.GetText(text));
+    });
+
+    /// <summary>What comes up while it checks, and after it, must not push another button under the mouse.</summary>
+    [Fact]
+    public Task Check_now_stays_where_it_is() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await WindowStates.StartAsync("settings");
+        var hold = new TaskCompletionSource();
+        app.UpdateSource.Hold = hold;
+        app.UpdateSource.Returns("2.0.0");
+        var content = await Layout.ShowAsync(app);
+        var button = Layout.Shown(content).OfType<Wpf.Ui.Controls.Button>().Single(b => Equals(b.Content, "Check now"));
+        var left = Layout.Place(button, content).Left;
+
+        var check = app.Page.Updates.CheckNowCommand.ExecuteAsync(null);
+        app.Ui.Run();
+        await Layout.RunAsync(content);
+        _ = Assert.Single(Layout.Shown(content).OfType<Wpf.Ui.Controls.ProgressRing>());
+        Assert.Equal(left, Layout.Place(button, content).Left);
+
+        hold.SetResult();
+        await check;
+        app.Ui.Run();
+        await Layout.RunAsync(content);
+        Assert.Empty(Layout.Shown(content).OfType<Wpf.Ui.Controls.ProgressRing>());
+        Assert.Contains(Layout.Shown(content).OfType<Wpf.Ui.Controls.Button>(), b => Equals(b.Content, "Restart to update"));
+        Assert.Equal(left, Layout.Place(button, content).Left);
+    });
+
+    [Fact]
+    public Task A_copy_that_cant_update_itself_offers_nothing_to_click() => WpfApp.RunAsync(async () =>
+    {
+        using var app = await Harness.StartAsync(updates => updates.IsSupported = false);
+        app.Shell.ShowSettingsCommand.Execute(null);
+
+        var shown = await ShownAsync(app);
+
+        Assert.Contains(shown.OfType<TextBlock>(), t => t.Text == app.Page.Updates.Status);
+        Assert.DoesNotContain(shown.OfType<ButtonBase>(), b => Equals(b.Content, "Check now"));
+        Assert.DoesNotContain(shown.OfType<SettingCard>(), c => c.Title == "Check automatically");
     });
 
     /// <summary>A start with Windows would use the player's own data, not the folder this run was given.</summary>
