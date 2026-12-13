@@ -22,7 +22,7 @@ Closing the window leaves the app in the tray, where it keeps working while you 
 
 **Updates:** the app looks for a new version on GitHub when it starts, and downloads it. It's installed when you choose **Restart to update**, or the next time the app starts. You can turn the check off under **Settings → Updates**.
 
-**Without installing:** unpack `RocketLeagueQuickChat-win-Portable.zip` into a folder of your own and start `RL Quick Chat.exe`. It updates itself the same way.
+**Without installing:** unpack `RocketLeagueQuickChat-win-Portable.zip` into a folder of your own and start `RL Quick Chat.exe`. It updates itself the same way, and keeps your quick chats in `%APPDATA%\RocketLeagueQuickChat` too. To remove it, turn off **Start with Windows**, exit the app and delete the folder.
 
 **Uninstall** it under Windows' **Settings → Apps**. Your quick chats stay in `%APPDATA%\RocketLeagueQuickChat`; delete that folder too if you don't want them any more.
 
