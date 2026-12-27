@@ -195,7 +195,7 @@
                                     <ui:Button
                                         Margin="0,16,0,0"
                                         Command="{Binding AddExamplesCommand}"
-                                        Content="Start with two examples" />
+                                        Content="Start with a few examples" />
                                     <TextBlock
                                         Margin="0,6,0,0"
                                         Style="{StaticResource Caption}"

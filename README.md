@@ -1,16 +1,36 @@
 # RL Quick Chat
 
-RL Quick Chat types your own quick chat messages into Rocket League when you press a key.
+[![Latest version](https://img.shields.io/github/v/release/cdrenshaw/RocketLeagueQuickChat?label=version)](https://github.com/cdrenshaw/RocketLeagueQuickChat/releases/latest)
+[![CI](https://github.com/cdrenshaw/RocketLeagueQuickChat/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cdrenshaw/RocketLeagueQuickChat/actions/workflows/ci.yml?query=branch%3Amain)
+[![CodeQL](https://github.com/cdrenshaw/RocketLeagueQuickChat/actions/workflows/github-code-scanning/codeql/badge.svg?branch=main)](https://github.com/cdrenshaw/RocketLeagueQuickChat/actions/workflows/github-code-scanning/codeql)
+[![License: MIT](https://img.shields.io/github/license/cdrenshaw/RocketLeagueQuickChat)](LICENSE)
 
-Many controllers come with software that maps a controller button to a keyboard key. Bind that key to a message in RL Quick Chat. Pressing the button while Rocket League is in front then opens the chat channel you picked (all, team or party), types the message in a fraction of a second, and sends it.
+Press a button on your controller, and RL Quick Chat sends one of your own messages in Rocket League.
+
+It opens the chat you picked (All, Team or Party), types the message in a fraction of a second, and presses Enter.
+
+It works with any controller whose software can map a button to a keyboard key. A key on your keyboard works too.
 
 > **Status:** early versions. Please [report](https://github.com/cdrenshaw/RocketLeagueQuickChat/issues) what doesn't work.
 
 Unofficial; not affiliated with Psyonix or Epic Games.
 
+## Why not just use a macro?
+
+If your controller's software can record macros, one of them can type a chat message too. RL Quick Chat does it better:
+
+- **Many keys at once:** a macro usually presses and releases one key at a time. This app sends a whole run of key presses together, without waiting for each key to come up, and then lets go of them all. That takes fewer keystrokes and far less time.
+- **Faster:** "This is Fortnite!" is sent in about 0.05 seconds. A macro recorded at normal typing speed takes two seconds or more.
+- **Better with long messages:** Rocket League drops part of a long message that arrives all at once, so the app splits it into parts the game can take. Even 95 characters take less than a quarter of a second.
+- **Not thrown off by your stick:** while chat is open, the left stick moves the text cursor and can scramble what a macro types. The app puts the cursor back as it goes.
+- **Only in Rocket League:** in other programs, your keys work as they always did, unless you turn on **Listen in every app**.
+- **Easy to change:** edit the message or pick another chat, with nothing to record again.
+
+It's still automated typing, as a macro is, so read [Is this safe, and is it allowed?](#is-this-safe-and-is-it-allowed) first. [ADR 0005](docs/adr/0005-input-engine.md) explains how the typing works and how it was tested.
+
 ## Install
 
-You need Windows 10 or 11 (64-bit), and controller software that can map a button to a keyboard key.
+You need Windows 10 or 11 (64-bit). To use a controller button, you also need controller software that can map it to a keyboard key.
 
 1. Download `RocketLeagueQuickChat-win-Setup.exe` from the [newest release](https://github.com/cdrenshaw/RocketLeagueQuickChat/releases) and run it. It installs the app for you alone and needs no administrator rights.
 2. In your controller's software, map a button to a keyboard key. F13 to F24 are best, if it offers them.
@@ -20,11 +40,7 @@ Closing the window leaves the app in the tray, where it keeps working while you 
 
 **Windows may say that it doesn't recognize the app,** because few people have downloaded it yet. Check that the publisher it shows isn't "Unknown publisher", then choose **More info → Run anyway**.
 
-**Updates:** the app looks for a new version on GitHub when it starts, and downloads it. It's installed when you choose **Restart to update**, or the next time the app starts. You can turn the check off under **Settings → Updates**.
-
-**Without installing:** unpack `RocketLeagueQuickChat-win-Portable.zip` into a folder of your own and start `RL Quick Chat.exe`. It updates itself the same way, and keeps your quick chats in `%APPDATA%\RocketLeagueQuickChat` too. To remove it, turn off **Start with Windows**, exit the app and delete the folder.
-
-**Uninstall** it under Windows' **Settings → Apps**. Your quick chats stay in `%APPDATA%\RocketLeagueQuickChat`; delete that folder too if you don't want them any more.
+If you'd rather not install anything, there's a [portable version](#updates-portable-version-and-uninstalling).
 
 ## Is this safe, and is it allowed?
 
@@ -68,6 +84,14 @@ In the game's chat settings, Match Chat must allow at least friends and teammate
 - **Replace yours** deletes your quick chats first. It can't be undone, so the app offers to export them before it does.
 
 The file holds the messages, their chats and their keys. It doesn't hold your settings or the chat keys. On a new PC, set those first, Party above all if you use it.
+
+## Updates, portable version and uninstalling
+
+**Updates:** the app looks for a new version on GitHub when it starts, and downloads it. It's installed when you choose **Restart to update**, or the next time the app starts. You can turn the check off under **Settings → Updates**.
+
+**Portable version:** unpack `RocketLeagueQuickChat-win-Portable.zip` from the [newest release](https://github.com/cdrenshaw/RocketLeagueQuickChat/releases) into a folder of your own and start `RL Quick Chat.exe`. It updates itself the same way, and keeps your quick chats in `%APPDATA%\RocketLeagueQuickChat` too. To remove it, turn off **Start with Windows**, exit the app and delete the folder.
+
+**Uninstalling:** remove the app under Windows' **Settings → Apps**. Your quick chats stay in `%APPDATA%\RocketLeagueQuickChat`; delete that folder too if you don't want them any more.
 
 ## Build from source
 

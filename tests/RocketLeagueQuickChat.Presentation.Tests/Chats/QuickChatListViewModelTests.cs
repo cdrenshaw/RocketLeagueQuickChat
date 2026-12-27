@@ -24,10 +24,21 @@ public sealed class QuickChatListViewModelTests
 
         await app.List.AddExamplesCommand.ExecuteAsync(null);
 
-        Assert.Equal(["F1, All chat, Problem., on", "F2, Team chat, Spanish!, on"], app.List.Cards.Select(c => c.Name));
-        Assert.Equal("Added 2 examples.", app.Notice.Text);
+        Assert.Equal(
+            [
+                "F1, All chat, Problem., on",
+                "F2, All chat, Oops, quick chat!, on",
+                "F3, All chat, Kobe!, on",
+                "F4, All chat, This is Fortnite!, on",
+                "F5, Team chat, Spanish!, on",
+            ],
+            app.List.Cards.Select(c => c.Name));
+        Assert.Equal("Added 5 examples.", app.Notice.Text);
         Assert.Equal("Problem.", Assert.Single(focused));
-        Assert.Equal("F1 types \"Problem.\" in All chat. F2 types \"Spanish!\" in Team chat.", app.List.ExamplesText);
+        Assert.Equal(
+            "F1 types \"Problem.\" in All chat. F2 types \"Oops, quick chat!\" in All chat. F3 types \"Kobe!\" in All chat. "
+            + "F4 types \"This is Fortnite!\" in All chat. F5 types \"Spanish!\" in Team chat.",
+            app.List.ExamplesText);
     }
 
     [Fact]
@@ -38,7 +49,7 @@ public sealed class QuickChatListViewModelTests
 
         await app.List.AddExamplesCommand.ExecuteAsync(null);
 
-        Assert.Equal(2, app.Stored.Count);
+        Assert.Equal(ExampleChats.All.Count, app.Stored.Count);
         Assert.Equal("The examples are in your list already.", app.Notice.Text);
     }
 
@@ -51,7 +62,7 @@ public sealed class QuickChatListViewModelTests
         app.Time.Advance(TimeSpan.FromMinutes(5));
         app.Ui.Run();
 
-        Assert.Equal("Added 2 examples. \"Problem.\" needs a key, because F1 is taken.", app.Notice.Text);
+        Assert.Equal($"Added {ExampleChats.All.Count} examples. \"Problem.\" needs a key, because F1 is taken.", app.Notice.Text);
         Assert.True(app.Notice.IsOpen);
         Assert.Equal("No key, All chat, Problem., on", app.Card("Problem.").Name);
     }
@@ -80,8 +91,8 @@ public sealed class QuickChatListViewModelTests
         app.Repository.Gate.SetResult();
         await first;
 
-        Assert.Equal(2, app.Stored.Count);
-        Assert.Equal("Added 2 examples.", app.Notice.Text);
+        Assert.Equal(ExampleChats.All.Count, app.Stored.Count);
+        Assert.Equal($"Added {ExampleChats.All.Count} examples.", app.Notice.Text);
     });
 
     // Cards
