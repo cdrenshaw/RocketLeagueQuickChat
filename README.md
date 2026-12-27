@@ -19,13 +19,14 @@ Unofficial; not affiliated with Psyonix or Epic Games.
 
 If your controller's software can record macros, one of them can type a chat message too. RL Quick Chat does it better:
 
-- **Faster:** "GG go!" is sent in about 0.05 seconds. A macro recorded at normal typing speed takes more than a second.
-- **Better with long messages:** Rocket League drops part of a long message that arrives all at once, so the app sends it in parts. It also uses fewer keystrokes than a macro, so even 95 characters take less than a quarter of a second.
+- **Many keys at once:** a macro usually presses and releases one key at a time. This app sends a whole run of key presses together, without waiting for each key to come up, and then lets go of them all. That takes fewer keystrokes and far less time.
+- **Faster:** "This is Fortnite!" is sent in about 0.05 seconds. A macro recorded at normal typing speed takes two seconds or more.
+- **Better with long messages:** Rocket League drops part of a long message that arrives all at once, so the app splits it into parts the game can take. Even 95 characters take less than a quarter of a second.
 - **Not thrown off by your stick:** while chat is open, the left stick moves the text cursor and can scramble what a macro types. The app puts the cursor back as it goes.
 - **Only in Rocket League:** in other programs, your keys work as they always did, unless you turn on **Listen in every app**.
 - **Easy to change:** edit the message or pick another chat, with nothing to record again.
 
-It's still automated typing, as a macro is, so read [Is this safe, and is it allowed?](#is-this-safe-and-is-it-allowed) first. [ADR 0005](docs/adr/0005-input-engine.md) has the measurements.
+It's still automated typing, as a macro is, so read [Is this safe, and is it allowed?](#is-this-safe-and-is-it-allowed) first. [ADR 0005](docs/adr/0005-input-engine.md) explains how the typing works and how it was tested.
 
 ## Install
 
