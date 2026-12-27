@@ -1,5 +1,10 @@
 # RL Quick Chat
 
+[![Latest version](https://img.shields.io/github/v/release/cdrenshaw/RocketLeagueQuickChat?label=version)](https://github.com/cdrenshaw/RocketLeagueQuickChat/releases/latest)
+[![CI](https://github.com/cdrenshaw/RocketLeagueQuickChat/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cdrenshaw/RocketLeagueQuickChat/actions/workflows/ci.yml?query=branch%3Amain)
+[![CodeQL](https://github.com/cdrenshaw/RocketLeagueQuickChat/actions/workflows/github-code-scanning/codeql/badge.svg?branch=main)](https://github.com/cdrenshaw/RocketLeagueQuickChat/actions/workflows/github-code-scanning/codeql)
+[![License: MIT](https://img.shields.io/github/license/cdrenshaw/RocketLeagueQuickChat)](LICENSE)
+
 RL Quick Chat types your own quick chat messages into Rocket League when you press a key.
 
 Many controllers come with software that maps a controller button to a keyboard key. Bind that key to a message in RL Quick Chat. Pressing the button while Rocket League is in front then opens the chat channel you picked (all, team or party), types the message in a fraction of a second, and sends it.
@@ -7,6 +12,18 @@ Many controllers come with software that maps a controller button to a keyboard 
 > **Status:** early versions. Please [report](https://github.com/cdrenshaw/RocketLeagueQuickChat/issues) what doesn't work.
 
 Unofficial; not affiliated with Psyonix or Epic Games.
+
+## Why not just use a macro?
+
+Many controller apps can record a macro that types a message. RL Quick Chat is made for this one job:
+
+- **It's faster.** In testing, "GG go!" took about 0.05 seconds from when the app got the key press to Enter. With pauses like a person's between the keys, as a recorded macro has, the same message took 1.6 seconds.
+- **It needs fewer keystrokes.** A macro presses and releases a key for every character. This app holds keys down and lets them go together, so a letter that comes up again can cost one key event instead of two. A 95-character message took 157 key events instead of 204, and 0.12 to 0.24 seconds.
+- **It's built around the game's chat box.** Rocket League loses text that comes in too fast, and the left stick moves the cursor while chat is open. The app waits for chat to open, types long messages in parts, and puts the cursor back at the end before each new part.
+- **It leaves your other programs alone.** Your keys type only while Rocket League is in front, unless you turn on **Listen in every app**.
+- **There's nothing to record.** Type the message, pick a chat, and change it whenever you like. The app tells you if your keyboard layout can't type a character.
+
+To the game, this is still automated typing, just like a macro. Read [Is this safe, and is it allowed?](#is-this-safe-and-is-it-allowed) before you use it. The measurements are in [ADR 0005](docs/adr/0005-input-engine.md).
 
 ## Install
 
