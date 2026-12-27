@@ -61,7 +61,7 @@ Use a private match or free play.
 | W10 | With a new, empty data folder, start the app with `--tray` | No window opens, and the tray icon's tooltip says "Open to finish setup" |
 | W11 | Open the window from there and close it. Start the app again, choose **Continue** without the tick, then tick **I understand** and choose **Continue**. | Closing the window ends the app. After the start, it asks for the tick, and then the notice is gone for good. |
 | W12 | With another new data folder, go through the notice with Narrator on | It reads the whole notice, the tick box and both buttons, and says what is missing when you continue without the tick |
-| W13 | With no quick chats, choose **Start with two examples**, then press F1 and F2 in the game | "Problem." goes to All chat and "Spanish!" to Team chat |
+| W13 | With no quick chats, choose **Start with a few examples**, then press F1 to F5 in the game, one at a time | Each types what the text under the button says: "Spanish!" goes to Team chat, and the others go to All chat |
 | W14 | Export your quick chats, delete one, and import the file with **Add to yours** | Only the deleted one comes back |
 | W15 | Import the file again with **Replace yours**, and choose **Export mine first…** | It saves the copy, says so, and asks once more before anything is deleted |
 | W16 | While Windows asks for a file, choose **Exit** in the tray menu | The app comes to the front with that dialog and stays open |

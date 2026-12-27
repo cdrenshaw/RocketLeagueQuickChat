@@ -14,6 +14,9 @@ public sealed class QuickChatServiceTests : IDisposable
     private static readonly TimeSpan Bound = TimeSpan.FromSeconds(10);
     private static readonly KeyChord F1 = new(VirtualKeys.F1);
     private static readonly KeyChord F2 = new(VirtualKeys.F1 + 1);
+    private static readonly KeyChord F3 = new(VirtualKeys.F1 + 2);
+    private static readonly KeyChord F4 = new(VirtualKeys.F1 + 3);
+    private static readonly KeyChord F5 = new(VirtualKeys.F1 + 4);
 
     private readonly FakeQuickChatRepository chats = new();
     private readonly ActiveConfiguration configuration = new();
@@ -70,7 +73,7 @@ public sealed class QuickChatServiceTests : IDisposable
         var examples = await service.AddExamplesAsync(Token);
 
         Assert.All([saved.Chat, copy, .. examples], c => Assert.Equal(int.MaxValue, c.SortOrder));
-        Assert.Equal(5, Current.Count);
+        Assert.Equal(3 + ExampleChats.All.Count, Current.Count);
     }
 
     [Fact]
@@ -306,19 +309,25 @@ public sealed class QuickChatServiceTests : IDisposable
     // Examples
 
     [Fact]
-    public async Task The_examples_are_added_on_F1_and_F2_in_one_save()
+    public async Task The_examples_are_added_on_F1_to_F5_in_one_save()
     {
         await Use(TestChats.Chat("GG", TestChats.F13, sortOrder: 4));
 
         var added = await service.AddExamplesAsync(Token);
 
         Assert.Equal(
-            [("Problem.", Channel.All, (KeyChord?)F1, 5), ("Spanish!", Channel.Team, (KeyChord?)F2, 6)],
+            [
+                ("Problem.", Channel.All, (KeyChord?)F1, 5),
+                ("Oops, quick chat!", Channel.All, (KeyChord?)F2, 6),
+                ("Kobe!", Channel.All, (KeyChord?)F3, 7),
+                ("This is Fortnite!", Channel.All, (KeyChord?)F4, 8),
+                ("Spanish!", Channel.Team, (KeyChord?)F5, 9),
+            ],
             added.Select(c => (c.Message, c.Channel, c.Trigger, c.SortOrder)));
         Assert.All(added, c => Assert.True(c.IsEnabled));
-        Assert.Equal(["SaveManyAsync(2)"], chats.Calls);
+        Assert.Equal(["SaveManyAsync(5)"], chats.Calls);
         Assert.Equal(added, chats.LastSaveMany);
-        Assert.Equal(["GG", "Problem.", "Spanish!"], Current.Select(c => c.Message));
+        Assert.Equal(["GG", .. added.Select(c => c.Message)], Current.Select(c => c.Message));
     }
 
     [Fact]
@@ -328,13 +337,14 @@ public sealed class QuickChatServiceTests : IDisposable
 
         var added = await service.AddExamplesAsync(Token);
 
-        Assert.Equal(["Spanish!"], added.Select(c => c.Message));
-        Assert.Equal(["SaveManyAsync(1)"], chats.Calls);
+        var others = ExampleChats.All.Where(e => e.Message != "Problem.").Select(e => e.Message).ToList();
+        Assert.Equal(others, added.Select(c => c.Message));
+        Assert.Equal([$"SaveManyAsync({others.Count})"], chats.Calls);
 
         var again = await service.AddExamplesAsync(Token);
 
         Assert.Empty(again);
-        Assert.Equal(["SaveManyAsync(1)"], chats.Calls);
+        Assert.Equal([$"SaveManyAsync({others.Count})"], chats.Calls);
     }
 
     [Fact]
@@ -344,7 +354,8 @@ public sealed class QuickChatServiceTests : IDisposable
 
         var added = await service.AddExamplesAsync(Token);
 
-        Assert.Equal([("Problem.", (KeyChord?)null), ("Spanish!", (KeyChord?)F2)], added.Select(c => (c.Message, c.Trigger)));
+        Assert.Equal(ExampleChats.All.Select(e => e.Message), added.Select(c => c.Message));
+        Assert.Equal([null, F2, F3, F4, F5], added.Select(c => c.Trigger));
         Assert.Equal(F1, Current[0].Trigger);
     }
 

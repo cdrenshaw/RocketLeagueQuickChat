@@ -1,4 +1,5 @@
 using RocketLeagueQuickChat.Application;
+using RocketLeagueQuickChat.Application.Chats;
 using RocketLeagueQuickChat.Application.Tests.TestSupport;
 using RocketLeagueQuickChat.Domain.Chats;
 using RocketLeagueQuickChat.Domain.Keys;
@@ -149,7 +150,7 @@ public sealed class ShellPageTests
         await app.Shell.AddExamplesCommand.ExecuteAsync(null);
 
         Assert.Equal(ShellPage.QuickChats, app.Shell.Page);
-        Assert.Equal(2, app.List.Cards.Count);
+        Assert.Equal(ExampleChats.All.Count, app.List.Cards.Count);
     }
 
     [Fact]
